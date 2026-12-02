@@ -9,6 +9,8 @@ import {
 } from "react-router-dom";
 import {
   ArrowUpRight,
+  ArrowLeft,
+  ArrowRight,
   Building2,
   Check,
   FileBadge,
@@ -26,6 +28,7 @@ import { api } from "./api";
 import { companyTypes } from "../../api/src/shared/company-types";
 import { useApp } from "./context";
 import { Logo } from "./identity";
+import "./brand/social-company-workspace.css";
 import {
   AchievementEditor,
   BrandEditor,
@@ -70,6 +73,8 @@ export function CompanyProfileEditorPage() {
     provider: Provider;
   } | null>(null);
   const [error, setError] = useState("");
+  const [draftPreview, setDraftPreview] = useState<Provider | null>(null);
+  useEffect(() => setDraftPreview(null), [company?.id, section, revision]);
   useEffect(() => {
     if (!company) return;
     let active = true;
@@ -134,12 +139,18 @@ export function CompanyProfileEditorPage() {
     portfolio: data.profile.projects.length > 0,
     team: data.profile.team.length > 1,
   };
+  const preview = draftPreview?.id === c.id ? draftPreview : c;
+  const completeCount = Object.values(complete).filter(Boolean).length;
   return (
-    <div className="profile-workspace">
+    <div className="profile-workspace social-company-editor">
+      <Link className="company-editor-back" to={profilePath(c)}>
+        <ArrowLeft size={17} />
+        View company page
+      </Link>
       <header className="profile-workspace-heading">
         <div>
           <h1>Edit company profile</h1>
-          <p>Manage the details customers see about your company.</p>
+          <p>Changes appear on your company page after you save.</p>
         </div>
         <Link className="button" to={profilePath(c)}>
           View public profile <ArrowUpRight size={18} />
@@ -202,9 +213,21 @@ export function CompanyProfileEditorPage() {
               </NavLink>
             ))}
           </nav>
-          <p className="workspace-side-note">
-            Save each section when you’re ready. You can come back anytime.
-          </p>
+          <div className="company-private-progress">
+            <h3>Your profile</h3>
+            <p>
+              {completeCount} of {sections.length} sections complete
+            </p>
+            <progress
+              value={completeCount}
+              max={sections.length}
+              aria-label={`${completeCount} of ${sections.length} profile sections complete`}
+            />
+            <p>
+              Specific details help companies discover you for relevant work.
+              This guidance is only visible to your team.
+            </p>
+          </div>
         </aside>
         <section className="profile-workspace-main">
           <FormError error={error} />
@@ -213,6 +236,7 @@ export function CompanyProfileEditorPage() {
               key={c.id + section}
               provider={c}
               section={section}
+              onPreview={setDraftPreview}
             />
           )}
           {section === "photos" && (
@@ -325,6 +349,73 @@ export function CompanyProfileEditorPage() {
             </>
           )}
         </section>
+        <aside
+          className="company-editor-preview"
+          aria-label="Company profile preview"
+        >
+          <section>
+            <p className="company-preview-eyebrow">Company page preview</p>
+            {preview.cover_url &&
+              !["/assets/solar.jpg", "/assets/office.jpg"].includes(
+                preview.cover_url,
+              ) && (
+                <img
+                  className="company-preview-cover"
+                  src={preview.cover_url}
+                  alt="Company cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
+            <div className="company-preview-identity">
+              <Logo company={preview} />
+              <div>
+                <h2>{preview.name}</h2>
+                <p>
+                  {[preview.type, preview.location].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+            </div>
+            {preview.tagline && (
+              <p className="company-preview-line">{preview.tagline}</p>
+            )}
+            {preview.services.length > 0 && (
+              <div className="company-preview-services">
+                {preview.services.slice(0, 4).map((service) => (
+                  <span key={service}>
+                    <Check size={14} />
+                    {service}
+                  </span>
+                ))}
+              </div>
+            )}
+            {preview.project_types.length > 0 && (
+              <p className="company-preview-types">
+                <BriefcaseBusiness size={16} />
+                {preview.project_types.slice(0, 3).join(" · ")}
+              </p>
+            )}
+            {preview.service_areas.length > 0 && (
+              <p className="company-preview-types">
+                <MapPin size={16} />
+                {preview.service_areas.slice(0, 3).join(" · ")}
+              </p>
+            )}
+            <Link className="company-preview-link" to={profilePath(c)}>
+              View saved company page
+              <ArrowRight size={14} />
+            </Link>
+          </section>
+          <section className="company-preview-help">
+            <h2>Make the right first impression.</h2>
+            <p>
+              Explain what you do, where you work and the experience you bring.
+              Keep your services and availability current so companies know when
+              to get in touch.
+            </p>
+          </section>
+        </aside>
       </div>
     </div>
   );
@@ -387,12 +478,28 @@ const companySizes = [
 function ProfileSectionForm({
   provider,
   section,
+  onPreview,
 }: {
   provider: Provider;
   section: string;
+  onPreview: (provider: Provider) => void;
 }) {
   const { refresh, setSession } = useApp();
   const [form, setForm] = useState(() => profileForm(provider));
+  useEffect(
+    () =>
+      onPreview({
+        ...provider,
+        ...form,
+        established: form.established ?? undefined,
+        project_types: form.workDetails.projectTypes,
+        trades: form.workDetails.trades,
+        availability: form.workDetails.availability,
+        crew_size: form.workDetails.crewSize,
+        capacity: form.workDetails.capacity,
+      }),
+    [form, provider, onPreview],
+  );
   const [saved, setSaved] = useState(() =>
     JSON.stringify(profileForm(provider)),
   );

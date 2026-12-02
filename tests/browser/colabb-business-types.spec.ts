@@ -202,6 +202,7 @@ test("New company requires a type, editor keeps legacy values, and discovery use
   ).toBe("Legacy solar specialist");
 
   await openReady(page, "/providers");
+  await page.getByRole("button", { name: "More filters", exact: true }).click();
   const filters = page.getByRole("combobox", {
     name: "Company type",
     exact: true,

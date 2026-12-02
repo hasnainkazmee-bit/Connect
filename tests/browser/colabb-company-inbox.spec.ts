@@ -287,7 +287,10 @@ for (const width of [1440, 390]) {
       .locator(".cmi-composer input[type=file]")
       .setInputFiles("apps/colabb/public/assets/solar.jpg");
     await recipient.page
-      .getByRole("navigation", { name: "Main navigation", exact: true })
+      .getByRole("navigation", {
+        name: width <= 820 ? "Mobile navigation" : "Main navigation",
+        exact: true,
+      })
       .getByRole("link", { name: "Companies", exact: true })
       .click();
     await expect(

@@ -139,7 +139,7 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
   }
   await page.setViewportSize({ width: 1882, height: 900 });
   await openReady(page, "/network");
-  const suggestions = page.locator(".nw-regular-suggestions .nw-suggestion");
+  const suggestions = page.locator(".nw-context .nw-suggestion");
   await expect(suggestions).toHaveCount(3);
   const names = await suggestions.locator("strong").allTextContents();
   await suggestions
@@ -169,20 +169,23 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
     ).toBeVisible();
     const controls = await header
       .locator(
-        ".jobs-brand, .jobs-header-actions > a, .jobs-header-actions > details > summary",
+        ".social-brand, .social-header-actions > a, .social-header-actions > details > summary",
       )
       .evaluateAll((elements) =>
-        elements.map((element) => {
-          const rect = element.getBoundingClientRect();
-          return {
-            left: rect.left,
-            right: rect.right,
-            width: rect.width,
-            height: rect.height,
-          };
-        }),
+        elements
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            return {
+              left: rect.left,
+              right: rect.right,
+              width: rect.width,
+              height: rect.height,
+            };
+          })
+          .filter((rect) => rect.width > 0 && rect.height > 0),
       );
-    // Logo, post action, notifications and company menu share one mobile row.
+    // The global notification bell remains reachable beside the logo, post
+    // action and company menu, including on small phones.
     // Check their actual boundaries, not only the document's scroll width.
     expect(controls).toHaveLength(4);
     for (const [index, control] of controls.entries()) {
@@ -220,7 +223,7 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
     .getByRole("button", { name: "Communities", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Find your people in solar." }),
+    page.getByRole("heading", { name: "Find your conversations." }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -234,12 +237,17 @@ test("Saved posts and focused comments persist through reload", async ({
   await page.context().addCookies((await request.storageState()).cookies);
   await openReady(page, `/network/posts/${f.post.id}`);
   await expect(page.getByRole("heading", { name: /Comments/ })).toBeVisible();
+  const caption = await page.locator(".nw-post-body").boundingBox();
+  const photo = await page.locator(".nw-post img").last().boundingBox();
+  expect(caption).not.toBeNull();
+  expect(photo).not.toBeNull();
+  expect(caption!.y + caption!.height).toBeLessThanOrEqual(photo!.y);
   await page.getByRole("button", { name: "Save post", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Unsave post", exact: true }),
   ).toBeVisible();
   await page
-    .getByLabel(/^Comment as /)
+    .getByLabel("Write a comment", { exact: true })
     .fill("The site plans are ready to review.");
   await page.getByRole("button", { name: "Post comment", exact: true }).click();
   await expect(
@@ -271,6 +279,7 @@ test("Saved posts and focused comments persist through reload", async ({
     .click();
   await expect(page).toHaveURL(new RegExp(`/network/posts/${f.post.id}$`));
   await expect(page.locator(".nw-file-viewer")).toHaveCount(0);
+  await expect(page.locator(".nw-post-detail > .nw-comments")).toBeVisible();
   await page
     .getByRole("button", { name: "Read 1 comment", exact: true })
     .click();
@@ -281,7 +290,7 @@ test("Saved posts and focused comments persist through reload", async ({
     .filter({ hasText: "The site plans are ready to review." });
   await comment.getByRole("button", { name: "Reply", exact: true }).click();
   await page
-    .getByLabel(/^Reply as /)
+    .getByLabel("Write a reply", { exact: true })
     .fill("The electrical drawings are attached to the job.");
   await page.getByRole("button", { name: "Post reply", exact: true }).click();
   await expect(
@@ -315,9 +324,10 @@ test("Saved posts and focused comments persist through reload", async ({
   await expect(
     page.getByRole("button", { name: "Read 1 comment", exact: true }),
   ).toHaveText("1");
-  await expect(replyText).not.toBeVisible();
-  await page.getByRole("button", { name: "View 1 reply", exact: true }).click();
   await expect(replyText).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Hide reply", exact: true }),
+  ).toBeVisible();
 });
 
 test("Community visibility choices fit their labels on desktop and phone", async ({
@@ -387,7 +397,7 @@ test("Hosts configure the only post types shown to members, and published labels
   ).toHaveCount(0);
   await openReady(page, `/network/communities/${f.community.id}`);
   await page
-    .getByRole("button", { name: "Community settings", exact: true })
+    .getByRole("link", { name: "Community settings", exact: true })
     .first()
     .click();
   await expect(page).toHaveURL(
@@ -435,20 +445,22 @@ test("Hosts configure the only post types shown to members, and published labels
   ]);
   await type.selectOption({ label: "Need surplus modules" });
   await page
-    .getByLabel("Discussion title", { exact: true })
+    .getByLabel("Give your discussion a title", { exact: true })
     .fill("Two pallets needed in Ohio");
   await page
-    .getByLabel("Discussion details", { exact: true })
+    .getByLabel("Details", { exact: true })
     .fill(
       "We need two pallets of solar modules for the upcoming installation.",
     );
-  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await page.getByRole("button", { name: "Publish post", exact: true }).click();
   await expect(page).toHaveURL(/\/network\/posts\//);
   const postUrl = page.url();
   await expect(page.locator(".nw-post-copy .nw-badge")).toHaveText(
     "Need surplus modules",
   );
-  await page.getByLabel(/^Comment as /).fill("What wattage is needed?");
+  await page
+    .getByLabel("Write a comment", { exact: true })
+    .fill("What wattage is needed?");
   await page.getByRole("button", { name: "Post comment", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Read 1 comment", exact: true }),
@@ -492,9 +504,14 @@ test("Composer attachment controls never publish and edited posts warn before le
   const f = await fixture(request, baseURL!);
   await page.context().addCookies((await request.storageState()).cookies);
   await openReady(page, "/network");
-  await page.getByRole("button", { name: /^Share something from/ }).click();
   await page
-    .getByLabel("Post caption", { exact: true })
+    .getByRole("button", {
+      name: "Share an update, ask a question…",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByLabel("Your post", { exact: true })
     .fill("A draft that must stay private while previewing its photos.");
   const photo = await readFile("apps/colabb/public/assets/solar.jpg");
   await page.locator('input[type="file"]').setInputFiles([
@@ -545,7 +562,7 @@ test("Composer attachment controls never publish and edited posts warn before le
   expect(publishes).toEqual([]);
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page).toHaveURL(draftURL);
-  await expect(page.getByLabel("Post caption", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Your post", { exact: true })).toHaveValue(
     "A draft that must stay private while previewing its photos.",
   );
   await page.locator(".nw-compose-card .nw-documents .nw-file").click();
@@ -555,7 +572,7 @@ test("Composer attachment controls never publish and edited posts warn before le
   await expect(page).toHaveURL(draftURL);
   await openReady(page, `/network/posts/${f.post.id}/edit`);
   await page
-    .getByLabel("Post caption", { exact: true })
+    .getByLabel("Your post", { exact: true })
     .fill("An unsaved edit that must not disappear silently.");
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(
@@ -582,7 +599,7 @@ test("Photo selection order survives parallel uploads and photo adjustments", as
     await page.setViewportSize({ width, height: 900 });
     await openReady(page, `/network/compose/${randomUUID()}`);
     await page
-      .getByLabel("Post caption", { exact: true })
+      .getByLabel("Your post", { exact: true })
       .fill("Local photo-order check.");
     const pickerPromise = page.waitForEvent("filechooser");
     await page.locator(".nw-upload").click();
@@ -614,12 +631,14 @@ test("Photo selection order survives parallel uploads and photo adjustments", as
       .getByRole("button", { name: "Use this photo", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "New post", exact: true }),
+      page.getByRole("heading", { name: /^Share something from/ }),
     ).toBeVisible();
     await expect(attachments).toHaveCount(2);
     await expect(attachments.nth(0)).toContainText("first.jpg");
     await expect(attachments.nth(1)).toContainText("second.jpg");
-    await page.getByRole("button", { name: "Post", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Publish post", exact: true })
+      .click();
     await expect(page).toHaveURL(/\/network\/posts\//);
     const postId = new URL(page.url()).pathname.split("/").at(-1);
     const result = await request.get(`/api/network-v2/posts/${postId}`);

@@ -8,7 +8,12 @@ import {
   X,
   LockKeyhole,
 } from "lucide-react";
-import { BackButton, NetworkState, useNetworkResource } from "./common";
+import {
+  BackButton,
+  CompanyLogo,
+  NetworkState,
+  useNetworkResource,
+} from "./common";
 import {
   networkApi,
   networkDelete,
@@ -220,6 +225,7 @@ export function PostDetail({
         >
           Back to {post?.community_name || "Network"}
         </BackButton>
+        <small>The conversation</small>
       </div>
       {resource.loading || resource.error ? (
         <NetworkState
@@ -230,21 +236,16 @@ export function PostDetail({
       ) : (
         post && (
           <div className="nw-discussion-layout">
-            <section
-              className="nw-discussion-story nw-panel"
-              tabIndex={0}
-              aria-label="Selected post"
+            <NetworkPostCard
+              post={post}
+              detail
+              actions={{
+                ...actions,
+                onPost: focusComment,
+                onComments: focusComment,
+              }}
+              onUpdated={(post) => resource.setData({ post })}
             >
-              <NetworkPostCard
-                post={post}
-                detail
-                actions={{
-                  ...actions,
-                  onPost: focusComment,
-                  onComments: focusComment,
-                }}
-                onUpdated={(post) => resource.setData({ post })}
-              />
               {post.author_id === bootstrap.viewer.id &&
                 ["sourcing", "available"].includes(post.kind) && (
                   <div className="nw-source-cta">
@@ -267,215 +268,224 @@ export function PostDetail({
                     )}
                   </div>
                 )}
-            </section>
-            <section
-              className="nw-panel nw-comments"
-              aria-labelledby="network-comments-heading"
-            >
-              <header className="nw-comments-heading">
-                <h2 id="network-comments-heading">
-                  Comments <span>{post.comment_count}</span>
-                </h2>
-                <span className="nw-comment-order">Oldest first</span>
-              </header>
-              <div
-                className="nw-comments-scroll"
-                ref={commentsPane}
-                tabIndex={0}
-                role="region"
-                aria-label="Comments"
+              <section
+                className="nw-comments"
+                aria-labelledby="network-comments-heading"
               >
-                {comments.loading || comments.error ? (
-                  <NetworkState
-                    loading={comments.loading}
-                    error={comments.error}
-                    retry={comments.retry}
-                  />
-                ) : (
-                  <>
-                    {!commentItems.length && (
-                      <div className="nw-comments-empty">
-                        <MessageCircle size={25} />
-                        <strong>Start the conversation.</strong>
-                        <p>
-                          {canWrite
-                            ? "Share a useful detail or ask a question."
-                            : "There are no comments on this post yet."}
-                        </p>
-                      </div>
-                    )}
-                    {commentItems
-                      .filter((comment) => !comment.parent_id)
-                      .map((comment) => {
-                        const children = commentItems.filter(
-                          (child) => child.parent_id === comment.id,
-                        );
-                        const expanded = !!expandedReplies[comment.id];
-                        return (
-                          <div className="nw-comment-thread" key={comment.id}>
-                            <CommentRow
-                              comment={comment}
-                              canReply={canWrite}
-                              onReply={startReply}
-                              onUpdated={updateComment}
-                            />
-                            {children.length > 0 && (
-                              <>
-                                <button
-                                  className="nw-replies-toggle"
-                                  aria-expanded={expanded}
-                                  aria-controls={`network-replies-${comment.id}`}
-                                  onClick={() =>
-                                    setExpandedReplies((current) => ({
-                                      ...current,
-                                      [comment.id]: !expanded,
-                                    }))
-                                  }
-                                >
-                                  {expanded
-                                    ? "Hide"
-                                    : `View ${children.length}`}{" "}
-                                  {children.length === 1 ? "reply" : "replies"}
-                                </button>
-                                <div
-                                  className="nw-comment-child"
-                                  id={`network-replies-${comment.id}`}
-                                  hidden={!expanded}
-                                >
-                                  {expanded &&
-                                    children.map((child) => (
-                                      <CommentRow
-                                        key={child.id}
-                                        comment={child}
-                                        canReply={canWrite}
-                                        onReply={startReply}
-                                        onUpdated={updateComment}
-                                      />
-                                    ))}
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        );
-                      })}
-                    {comments.data?.next_cursor && (
-                      <button
-                        className="nw-button nw-more-comments"
-                        disabled={loadMore}
-                        onClick={more}
-                      >
-                        {loadMore ? "Loading…" : "More comments"}
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-              {canWrite ? (
-                <form className="nw-comment-form" onSubmit={submit}>
-                  {reply && (
-                    <div className="nw-replying">
-                      <CornerDownRight size={15} />
-                      <span>
-                        Replying to <strong>{reply.author.name}</strong>
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Cancel reply"
-                        onClick={() => {
-                          setReply(null);
-                          focusComment();
-                        }}
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  )}
-                  <label htmlFor="network-comment">
-                    {reply ? "Reply" : "Comment"} as {bootstrap.viewer.name}
-                    {bootstrap.viewer.company?.name
-                      ? ` · ${bootstrap.viewer.company.name}`
-                      : ""}
-                  </label>
-                  <div className="nw-comment-entry">
-                    <MentionInput
-                      id="network-comment"
-                      value={body}
-                      onChange={setBody}
-                      onMention={(id, kind) =>
-                        kind === "user"
-                          ? setMentions((current) => [
-                              ...new Set([...current, id]),
-                            ])
-                          : setCompanyMentions((current) => [
-                              ...new Set([...current, id]),
-                            ])
-                      }
-                      communityId={post.community_id}
-                      placeholder={
-                        reply
-                          ? `Reply to ${reply.author.name.split(" ")[0]}…`
-                          : "Add a comment…"
-                      }
-                      rows={1}
-                      maxLength={5000}
+                <header className="nw-comments-heading">
+                  <h2 id="network-comments-heading">
+                    Comments <span>{post.comment_count}</span>
+                  </h2>
+                  <span className="nw-comment-order">Oldest first</span>
+                </header>
+                <div
+                  className="nw-comments-scroll"
+                  ref={commentsPane}
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Comments"
+                >
+                  {comments.loading || comments.error ? (
+                    <NetworkState
+                      loading={comments.loading}
+                      error={comments.error}
+                      retry={comments.retry}
                     />
-                    <button
-                      className="nw-button nw-primary nw-comment-send"
-                      aria-label={
-                        busy
-                          ? "Sending comment"
-                          : reply
-                            ? "Post reply"
-                            : "Post comment"
-                      }
-                      disabled={busy || !body.trim()}
-                    >
-                      <Send size={16} />
-                      <span>
-                        {busy ? "Sending…" : reply ? "Reply" : "Comment"}
-                      </span>
-                    </button>
-                  </div>
-                  {error && (
-                    <p className="nw-error" role="alert">
-                      {error}
-                    </p>
-                  )}
-                </form>
-              ) : (
-                <div className="nw-comment-gate">
-                  <LockKeyhole size={17} />
-                  <p>
-                    {!post.comments_open
-                      ? "Comments are turned off for this post. You can still read the discussion."
-                      : !bootstrap.viewer.email_verified
-                        ? "Verify your email to join the conversation."
-                        : post.community_id
-                          ? "Join this community to take part in the discussion."
-                          : "Join or create your company to take part."}
-                  </p>
-                  {post.community_id &&
-                    post.comments_open &&
-                    bootstrap.viewer.email_verified && (
-                      <button
-                        className="nw-text"
-                        onClick={() =>
-                          actions.onNavigate(
-                            `/communities/${post.community_id}`,
-                          )
-                        }
-                      >
-                        Open community <ArrowRight size={15} />
-                      </button>
-                    )}
-                  {error && (
-                    <p className="nw-error" role="alert">
-                      {error}
-                    </p>
+                  ) : (
+                    <>
+                      {!commentItems.length && (
+                        <div className="nw-comments-empty">
+                          <MessageCircle size={25} />
+                          <strong>Start the conversation.</strong>
+                          <p>
+                            {canWrite
+                              ? "Share a useful detail or ask a question."
+                              : "There are no comments on this post yet."}
+                          </p>
+                        </div>
+                      )}
+                      {commentItems
+                        .filter((comment) => !comment.parent_id)
+                        .map((comment) => {
+                          const children = commentItems.filter(
+                            (child) => child.parent_id === comment.id,
+                          );
+                          const expanded =
+                            expandedReplies[comment.id] !== false;
+                          return (
+                            <div className="nw-comment-thread" key={comment.id}>
+                              <CommentRow
+                                comment={comment}
+                                canReply={canWrite}
+                                onReply={startReply}
+                                onUpdated={updateComment}
+                              />
+                              {children.length > 0 && (
+                                <>
+                                  <button
+                                    className="nw-replies-toggle"
+                                    aria-expanded={expanded}
+                                    aria-controls={`network-replies-${comment.id}`}
+                                    onClick={() =>
+                                      setExpandedReplies((current) => ({
+                                        ...current,
+                                        [comment.id]: !expanded,
+                                      }))
+                                    }
+                                  >
+                                    {expanded
+                                      ? "Hide"
+                                      : `View ${children.length}`}{" "}
+                                    {children.length === 1
+                                      ? "reply"
+                                      : "replies"}
+                                  </button>
+                                  <div
+                                    className="nw-comment-child"
+                                    id={`network-replies-${comment.id}`}
+                                    hidden={!expanded}
+                                  >
+                                    {expanded &&
+                                      children.map((child) => (
+                                        <CommentRow
+                                          key={child.id}
+                                          comment={child}
+                                          canReply={canWrite}
+                                          onReply={startReply}
+                                          onUpdated={updateComment}
+                                        />
+                                      ))}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+                      {comments.data?.next_cursor && (
+                        <button
+                          className="nw-button nw-more-comments"
+                          disabled={loadMore}
+                          onClick={more}
+                        >
+                          {loadMore ? "Loading…" : "More comments"}
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
-              )}
-            </section>
+                {canWrite ? (
+                  <form className="nw-comment-form" onSubmit={submit}>
+                    <CompanyLogo company={bootstrap.viewer.company} size={32} />
+                    <div className="nw-comment-compose-main">
+                      {reply && (
+                        <div className="nw-replying">
+                          <CornerDownRight size={15} />
+                          <span>
+                            Replying to <strong>{reply.author.name}</strong>
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Cancel reply"
+                            onClick={() => {
+                              setReply(null);
+                              focusComment();
+                            }}
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      )}
+                      <label className="nw-sr" htmlFor="network-comment">
+                        {reply ? "Write a reply" : "Write a comment"}
+                      </label>
+                      <div className="nw-comment-entry">
+                        <MentionInput
+                          id="network-comment"
+                          value={body}
+                          onChange={setBody}
+                          onMention={(id, kind) =>
+                            kind === "user"
+                              ? setMentions((current) => [
+                                  ...new Set([...current, id]),
+                                ])
+                              : setCompanyMentions((current) => [
+                                  ...new Set([...current, id]),
+                                ])
+                          }
+                          communityId={post.community_id}
+                          placeholder={
+                            reply
+                              ? `Reply to ${reply.author.name.split(" ")[0]}…`
+                              : "Add a comment…"
+                          }
+                          rows={1}
+                          maxLength={5000}
+                        />
+                      </div>
+                      <footer>
+                        <span>
+                          As {bootstrap.viewer.name}
+                          {bootstrap.viewer.company
+                            ? ` · ${bootstrap.viewer.company.name}`
+                            : ""}
+                        </span>
+                        <button
+                          className="nw-button nw-primary nw-comment-send"
+                          aria-label={
+                            busy
+                              ? "Sending comment"
+                              : reply
+                                ? "Post reply"
+                                : "Post comment"
+                          }
+                          disabled={busy || !body.trim()}
+                        >
+                          <Send size={15} />
+                          {busy ? "Sending…" : reply ? "Reply" : "Comment"}
+                        </button>
+                      </footer>
+                      {error && (
+                        <p className="nw-error" role="alert">
+                          {error}
+                        </p>
+                      )}
+                    </div>
+                  </form>
+                ) : (
+                  <div className="nw-comment-gate">
+                    <LockKeyhole size={17} />
+                    <p>
+                      {!post.comments_open
+                        ? "Comments are turned off for this post. You can still read the discussion."
+                        : !bootstrap.viewer.email_verified
+                          ? "Verify your email to join the conversation."
+                          : post.community_id
+                            ? "Join this community to take part in the discussion."
+                            : "Join or create your company to take part."}
+                    </p>
+                    {post.community_id &&
+                      post.comments_open &&
+                      bootstrap.viewer.email_verified && (
+                        <button
+                          className="nw-text"
+                          onClick={() =>
+                            actions.onNavigate(
+                              `/communities/${post.community_id}`,
+                            )
+                          }
+                        >
+                          Open community <ArrowRight size={15} />
+                        </button>
+                      )}
+                    {error && (
+                      <p className="nw-error" role="alert">
+                        {error}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </section>
+            </NetworkPostCard>
           </div>
         )
       )}
@@ -565,10 +575,17 @@ function CommentRow({
       <div className="nw-comment-main">
         <div className="nw-comment-by">
           <strong>{comment.author.name}</strong>
+          <span>
+            {comment.company?.name}
+            {comment.company ? " · " : ""}
+            <time dateTime={comment.created_at}>
+              {networkTime(comment.created_at)}
+              {comment.updated_at && comment.updated_at !== comment.created_at
+                ? " · Edited"
+                : ""}
+            </time>
+          </span>
         </div>
-        {comment.company && (
-          <small className="nw-muted">{comment.company.name}</small>
-        )}
         {editing ? (
           <form onSubmit={save}>
             <label className="nw-sr" htmlFor={`edit-${comment.id}`}>
@@ -622,12 +639,6 @@ function CommentRow({
         )}
         {!comment.deleted_at && !editing && (
           <div className="nw-comment-actions">
-            <time dateTime={comment.created_at}>
-              {networkTime(comment.created_at)}
-              {comment.updated_at && comment.updated_at !== comment.created_at
-                ? " · Edited"
-                : ""}
-            </time>
             {canReply && (
               <button onClick={() => onReply(comment)}>Reply</button>
             )}

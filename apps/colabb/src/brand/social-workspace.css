@@ -1,249 +1,268 @@
-/* Social-first application shell. The public marketing composition keeps its own rules. */
-body:has(.jobs-site-header) {
+/* Shared shell from the approved Colabb app preview. Public marketing stays independent. */
+body:has(.social-app-header) {
   --canvas: #f5f5f5;
   --field: #f3f4f4;
   --line: #e1e3e4;
   --ink: #1b2e38;
   --muted: #697278;
+  --app-header-height: 76px;
+  --social-bottom-nav-height: 0px;
   background: var(--canvas);
 }
-.jobs-site-header {
+.social-app-header.jobs-site-header {
+  height: var(--app-header-height);
   background: #fff;
-  border-bottom: 1px solid #e1e3e4;
+  border-bottom: 1px solid var(--line);
   box-shadow: none;
   position: sticky;
   top: 0;
   z-index: 70;
 }
-.jobs-header-inner {
-  min-height: 76px;
-  max-width: 1580px;
-  padding: 0 32px;
-  gap: 32px;
+.social-header-inner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 0 30px;
 }
-.jobs-site-header .jobs-brand img {
+.social-brand {
   width: 174px;
-  height: auto;
-  max-height: 38px;
+  flex: none;
+  display: block;
 }
-.jobs-top-nav {
-  gap: 28px;
+.social-brand img {
+  width: 100%;
+  height: 38px;
+  object-fit: contain;
+  object-position: left;
 }
-.jobs-top-nav > a {
-  background: transparent !important;
-  border-radius: 0 !important;
-  border-color: transparent !important;
-  min-height: 76px;
+.social-main-nav {
+  display: flex;
+  height: 100%;
+  gap: 26px;
+  align-items: stretch;
+}
+.social-main-nav > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   font-weight: 750;
-  padding: 0 2px;
-  position: relative;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  padding-top: 3px;
 }
-.jobs-top-nav > a.active:after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  bottom: 0;
-  height: 3px;
-  background: var(--orange);
-  border-radius: 0;
+.social-main-nav > a > svg,
+.social-main-nav .colabb-icon {
+  width: 18px;
+  height: 18px;
 }
-.jobs-header-actions .header-post-job {
-  border-radius: 8px;
-  min-height: 42px;
-  font-size: 13px;
-  padding: 10px 16px;
+.social-main-nav > a.active {
+  border-bottom-color: var(--orange);
 }
-.jobs-header-actions {
+.social-main-nav > a:hover {
+  color: #a74300;
+}
+.social-header-actions {
+  display: flex;
+  align-items: center;
   gap: 14px;
+  min-width: 0;
 }
-.jobs-header-actions .jobs-icon-button {
-  width: 42px;
-  height: 42px;
-}
-.jobs-site-header .company-logo {
-  border-color: #e5e7e8;
+.social-header-actions .social-post-job {
+  min-height: 42px;
+  padding: 11px 16px;
   border-radius: 8px;
-}
-.app-main .fw-page {
-  max-width: 1240px;
-  padding-top: 32px;
-}
-.fw-heading h1 {
-  font-size: 32px;
-}
-.fw-results .fw-job {
-  border-radius: 12px;
-  border-color: #e1e3e4;
+  border: 1px solid var(--orange);
   background: #fff;
-  padding: 25px 28px;
+  color: #b44c00;
+  font-size: 12px;
+  white-space: nowrap;
+  gap: 8px;
 }
-.fw-job .fw-job-copy h2 {
-  font-size: 25px;
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: -0.025em;
+.social-header-actions .social-post-job:hover {
+  background: #fff6ef;
+  border-color: var(--orange);
 }
-.fw-job .fw-job-copy p {
-  font-size: 14px;
-  color: #667078;
-}
-.fw-job .fw-budget {
-  background: #f7f7f7;
-  border: 1px solid #eee;
-  border-radius: 8px;
-  padding: 14px 18px;
-  min-width: 170px;
-}
-.fw-job .fw-job-top {
-  margin-bottom: 15px;
-}
-.fw-job .fw-category {
-  background: #f4f4f4;
-  border-radius: 5px;
-  padding: 5px 8px;
-}
-.fw-job .fw-facts {
-  border-top: 1px solid #ededed;
-  padding-top: 19px;
-}
-.fw-job .fw-view-job {
-  background: var(--orange);
-  color: var(--ink);
+.social-header-actions .jobs-icon-button {
+  width: 36px;
+  height: 36px;
+  border: 0;
   border-radius: 7px;
-  padding: 11px 15px;
+  background: transparent;
 }
-.fw-search-form {
-  border-radius: 12px !important;
-  box-shadow: none !important;
+.social-header-actions .jobs-icon-button:hover {
+  background: #f1f2f2;
 }
-.fw-page .fw-search-form input,
-.fw-page .fw-search-form select {
-  background: #f5f5f5 !important;
-  border-radius: 7px !important;
+.social-header-actions .social-account-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 750;
+  padding: 4px;
+  min-height: 44px;
 }
-.fw-job:hover {
-  border-color: #bcc2c5;
-}
-.jobs-page .jobs-panel {
-  border-radius: 12px;
-  border-color: #e1e3e4;
-}
-.jobs-page .jobs-button,
-.quote-decision-page .jobs-button {
+.social-account-button .company-logo {
+  width: 37px;
+  height: 37px;
+  border: 0;
   border-radius: 8px;
 }
-.jobs-page .job-status {
-  border-radius: 5px;
-  background: #f5f5f5;
+.social-account-name {
+  max-width: 135px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.jobs-page .job-logo {
-  border-radius: 9px;
+.social-mobile-nav {
+  display: none;
 }
-.jobs-page .job-back {
-  margin-bottom: 16px;
+.social-workspace.app-main {
+  min-height: calc(100dvh - var(--app-header-height));
 }
-.jobs-page .job-progress-top,
-.jobs-page .job-workspace-header {
-  background: #fff;
-}
-.jobs-page input:focus,
-.jobs-page textarea:focus,
-.jobs-page select:focus {
-  outline: 2px solid #bc7745;
-  outline-offset: 2px;
-}
-.jobs-page .jobs-primary {
-  background: #ff6a00;
-  color: #1b2e38;
-}
-.jobs-page .jobs-primary:hover {
-  background: #ef6100;
-}
-@media (max-width: 1200px) {
-  .jobs-header-inner {
-    padding: 0 24px;
-    gap: 20px;
+@media (max-width: 1250px) {
+  .social-header-inner {
+    padding: 0 22px;
   }
-  .jobs-top-nav {
-    gap: 20px;
+  .social-brand {
+    width: 153px;
   }
-  .jobs-site-header .jobs-brand img {
-    width: 156px;
+  .social-main-nav {
+    gap: 21px;
   }
-  .jobs-header-actions {
-    gap: 9px;
-  }
-}
-@media (max-width: 850px) {
-  .jobs-header-inner {
-    padding: 0 16px;
-    gap: 12px;
-  }
-  .jobs-top-nav {
-    gap: 15px;
-  }
-  .jobs-top-nav > a {
+  .social-main-nav > a {
     font-size: 12px;
-    min-height: 64px;
   }
-  .jobs-site-header .jobs-brand img {
-    width: 145px;
+  .social-account-name {
+    display: none;
   }
-  .jobs-header-inner {
-    min-height: 64px;
+}
+@media (max-width: 1080px) {
+  .social-brand {
+    width: 140px;
   }
-  .jobs-header-actions .header-post-job {
+  .social-main-nav {
+    gap: 17px;
+  }
+  .social-header-inner {
+    gap: 16px;
+  }
+  .social-header-actions {
+    gap: 10px;
+  }
+}
+@media (max-width: 820px) {
+  body:has(.social-app-header) {
+    --app-header-height: 65px;
+    --social-bottom-nav-height: calc(65px + env(safe-area-inset-bottom, 0px));
+  }
+  .social-header-inner {
+    padding: 0 20px;
+  }
+  .social-brand {
+    width: 147px;
+  }
+  .social-main-nav {
+    display: none;
+  }
+  .social-header-actions .social-post-job {
     font-size: 11px;
-    padding: 9px 11px;
+    padding: 9px 12px;
+    min-height: 37px;
   }
-  .fw-results .fw-job {
-    padding: 21px;
+  .social-mobile-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--social-bottom-nav-height);
+    z-index: 70;
+    background: #fff;
+    border-top: 1px solid var(--line);
+    justify-content: space-around;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  .fw-job .fw-job-copy h2 {
-    font-size: 23px;
+  .social-mobile-nav > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 55px;
+    font-size: 9px;
+    color: var(--muted);
+    position: relative;
+  }
+  .social-mobile-nav > a > svg,
+  .social-mobile-nav .colabb-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .social-mobile-nav > a.active {
+    color: var(--ink);
+  }
+  .social-mobile-nav > a.active:before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 15px;
+    right: 15px;
+    height: 3px;
+    background: var(--orange);
+  }
+  .social-workspace.app-main {
+    min-height: calc(
+      100dvh - var(--app-header-height) - var(--social-bottom-nav-height)
+    );
+    padding-bottom: var(--social-bottom-nav-height);
+  }
+  .social-header-actions .notifications-panel {
+    position: fixed;
+    top: 65px;
+    left: 16px;
+    right: 16px;
+    max-width: none;
+    width: auto;
+  }
+  .social-header-actions .account-menu > .dropdown {
+    position: fixed;
+    top: 65px;
+    right: 16px;
   }
 }
 @media (max-width: 600px) {
-  .jobs-top-nav > a {
-    min-height: 44px;
-  }
-  .jobs-top-nav {
-    justify-content: space-around;
+  .social-header-inner {
+    padding: 0 16px;
     gap: 8px;
   }
-  .jobs-header-inner {
-    width: 100%;
-    padding: 10px 14px 0;
+  .social-brand {
+    width: 130px;
   }
-  .jobs-site-header .jobs-brand img {
-    width: 147px;
+  .social-header-actions {
+    gap: 6px;
   }
-  .fw-results .fw-job {
-    padding: 18px;
-  }
-  .fw-job .fw-job-copy h2 {
-    font-size: 21px;
-  }
-  .fw-job .fw-budget {
-    padding: 11px 12px;
-  }
-  .jobs-header-actions .header-post-job {
-    min-height: 38px;
-  }
-  .jobs-header-actions .jobs-icon-button {
-    width: 36px;
-    height: 36px;
+  .social-account-button > svg {
+    display: none;
   }
 }
-@media (max-width: 389px) {
-  .jobs-header-actions .header-post-job {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    padding: 12px;
-    gap: 0;
-    font-size: 0;
+@media (max-width: 350px) {
+  .social-brand {
+    width: 125px;
+  }
+  .social-header-actions {
+    gap: 6px;
+  }
+  .social-account-button > svg {
+    display: none;
+  }
+  .social-header-actions .social-post-job {
+    padding: 9px;
+  }
+  .social-post-job .colabb-icon {
+    display: none;
   }
 }

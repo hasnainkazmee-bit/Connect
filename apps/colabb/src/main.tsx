@@ -1,4 +1,5 @@
 import { PublicSEO, ServiceDiscovery } from "./public-seo";
+import { RouteErrorBoundary } from "./route-error";
 import "./brand/foundation.css";
 import "./brand/colabb.css";
 import "./brand/settings.css";
@@ -101,12 +102,26 @@ import { ClaimCompanyPage } from "./claim-company";
 import { CompanyMatches } from "./company-matches";
 import { JobMatchesPage } from "./job-matches";
 import { CompanySettings, EmployeeInvite } from "./management";
-const JobsPage = React.lazy(() => import("./jobs").then(module => ({ default: module.JobsPage })));
-const NewJobPage = React.lazy(() => import("./jobs").then(module => ({ default: module.NewJobPage })));
-const JobDetailPage = React.lazy(() => import("./jobs").then(module => ({ default: module.JobDetailPage })));
-const JobInboxPage = React.lazy(() => import("./job-inbox").then(module => ({ default: module.JobInboxPage })));
-const CompanyInboxPage = React.lazy(() => import("./company-inbox").then(module => ({ default: module.CompanyInboxPage })));
-const NetworkPage = React.lazy(() => import("./network").then(module => ({ default: module.NetworkPage })));
+const JobsPage = React.lazy(() =>
+  import("./jobs").then((module) => ({ default: module.JobsPage })),
+);
+const NewJobPage = React.lazy(() =>
+  import("./jobs").then((module) => ({ default: module.NewJobPage })),
+);
+const JobDetailPage = React.lazy(() =>
+  import("./jobs").then((module) => ({ default: module.JobDetailPage })),
+);
+const JobInboxPage = React.lazy(() =>
+  import("./job-inbox").then((module) => ({ default: module.JobInboxPage })),
+);
+const CompanyInboxPage = React.lazy(() =>
+  import("./company-inbox").then((module) => ({
+    default: module.CompanyInboxPage,
+  })),
+);
+const NetworkPage = React.lazy(() =>
+  import("./network").then((module) => ({ default: module.NetworkPage })),
+);
 import { MarketplaceLanding, ProviderDirectory } from "./providers";
 import { ProviderProfilePage } from "./provider-profile";
 import {
@@ -122,8 +137,16 @@ import {
   PageScopeProvider,
   usePageNavigation,
 } from "./page-navigation";
-const CompanyProfileEditorPage = React.lazy(() => import("./profile-editor-page").then(module => ({ default: module.CompanyProfileEditorPage })));
-import { ColabbMarketing, MarketingHeader, ColabbFooter } from "./brand/marketing";
+const CompanyProfileEditorPage = React.lazy(() =>
+  import("./profile-editor-page").then((module) => ({
+    default: module.CompanyProfileEditorPage,
+  })),
+);
+import {
+  ColabbMarketing,
+  MarketingHeader,
+  ColabbFooter,
+} from "./brand/marketing";
 import { BrandIcon } from "./brand/icons";
 import { FindWork } from "./brand/find-work";
 import { ColabbCompanies } from "./brand/companies";
@@ -353,7 +376,8 @@ function App() {
   const incompleteAccount =
     session.user &&
     !/^\/claim(?:\/|$)/.test(location.pathname) &&
-    ((session.verificationRequired !== false && !session.user.email_verified_at) ||
+    ((session.verificationRequired !== false &&
+      !session.user.email_verified_at) ||
       (!session.user.onboarding_completed_at &&
         !/^\/(invite|join)\//.test(location.pathname)));
   const needsOnboarding =
@@ -446,7 +470,9 @@ function App() {
     if (
       query.has("notificationCompany") ||
       (/^\/messages(?:\/|$)/.test(location.pathname) &&
-        (query.has("conversation") || query.has("personal") || query.has("company"))) ||
+        (query.has("conversation") ||
+          query.has("personal") ||
+          query.has("company"))) ||
       query.has("notification") ||
       location.pathname === "/account/updates"
     )
@@ -559,6 +585,88 @@ function App() {
     if (ready) commitStartupView();
   }, [ready]);
   if (!ready) return <StartupPlaceholder />;
+  const navigationLinks = (
+    <>
+      <NavLink
+        to="/network"
+        className={({ isActive }) => (isActive ? "active" : "")}
+      >
+        <Users size={17} />
+        Network
+      </NavLink>
+
+      <Link
+        to="/jobs"
+        className={
+          (jobSection === "jobs" &&
+            /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname)) ||
+          location.pathname === "/jobs"
+            ? "active"
+            : ""
+        }
+        aria-current={
+          (jobSection === "jobs" &&
+            /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname)) ||
+          location.pathname === "/jobs"
+            ? "page"
+            : undefined
+        }
+      >
+        <BrandIcon name="work" size={17} /> Jobs
+      </Link>
+      {session.user && (
+        <Link
+          to="/jobs/mine"
+          aria-current={
+            location.pathname === "/jobs/mine" ||
+            (jobSection === "mine" &&
+              /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname))
+              ? "page"
+              : undefined
+          }
+          className={
+            location.pathname === "/jobs/mine" ||
+            (jobSection === "mine" &&
+              /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname))
+              ? "active"
+              : ""
+          }
+        >
+          <BrandIcon name="checklist" size={17} />
+          My jobs
+        </Link>
+      )}
+      <NavLink
+        to="/providers"
+        className={({ isActive }) => (isActive ? "active" : "")}
+      >
+        <Building2 size={17} />
+        Companies
+      </NavLink>
+      {session.user ? (
+        <Link
+          to="/jobs/inbox"
+          className={
+            location.pathname === "/jobs/inbox" ||
+            location.pathname.startsWith("/inbox/")
+              ? "active"
+              : ""
+          }
+          aria-current={
+            location.pathname === "/jobs/inbox" ||
+            location.pathname.startsWith("/inbox/")
+              ? "page"
+              : undefined
+          }
+        >
+          <Mail size={17} />
+          Inbox
+        </Link>
+      ) : (
+        <Link to="/#how-it-works">How it works</Link>
+      )}
+    </>
+  );
   const workspace = (
     <AppContext.Provider
       value={{
@@ -579,153 +687,66 @@ function App() {
               .catch((e) => setNotice(e.message));
           }),
         admin,
-        signIn: (returnTo?: unknown) => auth(undefined, typeof returnTo === "string" ? returnTo : undefined),
+        signIn: (returnTo?: unknown) =>
+          auth(undefined, typeof returnTo === "string" ? returnTo : undefined),
         createCompany: () => setModal(<NewCompany />),
       }}
     >
-      {!desktopHost && (!session.user ? <MarketingHeader signIn={() => auth()} /> : (
-        <header className="jobs-site-header">
-          <div className="jobs-header-inner">
-            <Link
-              to="/"
-              className="jobs-brand"
-              aria-label="Colabb home"
-            >
-              <img
-                src="/brand/marks/lockup-nav.svg"
-                alt="Colabb"
-                width={349.4285}
-                height={52}
-              />
-
-            </Link>
-            <nav className="jobs-top-nav" aria-label="Main navigation">
-              <NavLink
-                to="/network"
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                <Users size={17} />
-                Network
-              </NavLink>
-
-              <Link
-                to="/jobs"
-                className={
-                  (jobSection === "jobs" &&
-                    /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(
-                      location.pathname,
-                    )) ||
-                  location.pathname === "/jobs"
-                    ? "active"
-                    : ""
-                }
-                aria-current={
-                  (jobSection === "jobs" &&
-                    /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(
-                      location.pathname,
-                    )) ||
-                  location.pathname === "/jobs"
-                    ? "page"
-                    : undefined
-                }
-              >
-                <BrandIcon name="work" size={17} /> Jobs
-              </Link>
-              {session.user && (
-                <Link
-                  to="/jobs/mine"
-                  aria-current={
-                    location.pathname === "/jobs/mine" ||
-                    (jobSection === "mine" &&
-                      /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(
-                        location.pathname,
-                      ))
-                      ? "page"
-                      : undefined
-                  }
-                  className={
-                    location.pathname === "/jobs/mine" ||
-                    (jobSection === "mine" &&
-                      /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(
-                        location.pathname,
-                      ))
-                      ? "active"
-                      : ""
-                  }
-                >
-                  <BrandIcon name="checklist" size={17} />
-                  My jobs
+      {!desktopHost &&
+        (!session.user ? (
+          <MarketingHeader signIn={() => auth()} />
+        ) : (
+          <>
+            <header className="jobs-site-header social-app-header">
+              <div className="social-header-inner">
+                <Link to="/" className="social-brand" aria-label="Colabb home">
+                  <img
+                    src="/brand/marks/lockup-nav.svg"
+                    alt="Colabb"
+                    width={349.4285}
+                    height={52}
+                  />
                 </Link>
-              )}
-              <NavLink
-                to="/providers"
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                <Building2 size={17} />
-                Companies
-              </NavLink>
-              {session.user ? (
-                <Link
-                  to="/jobs/inbox"
-                  className={location.pathname === "/jobs/inbox" || location.pathname.startsWith("/inbox/") ? "active" : ""}
-                  aria-current={location.pathname === "/jobs/inbox" || location.pathname.startsWith("/inbox/") ? "page" : undefined}
-                >
-                  <Mail size={17} />
-                  Inbox
-                </Link>
-              ) : (
-                <Link to="/#how-it-works">How it works</Link>
-              )}
-            </nav>
-            <div className="jobs-header-actions">
-              {(!session.user || (company && admin)) &&
-                location.pathname !== "/jobs/new" &&
-                !/^\/jobs\/[^/]+\/edit$/.test(location.pathname) && (
-                  <Link
-                    to="/jobs/new"
-                    className="jobs-button jobs-primary header-post-job"
-                  >
-                    <BrandIcon name="post-job" size={18} /> Post a job
-                  </Link>
-                )}
-              {session.user && (
-                <details className="notifications">
-                  <summary
-                    aria-label="Notifications"
-                    className="jobs-icon-button"
-                  >
-                    <Bell size={19} />
-                    {notificationInbox.unread > 0 && (
-                      <b className="notification-count">
-                        {notificationInbox.unread > 9
-                          ? "9+"
-                          : notificationInbox.unread}
-                      </b>
+                <nav className="social-main-nav" aria-label="Main navigation">
+                  {navigationLinks}
+                </nav>
+                <div className="social-header-actions">
+                  {(!session.user || (company && admin)) &&
+                    location.pathname !== "/jobs/new" &&
+                    !/^\/jobs\/[^/]+\/edit$/.test(location.pathname) && (
+                      <Link
+                        to="/jobs/new"
+                        className="jobs-button social-post-job"
+                      >
+                        <BrandIcon name="post-job" size={18} /> Post a job
+                      </Link>
                     )}
-                  </summary>
-                  <div className="dropdown notifications-panel">
-                    <NotificationContents />
-                  </div>
-                </details>
-              )}
-              {session.user ? (
-                <AccountDropdown />
-              ) : (
-                <button
-                  className="jobs-button jobs-secondary header-sign-in"
-                  onClick={() => auth()}
-                >
-                  Sign in
-                </button>
-              )}
-            </div>
-          </div>
-        </header>
-      ))}
+                  {session.user && (
+                    <NotificationDropdown unread={notificationInbox.unread} />
+                  )}
+                  {session.user ? (
+                    <AccountDropdown />
+                  ) : (
+                    <button
+                      className="jobs-button jobs-secondary header-sign-in"
+                      onClick={() => auth()}
+                    >
+                      Sign in
+                    </button>
+                  )}
+                </div>
+              </div>
+            </header>
+            <nav className="social-mobile-nav" aria-label="Mobile navigation">
+              {navigationLinks}
+            </nav>
+          </>
+        ))}
       <main
         {...(desktopHost ? {} : mobileNavigation)}
         className={
           "app-main " +
+          (session.user && !desktopHost ? "social-workspace " : "") +
           (desktopHost ? `desktop-app ${desktopHost}-app ` : "") +
           (location.pathname.startsWith("/messages")
             ? "workspace-view messages-view"
@@ -746,114 +767,162 @@ function App() {
             !!pageNavigation.pendingLeave
           }
         >
-          <React.Suspense fallback={<Loading />}><Routes location={pageNavigation.active?.background || location}>
-            <Route
-              path="/"
-              element={session.user ? <Navigate to="/network" replace /> : <ColabbMarketing />}
-            />
-            <Route
-              path="/directory"
-              element={<Navigate to="/providers" replace />}
-            />
-            <Route path="/hire" element={<ColabbMarketing page="hire" />} />
-            <Route path="/find-work" element={<ColabbMarketing page="work" />} />
-            <Route path="/how-it-works" element={<ColabbMarketing page="how" />} />
-            <Route path="/our-story" element={<ColabbMarketing page="story" />} />
-            <Route path="/help/:topic?" element={<ColabbHelp />} />
-            <Route path="/providers" element={<ColabbCompanies />} />
-            <Route path="/providers/page/:page" element={<ColabbCompanies />} />
-            <Route path="/services/*" element={<ServiceDiscovery />} />
-            <Route path="/jobs" element={<FindWork />} />
-            <Route path="/jobs/mine" element={<JobsPage mine />} />
-            <Route path="/jobs/inbox" element={<JobInboxPage />} />
-            <Route path="/inbox/companies" element={<CompanyInboxPage />} />
-            <Route path="/jobs/new" element={<NewJobPage />} />
-            <Route
-              path="/jobs/companies/:slug"
-              element={<ProviderProfilePage />}
-            />
-            <Route path="/jobs/:id/edit" element={<NewJobPage />} />
-            <Route path="/jobs/:id/matches" element={<JobMatchesPage />} />
-            <Route path="/jobs/:id" element={<JobDetailPage />} />
-            <Route
-              path="/directory/installers/:place"
-              element={<Navigate to="/providers" replace />}
-            />
-            <Route path="/claim/:username?" element={<ClaimCompanyPage />} />
-            <Route
-              path="/posts/:id"
-              element={<Navigate to="/providers" replace />}
-            />
-            <Route path="/company/:id" element={<ProviderProfilePage />} />
-            <Route path="/network" element={session.user ? <React.Suspense fallback={<div className="network-starting" role="status">Opening Network…</div>}><NetworkPage key={`${session.user.id}:${session.activeCompanyId || "none"}`} /></React.Suspense> : <ColabbMarketing page="network" />} />
-            <Route
-              path="/network/*"
-              element={<React.Suspense fallback={<div className="network-starting" role="status">Opening Network…</div>}><NetworkPage key={`${session.user?.id || "guest"}:${session.activeCompanyId || "none"}`} /></React.Suspense>}
-            />
-            <Route
-              path="/requests/*"
-              element={<LegacyInboxRedirect requests />}
-            />
-            <Route
-              path="/messages/*"
-              element={<LegacyInboxRedirect />}
-            />
-            <Route
-              path="/settings/blocked"
-              element={<Navigate to="/settings" replace />}
-            />
-            <Route
-              path="/settings"
-              element={
-                <Protected>
-                  <CompanySettings />
-                </Protected>
-              }
-            />
-            <Route
-              path="/settings/profile/:section?/*"
-              element={
-                <Protected>
-                  <CompanyProfileEditorPage />
-                </Protected>
-              }
-            />
-            <Route
-              path="/actions/:id"
-              element={
-                <Navigate
-                  to={
-                    (location.state as { returnTo?: string })?.returnTo ||
-                    "/providers"
-                  }
-                  replace
-                />
-              }
-            />
-            <Route path="/account" element={<AccountSecurity />} />
-            <Route
-              path="/account/updates"
-              element={<Navigate to="/account#updates" replace />}
-            />
-            <Route path="/join/:username" element={<JoinCompanyPage />} />
-            <Route path="/invite/:token" element={<InvitePage />} />
-            <Route path="/:username" element={<ProviderProfilePage />} />
-            <Route
-              path="*"
-              element={
-                <Empty
-                  title="That page isn’t here."
-                  action={
-                    <Link className="button primary" to="/providers">
-                      Explore companies
-                    </Link>
-                  }
-                >
-                  Explore service providers and open jobs.
-                </Empty>
-              }
-            />
-          </Routes></React.Suspense>
+          <React.Suspense fallback={<Loading />}>
+            <Routes location={pageNavigation.active?.background || location}>
+              <Route
+                path="/"
+                element={
+                  session.user ? (
+                    <Navigate to="/network" replace />
+                  ) : (
+                    <ColabbMarketing />
+                  )
+                }
+              />
+              <Route
+                path="/directory"
+                element={<Navigate to="/providers" replace />}
+              />
+              <Route path="/hire" element={<ColabbMarketing page="hire" />} />
+              <Route
+                path="/find-work"
+                element={<ColabbMarketing page="work" />}
+              />
+              <Route
+                path="/how-it-works"
+                element={<ColabbMarketing page="how" />}
+              />
+              <Route
+                path="/our-story"
+                element={<ColabbMarketing page="story" />}
+              />
+              <Route path="/help/:topic?" element={<ColabbHelp />} />
+              <Route path="/providers" element={<ColabbCompanies />} />
+              <Route
+                path="/providers/page/:page"
+                element={<ColabbCompanies />}
+              />
+              <Route path="/services/*" element={<ServiceDiscovery />} />
+              <Route path="/jobs" element={<FindWork />} />
+              <Route path="/jobs/mine" element={<JobsPage mine />} />
+              <Route path="/jobs/inbox" element={<JobInboxPage />} />
+              <Route path="/inbox/companies" element={<CompanyInboxPage />} />
+              <Route path="/jobs/new" element={<NewJobPage />} />
+              <Route
+                path="/jobs/companies/:slug"
+                element={<ProviderProfilePage />}
+              />
+              <Route path="/jobs/:id/edit" element={<NewJobPage />} />
+              <Route path="/jobs/:id/matches" element={<JobMatchesPage />} />
+              <Route path="/jobs/:id" element={<JobDetailPage />} />
+              <Route
+                path="/directory/installers/:place"
+                element={<Navigate to="/providers" replace />}
+              />
+              <Route path="/claim/:username?" element={<ClaimCompanyPage />} />
+              <Route
+                path="/posts/:id"
+                element={<Navigate to="/providers" replace />}
+              />
+              <Route path="/company/:id" element={<ProviderProfilePage />} />
+              <Route
+                path="/network"
+                element={
+                  session.user ? (
+                    <React.Suspense
+                      fallback={
+                        <div className="network-starting" role="status">
+                          Opening Network…
+                        </div>
+                      }
+                    >
+                      <NetworkPage
+                        key={`${session.user.id}:${session.activeCompanyId || "none"}`}
+                      />
+                    </React.Suspense>
+                  ) : (
+                    <ColabbMarketing page="network" />
+                  )
+                }
+              />
+              <Route
+                path="/network/*"
+                element={
+                  <React.Suspense
+                    fallback={
+                      <div className="network-starting" role="status">
+                        Opening Network…
+                      </div>
+                    }
+                  >
+                    <NetworkPage
+                      key={`${session.user?.id || "guest"}:${session.activeCompanyId || "none"}`}
+                    />
+                  </React.Suspense>
+                }
+              />
+              <Route
+                path="/requests/*"
+                element={<LegacyInboxRedirect requests />}
+              />
+              <Route path="/messages/*" element={<LegacyInboxRedirect />} />
+              <Route
+                path="/settings/blocked"
+                element={<Navigate to="/settings" replace />}
+              />
+              <Route
+                path="/settings"
+                element={
+                  <Protected>
+                    <CompanySettings />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/settings/profile/:section?/*"
+                element={
+                  <Protected>
+                    <CompanyProfileEditorPage />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/actions/:id"
+                element={
+                  <Navigate
+                    to={
+                      (location.state as { returnTo?: string })?.returnTo ||
+                      "/providers"
+                    }
+                    replace
+                  />
+                }
+              />
+              <Route path="/account" element={<AccountSecurity />} />
+              <Route
+                path="/account/updates"
+                element={<Navigate to="/account#updates" replace />}
+              />
+              <Route path="/join/:username" element={<JoinCompanyPage />} />
+              <Route path="/invite/:token" element={<InvitePage />} />
+              <Route path="/:username" element={<ProviderProfilePage />} />
+              <Route
+                path="*"
+                element={
+                  <Empty
+                    title="That page isn’t here."
+                    action={
+                      <Link className="button primary" to="/providers">
+                        Explore companies
+                      </Link>
+                    }
+                  >
+                    Explore service providers and open jobs.
+                  </Empty>
+                }
+              />
+            </Routes>
+          </React.Suspense>
         </div>
         {pageNavigation.pages.map((page) => (
           <div
@@ -956,7 +1025,9 @@ function App() {
         location.pathname !== "/inbox/companies" &&
         !location.pathname.startsWith("/network") &&
         !/^\/jobs\/[^/]+\/edit$/.test(location.pathname) &&
-        !["/hire", "/find-work", "/how-it-works", "/our-story"].includes(location.pathname) &&
+        !["/hire", "/find-work", "/how-it-works", "/our-story"].includes(
+          location.pathname,
+        ) &&
         (location.pathname !== "/" || !!session.user) && (
           <ColabbFooter compact />
         )}
@@ -986,7 +1057,7 @@ function App() {
   );
 }
 
-function AccountDropdown() {
+function useDismissibleDetails() {
   const { session, company } = useApp();
   const location = useLocation();
   const menu = useRef<HTMLDetailsElement>(null);
@@ -1028,11 +1099,47 @@ function AccountDropdown() {
     company?.id,
   ]);
 
+  return { menu, closeMenu };
+}
+
+function NotificationDropdown({ unread }: { unread: number }) {
+  const { menu, closeMenu } = useDismissibleDetails();
+  return (
+    <details ref={menu} className="notifications">
+      <summary aria-label="Notifications" className="jobs-icon-button">
+        <Bell size={19} />
+        {unread > 0 && (
+          <b className="notification-count">{unread > 9 ? "9+" : unread}</b>
+        )}
+      </summary>
+      <div className="dropdown notifications-panel">
+        <NotificationContents closeMenu={closeMenu} />
+      </div>
+    </details>
+  );
+}
+
+function AccountDropdown() {
+  const { session, company } = useApp();
+  const { menu, closeMenu } = useDismissibleDetails();
+
   if (!session.user) return null;
   return (
     <details ref={menu} className="account-menu">
-      <summary aria-label="Account and company menu" title={session.user.name}>
-        <Avatar name={session.user.name} />
+      <summary
+        aria-label="Account and company menu"
+        title={company?.name || session.user.name}
+        className="social-account-button"
+      >
+        {company ? (
+          <Logo company={company} size="tiny" />
+        ) : (
+          <Avatar name={session.user.name} />
+        )}
+        <span className="social-account-name">
+          {company?.name || session.user.name}
+        </span>
+        <ChevronDown size={14} />
       </summary>
       <div className="dropdown">
         <AccountMenuContents closeMenu={closeMenu} />
@@ -1072,6 +1179,10 @@ function AccountMenuContents({
           {c.id === company?.id && <Check size={15} />}
         </button>
       ))}
+      <Link to="/network/notifications" onClick={closeMenu}>
+        <Bell />
+        Network notifications
+      </Link>
       <Link to="/account" onClick={closeMenu}>
         <ShieldCheck />
         Account & security
@@ -1185,7 +1296,8 @@ function AuthModal({
   sunhubErrorCode?: string;
 }) {
   const { setSession, close, refresh } = useApp();
-  const navigate = useNavigate(), location = useLocation();
+  const navigate = useNavigate(),
+    location = useLocation();
   return (
     <AuthExperience
       initialMode={initialMode}
@@ -1195,10 +1307,15 @@ function AuthModal({
         setSession(value);
         refresh();
         const destination = returnTo ? sunhubReturnTo(returnTo) : null;
-        const source = (location.state as { returnTo?: string } | null)?.returnTo;
+        const source = (location.state as { returnTo?: string } | null)
+          ?.returnTo;
         // Auth can start on a profile but continue in a different workflow.
         // Preserve the full-page back behavior when returning to its source.
-        if (destination && !/^\/actions(?:\/|$)/.test(destination) && destination !== source)
+        if (
+          destination &&
+          !/^\/actions(?:\/|$)/.test(destination) &&
+          destination !== source
+        )
           navigate(destination, { replace: true });
         else close();
         after?.();
@@ -1208,7 +1325,9 @@ function AuthModal({
 }
 function LegacyInboxRedirect({ requests = false }: { requests?: boolean }) {
   const location = useLocation();
-  const destination = notificationDestination(location.pathname + location.search);
+  const destination = notificationDestination(
+    location.pathname + location.search,
+  );
   const query = new URLSearchParams(
     destination?.path.startsWith("/inbox/companies")
       ? destination.path.split("?")[1]
@@ -1218,10 +1337,20 @@ function LegacyInboxRedirect({ requests = false }: { requests?: boolean }) {
   const original = new URLSearchParams(location.search);
   for (const key of ["notification", "notificationCompany"]) {
     const value = original.get(key);
-    if (value && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value))
+    if (
+      value &&
+      /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+        value,
+      )
+    )
       query.set(key, value);
   }
-  return <Navigate to={"/inbox/companies" + (query.size ? "?" + query : "")} replace />;
+  return (
+    <Navigate
+      to={"/inbox/companies" + (query.size ? "?" + query : "")}
+      replace
+    />
+  );
 }
 
 function NewCompany() {
@@ -1716,7 +1845,9 @@ function PhotoCredits() {
 }
 createRoot(document.getElementById("root")!).render(
   <RouterProvider
-    router={createBrowserRouter([{ path: "*", element: <App /> }])}
+    router={createBrowserRouter([
+      { path: "*", element: <App />, errorElement: <RouteErrorBoundary /> },
+    ])}
   />,
 );
 

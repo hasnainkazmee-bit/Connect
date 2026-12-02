@@ -195,16 +195,24 @@ try {
       .sort();
     if (!suites.length) throw new Error("No browser suites match the selected interface.");
     console.log(`Browser release checks: ${legacy ? "historical Connect" : "Colabb"} (${suites.length} suites).`);
+    const failedSuites = [];
     for (const suite of suites) {
       await startServer();
-      await run(process.execPath, [
-        "node_modules/@playwright/test/cli.js",
-        "test",
-        "tests/browser/" + suite,
-        "--output=test-results/browser/" + suite.replace(".spec.ts", ""),
-      ]);
-      await stopServer();
+      try {
+        await run(process.execPath, [
+          "node_modules/@playwright/test/cli.js",
+          "test",
+          "tests/browser/" + suite,
+          "--output=test-results/browser/" + suite.replace(".spec.ts", ""),
+        ]);
+      } catch (error) {
+        failedSuites.push(suite);
+        console.error(`Browser suite failed: ${suite}`, error.message);
+      } finally {
+        await stopServer();
+      }
     }
+    if (failedSuites.length) throw new Error(`Browser release checks failed: ${failedSuites.join(", ")}`);
   }
   if (process.argv.includes("--rust")) {
     await startServer();

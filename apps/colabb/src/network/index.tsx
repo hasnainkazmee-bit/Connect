@@ -27,6 +27,7 @@ import {
   Flag,
   MessageSquare,
   Plus,
+  Settings2,
   Users,
 } from "lucide-react";
 import { useApp } from "../context";
@@ -386,10 +387,25 @@ export function NetworkPage() {
       </div>
     );
   const isFeed = path === "/" || parts[0] === "saved";
+  const mobileNavigation = (
+    <nav className="nw-mobile-tabs" aria-label="Network sections">
+      {navItems.map(({ to, label, icon: Icon, count }) => (
+        <button
+          key={to}
+          aria-current={active(to) ? "page" : undefined}
+          onClick={() => go(to)}
+        >
+          <Icon size={16} />
+          {label}
+          {!!count && <small>{count}</small>}
+        </button>
+      ))}
+    </nav>
+  );
   return (
     <div className="nw-root">
       <div
-        className={`nw-workspace ${isFeed ? "nw-feed-workspace" : ""} ${rfpArea ? "nw-rfp-workspace" : ""}`}
+        className={`nw-workspace nw-approved-shell ${isFeed ? "nw-feed-workspace" : ""} ${rfpArea ? "nw-rfp-workspace" : ""}`}
       >
         <aside className="nw-sidebar nw-panel">
           {data.viewer.company && (
@@ -397,16 +413,18 @@ export function NetworkPage() {
               className="nw-sidebar-identity"
               to={companyPath(data.viewer.company)}
             >
-              <CompanyLogo company={data.viewer.company} size={38} />
+              <CompanyLogo company={data.viewer.company} size={40} />
               <span>
                 <strong>{data.viewer.company.name}</strong>
-                <small>Your working network</small>
+                <small>
+                  {data.viewer.company.tagline || "Your working network"}
+                </small>
               </span>
             </Link>
           )}
           <h2 className="nw-sr">Network</h2>
           <nav aria-label="Network">
-            {navItems.map(({ to, label, icon: Icon, count }) => (
+            {navItems.slice(0, 4).map(({ to, label, icon: Icon }) => (
               <button
                 key={to}
                 className="nw-side-link"
@@ -415,7 +433,6 @@ export function NetworkPage() {
               >
                 <Icon size={18} />
                 <span>{label}</span>
-                {!!count && <small>{count}</small>}
               </button>
             ))}
           </nav>
@@ -441,12 +458,10 @@ export function NetworkPage() {
                 </button>
               ))
             ) : (
-              <p className="nw-muted">
-                Join a community to find your conversations here.
-              </p>
+              <p className="nw-muted">Join a community to keep it here.</p>
             )}
           </div>
-          <div className="nw-side-section">
+          <div className="nw-side-section nw-side-tools">
             {data.viewer.can_host && (
               <button
                 className="nw-side-link"
@@ -462,111 +477,95 @@ export function NetworkPage() {
                 to={companyPath(data.viewer.company)}
               >
                 <Building2 size={18} />
-                Your company profile
+                Your company page
               </Link>
             )}
+          </div>
+          <div className="nw-side-lower">
+            {navItems.slice(4).map(({ to, label, icon: Icon, count }) => (
+              <button
+                key={to}
+                className="nw-side-link"
+                aria-current={active(to) ? "page" : undefined}
+                onClick={() => go(to)}
+              >
+                <Icon size={16} />
+                <span>{label}</span>
+                {!!count && <small>{count}</small>}
+              </button>
+            ))}
             {data.viewer.is_platform_admin && (
               <button
                 className="nw-side-link"
                 aria-current={path === "/reports" ? "page" : undefined}
                 onClick={() => go("/reports")}
               >
-                <Flag size={18} />
+                <Flag size={16} />
                 Reported posts
               </button>
             )}
+            {data.viewer.company && (
+              <Link className="nw-side-manage" to="/settings/profile/overview">
+                Manage your company
+                <ArrowRight size={13} />
+              </Link>
+            )}
           </div>
         </aside>
-        <div className="nw-main">
-          <nav className="nw-mobile-tabs" aria-label="Network sections">
-            {navItems.map(({ to, label, icon: Icon, count }) => (
-              <button
-                key={to}
-                aria-current={active(to) ? "page" : undefined}
-                onClick={() => go(to)}
-              >
-                <Icon size={16} />
-                {label}
-                {!!count && <small>{count}</small>}
-              </button>
-            ))}
-          </nav>
-          <div className="nw-mobile-nav">
-            <label className="nw-sr" htmlFor="network-section">
-              Network section
-            </label>
-            <select
-              id="network-section"
-              value={
-                navItems.find((i) => active(i.to))?.to ||
-                (data.communities.find((c) =>
-                  path.startsWith(`/communities/${c.id}`),
-                ) &&
-                  `/communities/${data.communities.find((c) => path.startsWith(`/communities/${c.id}`))?.id}`) ||
-                "/"
-              }
-              onChange={(e) => go(e.target.value)}
-            >
-              {navItems.map((i) => (
-                <option key={i.to} value={i.to}>
-                  {i.to === "/" ? "Network" : i.label}
-                  {i.count ? ` (${i.count})` : ""}
-                </option>
-              ))}
-              {data.communities.map((c) => (
-                <option key={c.id} value={`/communities/${c.id}`}>
-                  {c.name}
-                </option>
-              ))}
-              {data.viewer.can_host && (
-                <option value="/communities/new">Create a community</option>
-              )}
-            </select>
-          </div>
-          <div className="nw-columns">
-            {isFeed && (
-              <aside className="nw-wide-suggestions">
-                <CompanySuggestions
-                  bootstrap={data}
-                  onRefresh={sidebarRefresh}
-                />
-              </aside>
-            )}
-            <main
-              className="nw-content"
-              ref={content}
-              tabIndex={-1}
-              aria-label="Network content"
-            >
-              {main}
-            </main>
-            {!rfpArea && (
-              <aside className="nw-context">
-                {communityArea ? (
-                  <CommunityAside {...communityProps} />
-                ) : parts[0] === "companies" && companyContext ? (
-                  <CompanyContext company={companyContext} />
-                ) : (
-                  <>
-                    {isFeed && (
-                      <div className="nw-regular-suggestions">
-                        <CompanySuggestions
-                          bootstrap={data}
-                          onRefresh={sidebarRefresh}
-                        />
-                      </div>
-                    )}
-                    {defaultContext}
-                  </>
-                )}
-              </aside>
-            )}
-          </div>
-        </div>
+        {mobileNavigation}
+        <main
+          className="nw-main nw-content"
+          ref={content}
+          tabIndex={-1}
+          aria-label="Network content"
+        >
+          {main}
+        </main>
+        <aside className="nw-context">
+          {communityArea && parts[1] ? (
+            <CommunityAside {...communityProps} />
+          ) : parts[0] === "companies" && companyContext ? (
+            <CompanyContext company={companyContext} />
+          ) : (
+            <>
+              {rfpArea && <RfpContext go={go} />}
+              <CompanySuggestions bootstrap={data} onRefresh={sidebarRefresh} />
+              {!rfpArea && defaultContext}
+            </>
+          )}
+          <footer className="nw-right-footer">
+            <Link to="/about">About Colabb</Link>
+            <Link to="/help">Help & support</Link>
+            <p>© Colabb · A Sunhub company</p>
+          </footer>
+        </aside>
       </div>
     </div>
   );
 }
+function RfpContext({ go }: { go: (path: string) => void }) {
+  return (
+    <section className="nw-panel nw-rfp-context">
+      <span className="nw-badge">Complex work. A clear brief.</span>
+      <h2>Bring the right expertise to the table.</h2>
+      <p>
+        Define the scope, set your submission requirements and invite companies
+        to propose an approach.
+      </p>
+      <button className="nw-button nw-primary" onClick={() => go("/rfps/new")}>
+        <Plus size={16} />
+        Post an RFP
+      </button>
+      <hr />
+      <p>Have a straightforward piece of work?</p>
+      <Link className="nw-text" to="/jobs/new">
+        Post a job instead
+        <ArrowRight size={14} />
+      </Link>
+    </section>
+  );
+}
+
 function NetworkContext({
   data,
   go,
@@ -577,8 +576,7 @@ function NetworkContext({
   return (
     <>
       <section className="nw-panel">
-        <h2>Find your conversations</h2>
-        <p className="nw-muted">Spaces hosted by companies in solar.</p>
+        <h2>From your communities</h2>
         {data.communities.slice(0, 4).map((c) => (
           <button
             className="nw-context-community"
@@ -588,7 +586,7 @@ function NetworkContext({
             <Users size={19} />
             <span>
               <strong>{c.name}</strong>
-              <small>{c.member_count} members</small>
+              <small>{c.description}</small>
             </span>
             <ArrowRight size={15} />
           </button>
@@ -598,10 +596,6 @@ function NetworkContext({
           <ArrowRight size={16} />
         </button>
       </section>
-      <p className="nw-rail-note">
-        Following a company adds its posts to your feed. Joining a community
-        lets you take part in its discussions.
-      </p>
     </>
   );
 }

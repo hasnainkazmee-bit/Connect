@@ -196,7 +196,6 @@ try {
   await h
     .getByLabel("Job title", { exact: true })
     .fill("Need a 4-person installation crew — browser validation");
-  await h.getByLabel("Type of work", { exact: true }).selectOption("crew");
   for (const width of [320, 390, 768, 1024, 1440, 1920]) {
     await h.setViewportSize({ width, height: 1000 });
     await noOverflow(h, `job title ${width}`);
@@ -208,21 +207,6 @@ try {
     .fill(
       "Install and commission the rooftop array. Provide site coordination, installation labor, testing records, and final photographs.",
     );
-  await h
-    .getByText("Requirements & project details", { exact: false })
-    .first()
-    .click();
-  await h
-    .getByLabel("Project type", { exact: true })
-    .selectOption("commercial");
-  await h.getByLabel("System size (kW)", { exact: true }).fill("180");
-  await h.getByLabel("Number of sites", { exact: true }).fill("3");
-  await h
-    .getByLabel("Who supplies materials?", { exact: true })
-    .selectOption("hiring_company");
-  await h
-    .getByLabel("Requirements")
-    .fill("Current insurance and commercial rooftop experience.");
 
   const image = await fs.readFile("apps/web/public/assets/solar.jpg");
   const files = [
@@ -266,6 +250,27 @@ try {
   }
   await h.setViewportSize({ width: 1440, height: 1000 });
   await h.screenshot({ path: path.join(out, "post-job.png"), fullPage: true });
+  await h
+    .getByRole("button", { name: "Continue to details", exact: true })
+    .click();
+  await h.getByLabel("Type of work", { exact: true }).selectOption("crew");
+  await h
+    .getByText("Requirements & project details", { exact: false })
+    .first()
+    .click();
+  await h
+    .getByLabel("Project type", { exact: true })
+    .selectOption("commercial");
+  await h.getByLabel("System size (kW)", { exact: true }).fill("180");
+  await h.getByLabel("Number of sites", { exact: true }).fill("3");
+  await h
+    .getByLabel("Who supplies materials?", { exact: true })
+    .selectOption("hiring_company");
+  await h
+    .getByLabel("Requirements")
+    .fill("Current insurance and commercial rooftop experience.");
+
+  await h.getByRole("button", { name: "Review job", exact: true }).click();
   assert.equal(
     await h.getByLabel("City or service area", { exact: true }).isVisible(),
     true,
@@ -275,8 +280,11 @@ try {
     .getByLabel("City or service area", { exact: true })
     .fill("Austin, TX");
   await h.getByLabel("How many people do you need?").fill("4");
-  await h.getByLabel("How long do you need help?").fill("4 weeks");
-  await h.getByLabel("Start date or timing").fill("Within 4 weeks");
+  await h.getByLabel("Duration quantity", { exact: true }).fill("4");
+  await h.getByLabel("Duration unit", { exact: true }).selectOption("weeks");
+  await h
+    .getByLabel("When should work start?", { exact: true })
+    .selectOption("month");
 
   await h.getByRole("radio", { name: /^Remote$/ }).check();
   assert.equal(
@@ -297,18 +305,26 @@ try {
     path: path.join(out, "job-location.png"),
     fullPage: true,
   });
-  await h.getByLabel("Total budget").fill("25000");
+  await h
+    .getByLabel("Budget preference", { exact: true })
+    .selectOption("fixed");
+  await h.getByLabel("Total budget in USD", { exact: true }).fill("25000");
   assert.match(
     await h.locator(".posting-preview-card").innerText(),
     /\$25,000/,
   );
-  await h.getByLabel("Total budget").fill("");
+  await h
+    .getByLabel("Budget preference", { exact: true })
+    .selectOption("quotes");
   assert.equal(
     await h.locator(".preview-budget").count(),
     0,
-    "Blank budget means open quotes",
+    "Choosing quotes leaves the budget open",
   );
-  await h.getByLabel("Total budget").fill("25000");
+  await h
+    .getByLabel("Budget preference", { exact: true })
+    .selectOption("fixed");
+  await h.getByLabel("Total budget in USD", { exact: true }).fill("25000");
   assert.match(
     await h.locator(".posting-preview-card h3").innerText(),
     /4-person/,
@@ -323,7 +339,7 @@ try {
   );
   for (const width of [320, 390, 768, 1024, 1440, 1920]) {
     await h.setViewportSize({ width, height: 1000 });
-    await noOverflow(h, `single-page posting with live preview ${width}`);
+    await noOverflow(h, `staged posting with live preview ${width}`);
     if (width === 390) {
       await h.evaluate(() => scrollTo(0, 0));
       await h.screenshot({ path: path.join(out, "posting-mobile.png") });
@@ -331,11 +347,12 @@ try {
   }
   await h.setViewportSize({ width: 1440, height: 1000 });
   await h.screenshot({ path: path.join(out, "post-with-preview.png") });
+  await h.getByRole("button", { name: "Review job", exact: true }).click();
   await h.getByRole("button", { name: "Publish job", exact: true }).click();
   await h.waitForURL(/\/jobs\/[0-9a-f-]{36}$/);
   const route = new URL(h.url()).pathname;
   await h
-    .getByRole("heading", { name: "About this job", exact: true })
+    .getByRole("heading", { name: "About the work", exact: true })
     .waitFor();
   assert.equal(await h.locator(".job-attachment-card").count(), 2);
   const detail = await (await hirer.request.get(base + "/api" + route)).json();
@@ -362,12 +379,12 @@ try {
   for (const width of [320, 390, 768, 1024, 1440, 1920]) {
     await p.setViewportSize({ width, height: 1000 });
     await noOverflow(p, `open job ${width}`);
-    if (width <= 768)
-      assert.equal(await p.locator(".job-mobile-action").isVisible(), true);
   }
   await p.setViewportSize({ width: 1440, height: 1000 });
-  await p.getByRole("button", { name: "Send a quote", exact: true }).click();
-  await p.getByLabel("Your price (USD)", { exact: true }).fill("25000");
+  await p
+    .getByRole("button", { name: "Prepare proposal", exact: true })
+    .click();
+  await p.getByLabel("Total quote in USD", { exact: true }).fill("25000");
   await p.getByLabel("Earliest start", { exact: true }).fill("In 3 weeks");
   await p.getByLabel("Estimated duration", { exact: true }).fill("4 weeks");
   await p
@@ -413,10 +430,10 @@ try {
     .waitFor();
   assert.equal(
     await h.locator(".quote-expanded-details").count(),
-    0,
-    "Quotes start compact",
+    1,
+    "The selected company’s full proposal is ready to review",
   );
-  await h.getByRole("button", { name: "View quote", exact: false }).click();
+  assert.equal(await h.locator(".aw-quotes-rail nav button").count(), 1);
   assert.match(
     await h.locator(".quote-breakdown-display").innerText(),
     /Installation labor/,
@@ -624,19 +641,22 @@ try {
   await h
     .getByLabel("Job title", { exact: true })
     .fill("Remote solar design support — browser validation");
-  await h.getByLabel("Type of work", { exact: true }).selectOption("design");
   await h
     .getByLabel("Describe what you need", { exact: true })
     .fill(
       "We need a remote specialist to prepare a complete solar design drawing package.",
     );
-  await h.locator(".posting-more > summary").click();
+  await h
+    .getByRole("button", { name: "Continue to details", exact: true })
+    .click();
+  await h.getByLabel("Type of work", { exact: true }).selectOption("design");
   await h.getByRole("radio", { name: /^Remote$/ }).check();
   assert.equal(
     await h.getByLabel("City or service area", { exact: true }).count(),
     0,
   );
   assert.equal(await h.getByLabel("How many people do you need?").count(), 0);
+  await h.getByRole("button", { name: "Review job", exact: true }).click();
   await h.getByRole("button", { name: "Publish job", exact: true }).click();
   await h.waitForURL(/\/jobs\/[0-9a-f-]{36}$/);
   const remote = await (
@@ -672,13 +692,25 @@ try {
     await h.getByLabel("Job title", { exact: true }).inputValue(),
     "Draft for next week — browser validation",
   );
-  await h.getByRole("button", { name: "Update job", exact: true }).click();
-  assert.match(await h.locator(".job-error").innerText(), /little more detail/);
+  await h
+    .getByRole("button", { name: "Continue to details", exact: true })
+    .click();
+  assert.equal(
+    await h.getByLabel("Describe what you need", { exact: true }).isVisible(),
+    true,
+  );
+  assert.equal(
+    await h.getByRole("button", { name: "Update job", exact: true }).count(),
+    0,
+    "An incomplete draft cannot bypass the work step",
+  );
 
   await visit(p, "/jobs?trade=crew&sample=true");
   assert.equal(
-    await p.locator('.work-type-nav button[aria-pressed="true"]').innerText(),
-    "Crews & labor",
+    await p
+      .getByRole("radio", { name: "Installation crews", exact: true })
+      .isChecked(),
+    true,
   );
   assert.deepEqual(failures, [], "No uncaught page exceptions");
   console.log(
@@ -686,7 +718,7 @@ try {
       status: "passed",
       responsiveChecks: reports.length,
       workflow:
-        "single-page posting, live preview, crew and remote requests, multiple attachments, quote comparison, inbox, messages, request update, report problem, changes and completion, job reviews",
+        "staged posting, review, live preview, crew and remote requests, multiple attachments, quote comparison, inbox, messages, request update, report problem, changes and completion, job reviews",
       screenshots: out,
     }),
   );

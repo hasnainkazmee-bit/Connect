@@ -135,6 +135,24 @@ try {
   await call(`/companies/${h.company}/follow`, member, "POST", { following: false });
   assert.equal((await call("/bootstrap", member)).following_company_ids.includes(h.company), false);
   checks++;
+  // Following always includes the active company's own updates, even before
+  // anyone follows another company. Follow preferences remain personal, and
+  // the same hidden-post and chronological-order rules still apply.
+  const ownUpdate = await post(p, { body: "Our company's latest project update." });
+  const followedUpdate = await post(h, { body: "An update from a company we can follow." });
+  await post(other, { body: "An unrelated company's update." });
+  const followingIds = async (actor) =>
+    (await call("/posts?following=true", actor)).items.map((item) => item.id);
+  assert.deepEqual(await followingIds(member), [ownUpdate.id]);
+  await call(`/companies/${h.company}/follow`, member, "POST", { following: true });
+  assert.deepEqual(await followingIds(member), [followedUpdate.id, ownUpdate.id]);
+  assert.deepEqual(await followingIds(teammate), [ownUpdate.id]);
+  await call(`/posts/${ownUpdate.id}/state`, member, "POST", { action: "hide", value: true });
+  assert.deepEqual(await followingIds(member), [followedUpdate.id]);
+  await call(`/posts/${ownUpdate.id}/state`, member, "POST", { action: "hide", value: false });
+  await call(`/companies/${h.company}/follow`, member, "POST", { following: false });
+  assert.deepEqual(await followingIds(member), [ownUpdate.id]);
+  checks += 5;
   for (const a of [member, unverified, individual])
     await call(
       "/posts",

@@ -1,5 +1,6 @@
 import { OnColabbMark } from "./on-colabb-mark";
 import "./brand/matching.css";
+import "./brand/work-approved.css";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -360,123 +361,104 @@ function MatchRow({
   const offering = match.offerings[0];
   const StatusIcon = match.eligible ? CircleCheck : CircleHelp;
   return (
-    <article
-      className={`jobs-panel match-result-card ${match.eligible ? "is-matched" : "needs-checking"}`}
-      aria-label={c.name}
-    >
-      <header className="match-card-header">
-        <div className="match-card-identity">
+    <article className="aw-card aw-match-card" aria-label={c.name}>
+      <div className="aw-match-company">
+        <div className="aw-match-identity">
           <MatchCompanyLogo src={c.logo_url || ""} name={c.name} />
-          <div className="match-company-heading">
-            <Link className="match-company-name" to={profile}>
+          <div>
+            <Link to={profile}>
               <h2>{c.name}</h2>
             </Link>
             {c.location && (
               <p>
-                <MapPin size={15} /> Based in {c.location}
+                <MapPin size={14} />
+                {c.location}
               </p>
+            )}
+            {c.claimed ? (
+              <span className="aw-member-label">
+                <OnColabbMark size={17} />
+                On Colabb
+              </span>
+            ) : (
+              <span className="aw-muted">Company directory profile</span>
             )}
           </div>
         </div>
-        <span className="match-fit-badge">
+        <span className="aw-match-fit">
           <StatusIcon size={17} />
           {fit.heading}
         </span>
-      </header>
-      {offering && (
-        <p className="match-service-description">
-          {offering.offering.detail || offering.offering.title}
-        </p>
-      )}
-      <div className="match-verdict">
-        <StatusIcon size={18} />
-        <p>{fit.summary}</p>
       </div>
-      <dl
-        className="match-requirements"
-        aria-label="How this company fits your job"
-      >
-        {fit.facts.map((fact) => {
-          const FactIcon =
-            fact.state === "matched"
-              ? CircleCheck
-              : fact.state === "unavailable"
-                ? CircleMinus
-                : CircleHelp;
-          return (
-            <div
-              className={`match-requirement is-${fact.state}`}
-              key={fact.key}
-            >
-              <dt>{fact.label}</dt>
-              <dd>
+      <div className="aw-match-reasons">
+        {offering && (
+          <strong>{offering.offering.detail || offering.offering.title}</strong>
+        )}
+        <ul>
+          {fit.facts.map((fact) => {
+            const FactIcon =
+              fact.state === "matched"
+                ? CircleCheck
+                : fact.state === "unavailable"
+                  ? CircleMinus
+                  : CircleHelp;
+            return (
+              <li key={fact.key}>
                 <FactIcon size={17} />
-                <span>{fact.value}</span>
-              </dd>
-              {fact.detail && <p>{fact.detail}</p>}
-            </div>
-          );
-        })}
-      </dl>
-      <footer className="match-card-footer">
-        <div className="match-contact-status">
-          <strong>
-            {c.claimed && (
-              <OnColabbMark size={20} className="match-member-mark" />
-            )}
-            {c.claimed ? "On Colabb" : "Not on Colabb yet"}
-          </strong>
-          <p>
+                <span>
+                  {fact.value}
+                  {fact.detail && <small>{fact.detail}</small>}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div className="aw-match-actions">
+        {canInvite ? (
+          <button
+            className="aw-button aw-primary"
+            disabled={inviting.length > 0}
+            onClick={() => onInvite([c.id])}
+          >
+            {sending ? "Sending invite…" : "Invite to Quote"}
+          </button>
+        ) : invited ? (
+          <span className="aw-button aw-invited">
+            <Check size={17} />
+            Invited to Quote
+          </span>
+        ) : (
+          <p className="aw-fine">
             {!c.claimed
-              ? "Open their profile for contact details."
-              : invited
-                ? "They can review your job and send a quote."
-                : canInvite
-                  ? "Invite them to review your job and send a quote."
-                  : !admin
-                    ? "A company admin can invite them to quote."
-                    : "You can still view their company profile."}
+              ? "View their profile for contact details."
+              : !admin
+                ? "A company admin can invite them to quote."
+                : "This job is no longer accepting quotes."}
           </p>
-        </div>
-        <div className="match-card-actions">
-          <Link className="match-profile-link" to={profile}>
-            View profile
-            <ArrowUpRight size={15} />
+        )}
+        <Link className="aw-button" to={profile}>
+          View company <ArrowUpRight size={15} />
+        </Link>
+        {canMessage && (existing || invited) && (
+          <Link className="aw-text-link" to={conversation}>
+            <MessageCircle size={16} />
+            Message
           </Link>
-          {canMessage && (existing || invited) && (
-            <Link className="match-profile-link" to={conversation}>
-              <MessageCircle size={17} />
-              Message
-            </Link>
-          )}
-          {canInvite ? (
-            <button
-              className="jobs-button jobs-primary"
-              disabled={inviting.length > 0}
-              onClick={() => onInvite([c.id])}
-            >
-              <Send size={17} />
-              {sending ? "Sending invite…" : "Invite to Quote"}
-            </button>
-          ) : invited ? (
-            <span className="match-invited">
-              <Check size={17} /> Invited to quote
-            </span>
-          ) : null}
-        </div>
-      </footer>
+        )}
+      </div>
       {inviteError && (
-        <p className="match-invite-error" role="alert">
+        <p className="aw-match-error" role="alert">
           {inviteError}
         </p>
       )}
       {!!offering?.sources.length && (
-        <details className="match-fit-details">
+        <details className="aw-match-evidence">
           <summary>
-            Where this information comes from
-            <ChevronDown size={15} />
+            Sources & match details <ChevronDown size={15} />
           </summary>
-          <div className="match-evidence-layout">
+          <p>{fit.summary}</p>
+          <div>
             {offering.sources.map((source) => (
               <a
                 key={source.url}
@@ -494,6 +476,7 @@ function MatchRow({
     </article>
   );
 }
+
 export function JobMatchesPage() {
   const { id } = useParams();
   const { company, admin, session, signIn, setJobSection } = useApp();
@@ -635,8 +618,8 @@ export function JobMatchesPage() {
   }, [id, company?.id, page, retry]);
   if (!company)
     return (
-      <div className="jobs-page job-workspace match-discovery">
-        <section className="jobs-panel match-empty">
+      <div className="approved-work aw-match-page">
+        <section className="aw-card aw-empty">
           <BriefcaseBusiness size={28} />
           <h1>Find companies for your job</h1>
           <p>
@@ -645,7 +628,7 @@ export function JobMatchesPage() {
               : "Sign in to see companies for your job and invite them to quote."}
           </p>
           {!session.user && (
-            <button className="jobs-button jobs-primary" onClick={signIn}>
+            <button className="aw-button aw-primary" onClick={signIn}>
               Sign in
             </button>
           )}
@@ -670,290 +653,332 @@ export function JobMatchesPage() {
     .filter((match) => !data?.invitedCompanyIds?.includes(match.company.id))
     .map((match) => match.company.id);
   return (
-    <div className="jobs-page job-workspace match-discovery">
-      <Link className="job-back" to={`/jobs/${id}`}>
+    <div className="approved-work aw-match-page">
+      <Link className="aw-back" to={`/jobs/${id}`}>
         <ArrowLeft size={17} />
         Back to job
       </Link>
-      <header className="match-discovery-heading">
-        <h1>Find the right company for your job</h1>
-        <p>
-          Invite companies that fit your job. Compare their quotes, then choose
-          who you’ll work with.
-        </p>
-        <ol className="match-next-steps" aria-label="Steps to hire a company">
-          <li aria-current="step">
-            <span>1</span> Invite to quote
-          </li>
-          <li>
-            <span>2</span> Compare quotes
-          </li>
-          <li>
-            <span>3</span> Choose a company
-          </li>
-        </ol>
-      </header>
-      {data && (
-        <section className="match-job-ticket" aria-label="Your job">
-          <div className="match-job-ticket-icon">
-            <BriefcaseBusiness size={23} />
-          </div>
-          <div className="match-job-ticket-copy">
-            <span>Your job</span>
-            <Link to={`/jobs/${id}`}>
-              <h2>{data.job.title || "Untitled job"}</h2>
-            </Link>
-            <p>
-              <MapPin size={14} />
-              {data.job.location}
-              {data.preferences?.sector && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  {readableReason(
-                    `${data.preferences.sector} experience`,
-                    data.job.location,
-                  )}
-                </>
-              )}
-            </p>
-          </div>
-          <div className="match-job-ticket-actions">
-            <Link to={`/jobs/${id}#received-quotes`}>
-              View quotes <ArrowRight size={16} />
-            </Link>
-            {data.canEdit && (
-              <Link to={`/jobs/${id}/edit`} aria-label="Edit job">
-                <Pencil size={15} />
-                <span>Edit job</span>
-              </Link>
-            )}
-            <Link to={`/jobs/${id}`} aria-label="View job">
-              <ArrowUpRight size={19} />
-            </Link>
-          </div>
-        </section>
-      )}
-      {invitationNotice && (
-        <div className="match-invitation-notice" role="status">
-          <Check size={19} />
-          <p>{invitationNotice}</p>
-          <Link to={`/jobs/${id}#received-quotes`}>
-            View quotes <ArrowRight size={16} />
-          </Link>
-        </div>
-      )}
-      {inviteError && inviteError.ids.length > 1 && (
-        <p className="match-invite-error" role="alert">
-          {inviteError.message}
-        </p>
-      )}
-      {error ? (
-        <section className="jobs-panel match-empty" role="alert">
-          <h2>We couldn’t load these companies.</h2>
-          <p>{error}</p>
-          <button
-            className="jobs-button jobs-secondary"
-            onClick={() => setRetry((v) => v + 1)}
-          >
-            Try again
-          </button>
-        </section>
-      ) : data && !data.configured ? (
-        <section className="jobs-panel match-empty">
-          <h2>What kind of company do you need?</h2>
-          <p>
-            Add a service and state to your job. We’ll find companies that offer
-            the work.
-          </p>
-          <Link
-            className="jobs-button jobs-primary"
-            to={data.canEdit ? `/jobs/${id}/edit` : "/providers"}
-          >
-            {data.canEdit ? "Add job preferences" : "Browse companies"}
-            <ArrowRight size={17} />
-          </Link>
-        </section>
-      ) : (
-        <section
-          className="match-discovery-results"
-          aria-label="Companies for your job"
-          aria-busy={loading}
-        >
-          {data && (
-            <div className="match-results-heading">
-              <nav
-                aria-label="Company suggestions"
-                className="match-suggestion-tabs"
-              >
-                <button
-                  aria-pressed={section === "matches"}
-                  disabled={!data.totalMatches}
-                  onClick={() => selectSection("matches")}
-                >
-                  <CircleCheck size={18} />
-                  <span>Service &amp; area match</span>
-                  <b>{data.totalMatches || 0}</b>
-                </button>
-                <button
-                  aria-pressed={section === "needsConfirmation"}
-                  disabled={!data.totalNeedsConfirmation}
-                  onClick={() => selectSection("needsConfirmation")}
-                >
-                  <CircleHelp size={18} />
-                  <span>Details to confirm</span>
-                  <b>{data.totalNeedsConfirmation || 0}</b>
-                </button>
-              </nav>
-              <p className="match-group-explanation">
-                {section === "matches"
-                  ? "Their listed services, service area and selected project details match your job. Check timing and capacity below."
-                  : "These companies offer the work, but some job details are missing. Each card shows exactly what to ask."}{" "}
-                Companies on Colabb appear first.
+      <div className="aw-match-layout">
+        <section className="aw-match-main">
+          <header className="aw-heading">
+            <div>
+              <h1>
+                {data?.job.status === "open"
+                  ? "Your job is live. Invite the right companies."
+                  : "Companies for your job"}
+              </h1>
+              <p>
+                {data?.job.title || "Match the work with the right experience."}
+                {data?.job.location ? ` · ${data.job.location}` : ""}
               </p>
+            </div>
+          </header>
+          <ol className="aw-stages" aria-label="Steps to hire a company">
+            <li className="is-done">
+              <span>
+                <Check size={15} />
+              </span>
+              Matched companies
+            </li>
+            <li aria-current="step">
+              <span>2</span>Invite to Quote
+            </li>
+            <li>
+              <span>3</span>Compare quotes
+            </li>
+            <li>
+              <span>4</span>Choose company
+            </li>
+          </ol>
+          {invitationNotice && (
+            <div className="match-invitation-notice" role="status">
+              <Check size={19} />
+              <p>{invitationNotice}</p>
+              <Link to={`/jobs/${id}#received-quotes`}>
+                View quotes <ArrowRight size={16} />
+              </Link>
             </div>
           )}
-          {loading ? (
-            <div className="match-loading" role="status">
-              <svg
-                className="colabb-match-motion"
-                viewBox="0 0 100 100"
-                aria-hidden="true"
+          {inviteError && inviteError.ids.length > 1 && (
+            <p className="match-invite-error" role="alert">
+              {inviteError.message}
+            </p>
+          )}
+          {error ? (
+            <section className="aw-card aw-empty" role="alert">
+              <h2>We couldn’t load these companies.</h2>
+              <p>{error}</p>
+              <button
+                className="aw-button"
+                onClick={() => setRetry((v) => v + 1)}
               >
-                <path
-                  className="left"
-                  fill="#ff6a00"
-                  d="M10 29V71L46.373 50Z"
-                />
-                <path
-                  className="right"
-                  fill="#ff6a00"
-                  d="M90 29V71L53.627 50Z"
-                />
-              </svg>
-              <h2>Finding the right fit.</h2>
-              <p>Comparing services, coverage and the details of your job.</p>
-            </div>
-          ) : items.length ? (
-            <>
-              {section === "matches" &&
-                invitationsOpen &&
-                matchedCompanies.length > 0 && (
-                  <section
-                    className="match-invite-group"
-                    aria-label="Invite matched companies"
-                  >
-                    <div>
-                      <h2>
-                        {inviteableIds.length
-                          ? "Ready to receive quotes?"
-                          : "Your invitations are sent"}
-                      </h2>
-                      <p>
-                        {inviteableIds.length
-                          ? `Invite ${inviteableIds.length} matched ${inviteableIds.length === 1 ? "company" : "companies"} on Colabb${total > pageSize ? " on this page" : ""}. Already invited companies are skipped.`
-                          : `All matched companies on Colabb${total > pageSize ? " on this page" : ""} have been invited. Compare their quotes as they arrive.`}
-                      </p>
-                    </div>
-                    <button
-                      className="jobs-button jobs-primary"
-                      disabled={!inviteableIds.length || inviting.length > 0}
-                      onClick={() => invite(inviteableIds)}
-                    >
-                      {inviteableIds.length ? (
-                        <Users size={18} />
-                      ) : (
-                        <Check size={18} />
-                      )}
-                      {inviting.length > 0
-                        ? "Sending invites…"
-                        : inviteableIds.length
-                          ? "Invite matched companies"
-                          : "Companies invited"}
-                      {inviteableIds.length > 0 && (
-                        <span className="match-invite-count">
-                          {inviteableIds.length}
-                        </span>
-                      )}
-                    </button>
-                  </section>
-                )}
-              <div className="match-result-list">
-                {items.map((match) => (
-                  <MatchRow
-                    key={match.company.id}
-                    match={match}
-                    data={data!}
-                    page={page}
-                    section={section}
-                    admin={admin}
-                    inviting={inviting}
-                    onInvite={invite}
-                    inviteError={
-                      inviteError?.ids.length === 1 &&
-                      inviteError.ids[0] === match.company.id
-                        ? inviteError.message
-                        : undefined
-                    }
-                  />
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="jobs-panel match-empty">
-              <h2>
-                {page > 1
-                  ? "You’ve reached the end of this list."
-                  : "Let’s widen the search."}
-              </h2>
+                Try again
+              </button>
+            </section>
+          ) : data && !data.configured ? (
+            <section className="aw-card aw-empty">
+              <h2>What kind of company do you need?</h2>
               <p>
-                {page > 1
-                  ? "Go back to the first page to see these companies."
-                  : "Try another service or adjust the job’s location to find more companies."}
+                Add a service and state to your job. We’ll find companies that
+                offer the work.
               </p>
-              {page > 1 ? (
-                <button
-                  className="jobs-button jobs-secondary"
-                  onClick={() => setPage(1)}
-                >
-                  First page
-                </button>
+              <Link
+                className="aw-button aw-primary"
+                to={data.canEdit ? `/jobs/${id}/edit` : "/providers"}
+              >
+                {data.canEdit ? "Add job preferences" : "Browse companies"}
+                <ArrowRight size={17} />
+              </Link>
+            </section>
+          ) : (
+            <section
+              className="aw-match-results"
+              aria-label="Companies for your job"
+              aria-busy={loading}
+            >
+              {data && (
+                <div className="aw-match-results-heading">
+                  <nav
+                    aria-label="Company suggestions"
+                    className="aw-tabs aw-match-tabs"
+                  >
+                    <button
+                      aria-pressed={section === "matches"}
+                      disabled={!data.totalMatches}
+                      onClick={() => selectSection("matches")}
+                    >
+                      <CircleCheck size={18} />
+                      <span>Service &amp; area match</span>
+                      <b>{data.totalMatches || 0}</b>
+                    </button>
+                    <button
+                      aria-pressed={section === "needsConfirmation"}
+                      disabled={!data.totalNeedsConfirmation}
+                      onClick={() => selectSection("needsConfirmation")}
+                    >
+                      <CircleHelp size={18} />
+                      <span>Details to confirm</span>
+                      <b>{data.totalNeedsConfirmation || 0}</b>
+                    </button>
+                  </nav>
+                  <p className="aw-fine">
+                    {section === "matches"
+                      ? "Their listed services, service area and selected project details match your job. Check timing and capacity below."
+                      : "These companies offer the work, but some job details are missing. Each card shows exactly what to ask."}{" "}
+                    Companies on Colabb appear first.
+                  </p>
+                </div>
+              )}
+              {loading ? (
+                <div className="match-loading" role="status">
+                  <svg
+                    className="colabb-match-motion"
+                    viewBox="0 0 100 100"
+                    aria-hidden="true"
+                  >
+                    <path
+                      className="left"
+                      fill="#ff6a00"
+                      d="M10 29V71L46.373 50Z"
+                    />
+                    <path
+                      className="right"
+                      fill="#ff6a00"
+                      d="M90 29V71L53.627 50Z"
+                    />
+                  </svg>
+                  <h2>Finding the right fit.</h2>
+                  <p>
+                    Comparing services, coverage and the details of your job.
+                  </p>
+                </div>
+              ) : items.length ? (
+                <>
+                  {section === "matches" &&
+                    invitationsOpen &&
+                    matchedCompanies.length > 0 && (
+                      <section
+                        className="aw-match-invite-group"
+                        aria-label="Invite matched companies"
+                      >
+                        <div>
+                          <h2>
+                            {inviteableIds.length
+                              ? "Ready to receive quotes?"
+                              : "Your invitations are sent"}
+                          </h2>
+                          <p>
+                            {inviteableIds.length
+                              ? `Invite ${inviteableIds.length} matched ${inviteableIds.length === 1 ? "company" : "companies"} on Colabb${total > pageSize ? " on this page" : ""}. Already invited companies are skipped.`
+                              : `All matched companies on Colabb${total > pageSize ? " on this page" : ""} have been invited. Compare their quotes as they arrive.`}
+                          </p>
+                        </div>
+                        <button
+                          className="aw-button aw-primary"
+                          disabled={
+                            !inviteableIds.length || inviting.length > 0
+                          }
+                          onClick={() => invite(inviteableIds)}
+                        >
+                          {inviteableIds.length ? (
+                            <Users size={18} />
+                          ) : (
+                            <Check size={18} />
+                          )}
+                          {inviting.length > 0
+                            ? "Sending invites…"
+                            : inviteableIds.length
+                              ? "Invite matched companies"
+                              : "Companies invited"}
+                          {inviteableIds.length > 0 && (
+                            <span className="match-invite-count">
+                              {inviteableIds.length}
+                            </span>
+                          )}
+                        </button>
+                      </section>
+                    )}
+                  <div className="aw-match-list">
+                    {items.map((match) => (
+                      <MatchRow
+                        key={match.company.id}
+                        match={match}
+                        data={data!}
+                        page={page}
+                        section={section}
+                        admin={admin}
+                        inviting={inviting}
+                        onInvite={invite}
+                        inviteError={
+                          inviteError?.ids.length === 1 &&
+                          inviteError.ids[0] === match.company.id
+                            ? inviteError.message
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                </>
               ) : (
-                <Link
-                  className="jobs-button jobs-secondary"
-                  to={data?.canEdit ? `/jobs/${id}/edit` : "/providers"}
+                <div className="aw-card aw-empty">
+                  <h2>
+                    {page > 1
+                      ? "You’ve reached the end of this list."
+                      : "Let’s widen the search."}
+                  </h2>
+                  <p>
+                    {page > 1
+                      ? "Go back to the first page to see these companies."
+                      : "Try another service or adjust the job’s location to find more companies."}
+                  </p>
+                  {page > 1 ? (
+                    <button className="aw-button" onClick={() => setPage(1)}>
+                      First page
+                    </button>
+                  ) : (
+                    <Link
+                      className="aw-button"
+                      to={data?.canEdit ? `/jobs/${id}/edit` : "/providers"}
+                    >
+                      {data?.canEdit
+                        ? "Edit job preferences"
+                        : "Browse companies"}
+                    </Link>
+                  )}
+                </div>
+              )}
+              {!loading && total > pageSize && (
+                <nav
+                  className="aw-pagination"
+                  aria-label="Company result pages"
                 >
-                  {data?.canEdit ? "Edit job preferences" : "Browse companies"}
+                  <button
+                    className="aw-button"
+                    disabled={page === 1}
+                    onClick={() => setPage(page - 1)}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    {(page - 1) * pageSize + 1}–
+                    {Math.min(page * pageSize, total)} of {total}
+                  </span>
+                  <button
+                    className="aw-button"
+                    disabled={page * pageSize >= total}
+                    onClick={() => setPage(page + 1)}
+                  >
+                    Next
+                  </button>
+                </nav>
+              )}
+            </section>
+          )}
+        </section>
+        {data && (
+          <aside className="aw-match-sidebar">
+            <section className="aw-card aw-job-summary">
+              <span className="aw-eyebrow">Your job</span>
+              <h2>{data.job.title || "Untitled job"}</h2>
+              <p className="aw-meta">
+                <span>
+                  <MapPin size={16} />
+                  {data.job.location || "Location to be agreed"}
+                </span>
+              </p>
+              <dl>
+                {data.job.start_window && (
+                  <div>
+                    <dt>Target start</dt>
+                    <dd>{data.job.start_window}</dd>
+                  </div>
+                )}
+                {data.job.system_size_kw != null && (
+                  <div>
+                    <dt>System size</dt>
+                    <dd>{data.job.system_size_kw} kW</dd>
+                  </div>
+                )}
+                {data.job.quote_deadline && (
+                  <div>
+                    <dt>Quote deadline</dt>
+                    <dd>
+                      {new Date(data.job.quote_deadline).toLocaleDateString(
+                        undefined,
+                        { month: "short", day: "numeric", year: "numeric" },
+                      )}
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Companies invited</dt>
+                  <dd>{data.invitedCompanyIds?.length || 0}</dd>
+                </div>
+              </dl>
+              <Link className="aw-button" to={`/jobs/${id}#received-quotes`}>
+                View quotes <ArrowRight size={16} />
+              </Link>
+              {data.canEdit && (
+                <Link className="aw-text-link" to={`/jobs/${id}/edit`}>
+                  <Pencil size={15} />
+                  Edit job
                 </Link>
               )}
-            </div>
-          )}
-          {!loading && total > pageSize && (
-            <nav
-              className="market-pagination"
-              aria-label="Company result pages"
-            >
-              <button
-                className="jobs-button jobs-secondary"
-                disabled={page === 1}
-                onClick={() => setPage(page - 1)}
-              >
-                Previous
-              </button>
-              <span>
-                {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)}{" "}
-                of {total}
-              </span>
-              <button
-                className="jobs-button jobs-secondary"
-                disabled={page * pageSize >= total}
-                onClick={() => setPage(page + 1)}
-              >
-                Next
-              </button>
-            </nav>
-          )}
-        </section>
-      )}
+            </section>
+            <section className="aw-card aw-match-explainer">
+              <CircleCheck size={23} />
+              <h3>You choose after reviewing proposals.</h3>
+              <p>
+                An invitation lets a company review your job and send a quote.
+                It does not assign the work.
+              </p>
+              <Link className="aw-text-link" to={`/jobs/${id}`}>
+                Open job <ArrowRight size={16} />
+              </Link>
+            </section>
+          </aside>
+        )}
+      </div>
     </div>
   );
 }

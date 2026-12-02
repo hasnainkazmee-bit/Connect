@@ -16,7 +16,13 @@ import { NetworkState } from "./network/common";
 import { BrandIcon } from "./brand/icons";
 import { recordDate } from "./profile-records";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useParams, useSearchParams, useLocation, useNavigate } from "react-router-dom";
+import {
+  Link,
+  useParams,
+  useSearchParams,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -67,8 +73,25 @@ type Stats = {
   distinctHirers: number;
   returningHirers: number;
   firstCompletedAt: string | null;
-  milestones: { id:string; title:string; earned:boolean; earnedAt:string|null; count:number; target:number }[];
-  reviews: { id: string; rating: number; text: string; reviewer: string; reviewerLogo?:string; reviewerUsername?:string; reviewerRole?:string; jobTitle?:string; created_at:string }[];
+  milestones: {
+    id: string;
+    title: string;
+    earned: boolean;
+    earnedAt: string | null;
+    count: number;
+    target: number;
+  }[];
+  reviews: {
+    id: string;
+    rating: number;
+    text: string;
+    reviewer: string;
+    reviewerLogo?: string;
+    reviewerUsername?: string;
+    reviewerRole?: string;
+    jobTitle?: string;
+    created_at: string;
+  }[];
 };
 const list = (value: string) =>
   value
@@ -79,7 +102,16 @@ const list = (value: string) =>
 export function ProviderProfilePage() {
   const p = useParams(),
     [params, setParams] = useSearchParams(),
-    { company: mine, session, admin, open, revision, refresh, toast, signIn } = useApp();
+    {
+      company: mine,
+      session,
+      admin,
+      open,
+      revision,
+      refresh,
+      toast,
+      signIn,
+    } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const follows = useCompanyFollowing();
@@ -149,17 +181,53 @@ export function ProviderProfilePage() {
           ),
         ),
       )
-      .catch((e) => { if (!controller.signal.aborted) setJobsError(e.message); })
-      .finally(() => { if (!controller.signal.aborted) setJobsLoading(false); });
+      .catch((e) => {
+        if (!controller.signal.aborted) setJobsError(e.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setJobsLoading(false);
+      });
     return () => controller.abort();
   }, [mine?.id, admin]);
   useEffect(() => {
     const hash = location.hash.slice(1);
-    const section = ["products", "coverage"].includes(hash) ? "services" : hash || (params.get("tab")==="reviews"?"company-reviews":"");
-    setActiveSection(["posts","overview","services","products","coverage","recent-work","credentials","company-reviews","team"].includes(section) ? section : (session.user && provider?.on_colabb ? "posts" : "overview"));
-  }, [location.hash, location.search, slug, provider?.on_colabb, session.user?.id]);
+    const aliases: Record<string, string> = {
+      about: "overview",
+      services: "overview",
+      products: "overview",
+      coverage: "overview",
+      credentials: "overview",
+      team: "overview",
+      projects: "recent-work",
+      reviews: "company-reviews",
+    };
+    const section =
+      aliases[hash] ||
+      hash ||
+      (params.get("tab") === "reviews" ? "company-reviews" : "");
+    setActiveSection(
+      ["posts", "overview", "recent-work", "company-reviews"].includes(section)
+        ? section
+        : session.user && provider?.on_colabb
+          ? "posts"
+          : "overview",
+    );
+  }, [
+    location.hash,
+    location.search,
+    slug,
+    provider?.on_colabb,
+    session.user?.id,
+  ]);
   useEffect(() => {
-    if(params.get("action") === "invite" && provider && mine && admin && mine.id !== provider.id) setShowInvite(true);
+    if (
+      params.get("action") === "invite" &&
+      provider &&
+      mine &&
+      admin &&
+      mine.id !== provider.id
+    )
+      setShowInvite(true);
   }, [params, provider?.id, mine?.id, admin]);
   const shareProfile = async () => {
     try {
@@ -179,7 +247,9 @@ export function ProviderProfilePage() {
       toast("Invitation sent");
       setChosen("");
       setShowInvite(false);
-      navigate(`/jobs/inbox?${new URLSearchParams({job:chosen,provider:provider.id})}`);
+      navigate(
+        `/jobs/inbox?${new URLSearchParams({ job: chosen, provider: provider.id })}`,
+      );
     } catch (e) {
       toast((e as Error).message);
     } finally {
@@ -200,7 +270,77 @@ export function ProviderProfilePage() {
       <div className="jobs-page job-loading">Loading provider profile…</div>
     );
   const owner = mine?.id === c.id && admin;
-  if(showInvite) return <section className="colabb-invite-page pd-page"><button className="pd-quiet" onClick={()=>{setShowInvite(false);const next=new URLSearchParams(params);next.delete("action");setParams(next)}}><BrandIcon name="back" size={18}/>Back to {c.name}</button><p className="pd-eyebrow">START A WORKING CONVERSATION</p><h1>Invite {c.name} to a job.</h1><p>Choose the brief you want this company to respond to. Sending an invitation does not award the job.</p>{admin?<>{jobsLoading?<p role="status">Loading your open jobs…</p>:jobsError?<p role="alert">{jobsError}</p>:<><div className="colabb-invite-jobs">{jobs.map(j=><label key={j.id}><input type="radio" name="invite-job" value={j.id} checked={chosen===j.id} onChange={()=>setChosen(j.id)}/><span>{j.title}</span></label>)}</div>{jobs.length?<button className="pd-btn pd-primary" disabled={!chosen||inviting} onClick={()=>void invite()}>{inviting?"Sending…":"Send invitation"}<BrandIcon name="invite-company" size={18}/></button>:<><p>Post a job first, then invite this company to send a proposal.</p><Link className="pd-btn pd-primary" to="/jobs/new">Post a job</Link></>}</>}</>:<p>Ask a company owner or administrator to send this invitation.</p>}</section>;
+  if (showInvite)
+    return (
+      <section className="colabb-invite-page pd-page">
+        <button
+          className="pd-quiet"
+          onClick={() => {
+            setShowInvite(false);
+            const next = new URLSearchParams(params);
+            next.delete("action");
+            setParams(next);
+          }}
+        >
+          <BrandIcon name="back" size={18} />
+          Back to {c.name}
+        </button>
+        <p className="pd-eyebrow">START A WORKING CONVERSATION</p>
+        <h1>Invite {c.name} to a job.</h1>
+        <p>
+          Choose the brief you want this company to respond to. Sending an
+          invitation does not award the job.
+        </p>
+        {admin ? (
+          <>
+            {jobsLoading ? (
+              <p role="status">Loading your open jobs…</p>
+            ) : jobsError ? (
+              <p role="alert">{jobsError}</p>
+            ) : (
+              <>
+                <div className="colabb-invite-jobs">
+                  {jobs.map((j) => (
+                    <label key={j.id}>
+                      <input
+                        type="radio"
+                        name="invite-job"
+                        value={j.id}
+                        checked={chosen === j.id}
+                        onChange={() => setChosen(j.id)}
+                      />
+                      <span>{j.title}</span>
+                    </label>
+                  ))}
+                </div>
+                {jobs.length ? (
+                  <button
+                    className="pd-btn pd-primary"
+                    disabled={!chosen || inviting}
+                    onClick={() => void invite()}
+                  >
+                    {inviting ? "Sending…" : "Send invitation"}
+                    <BrandIcon name="invite-company" size={18} />
+                  </button>
+                ) : (
+                  <>
+                    <p>
+                      Post a job first, then invite this company to send a
+                      proposal.
+                    </p>
+                    <Link className="pd-btn pd-primary" to="/jobs/new">
+                      Post a job
+                    </Link>
+                  </>
+                )}
+              </>
+            )}
+          </>
+        ) : (
+          <p>Ask a company owner or administrator to send this invitation.</p>
+        )}
+      </section>
+    );
 
   const cover =
     c.cover_url &&
@@ -208,8 +348,20 @@ export function ProviderProfilePage() {
       !["/assets/solar.jpg", "/assets/office.jpg"].includes(c.cover_url))
       ? c.cover_url
       : "";
-  const services = c.trades.length ? c.trades : c.services;
+  const services = c.services.length ? c.services : c.trades;
   const credentials = profile.credentials || [];
+  const hasCover = !!cover && !coverFailed;
+  const hasWorkRecord = !!(
+    stats?.completedJobs ||
+    stats?.reviewCount ||
+    stats?.returningHirers
+  );
+  const hasRecognition = !!(
+    credentials.length ||
+    profile.events?.length ||
+    profile.licenses?.length ||
+    profile.insurance?.length
+  );
   const credentialLabel = {
     certification: "Certification",
     qualification: "Qualification",
@@ -218,7 +370,7 @@ export function ProviderProfilePage() {
     membership: "Membership",
   };
   return (
-    <div className="jobs-page provider-profile editorial-profile provider-dossier pp-page colabb-profile">
+    <div className="jobs-page provider-profile editorial-profile provider-dossier pp-page colabb-profile social-profile">
       <Link
         className="job-back"
         to={
@@ -245,35 +397,276 @@ export function ProviderProfilePage() {
             : "Back to job"
           : "Find companies"}
       </Link>
-      {cover && !coverFailed && <div className="pp-company-cover"><img src={cover} alt={`${c.name} company cover`} onError={() => setCoverFailed(true)} /></div>}
-      <header className="pp-identity">
-        <div className="pp-identity-main"><div className="pp-logo"><Logo company={c} /></div>
-          <div className="pp-identity-copy"><p className="pd-eyebrow">{c.listing_status==="unclaimed"?"PUBLIC COMPANY LISTING":"COMPANY PROFILE"}{c.is_demo?" · DEMO":""}</p><h1><span>{c.name}</span>{c.on_colabb && <Link to="/help/trust" className="pp-identity-mark" aria-label="On Colabb: managed company account"><OnColabbMark size={28} /></Link>}</h1>
-          {(c.tagline?.trim()||c.type?.trim())&&<p className="pp-tagline">{c.tagline||c.type}</p>}<div className="pp-meta">{c.location&&<span><BrandIcon name="location"/>{c.location}</span>}{c.type?.trim()&&<span><BrandIcon name="company"/>{c.type}</span>}{c.on_colabb&&<span>On Colabb</span>}</div></div>
-        </div>
-        <div className="pp-identity-actions">{c.on_colabb && mine?.id !== c.id && <button className="pd-btn pp-follow-button" aria-pressed={follows.following.includes(c.id)} disabled={!!follows.busy || follows.loading} onClick={() => void follows.toggle(c.id)}>{follows.following.includes(c.id) ? <Check size={17}/> : <Plus size={17}/>} {follows.following.includes(c.id) ? "Following" : "Follow"}</button>}{c.on_colabb && <CompanyMessageLink company={c} className="pd-btn"/>}{owner?<Link className="pd-btn pd-primary" to="/settings/profile/overview"><BrandIcon name="edit" size={18}/>Edit profile</Link>:c.listing_status==="unclaimed"?<><a className="pd-btn" href={c.website||undefined} hidden={!c.website} target="_blank" rel="noreferrer">Visit website<BrandIcon name="open-external" size={18}/></a><Link className="pd-quiet" to={"/claim/"+(c.username||c.slug)}>Is this your company?</Link></>:mine?.id!==c.id?<button className="pd-btn pd-primary" onClick={()=>{if(!mine){const next=new URLSearchParams(params);next.set("action","invite");signIn(location.pathname+"?"+next.toString())}else setShowInvite(true)}}><BrandIcon name="invite-company" size={18}/>Invite to a job</button>:null}<button className="pd-quiet" onClick={()=>void shareProfile()}><Share2 size={16}/>Share profile</button></div>
-      </header>
-      <nav className="pd-tabs pp-tabs" aria-label="Company profile sections">{[["posts","Posts"],["overview","About"],["services","Services"],["recent-work","Projects"],["credentials","Credentials"],["company-reviews","Reviews"],["team","Team"]].map(([section,label])=><a key={section} href={"#"+section} aria-current={activeSection===section?"page":undefined} onClick={()=>setActiveSection(section)}>{label}</a>)}</nav>
-      <CompanyEvents events={profile.events} />
+      <section
+        className={`company-profile-header${hasCover ? "" : " company-profile-without-cover"}`}
+      >
+        {hasCover && (
+          <div className="company-profile-cover">
+            <img
+              src={cover}
+              alt={`${c.name} company cover`}
+              onError={() => setCoverFailed(true)}
+            />
+          </div>
+        )}
+        <header className="company-profile-identity">
+          <div className="pp-logo">
+            <Logo company={c} />
+          </div>
+          <div className="company-profile-title">
+            <div>
+              <h1>{c.name}</h1>
+              {c.on_colabb && (
+                <Link to="/help/trust" className="company-membership-badge">
+                  <OnColabbMark size={17} />
+                  On Colabb
+                </Link>
+              )}
+              {c.is_demo && (
+                <span className="company-membership-badge">Demo</span>
+              )}
+            </div>
+            {(c.tagline?.trim() || c.type?.trim()) && (
+              <p>{c.tagline || c.type}</p>
+            )}
+            {(c.location || c.service_areas.length > 0) && (
+              <span>
+                <MapPin size={14} />
+                {[c.location, c.service_areas.slice(0, 2).join(" · ")]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
+          </div>
+          <div className="company-profile-actions">
+            {owner ? (
+              <Link
+                className="pd-btn pd-primary"
+                to="/settings/profile/overview"
+              >
+                <Pencil size={16} />
+                Edit profile
+              </Link>
+            ) : c.on_colabb && mine?.id !== c.id ? (
+              <>
+                <button
+                  className="pd-btn pp-follow-button"
+                  aria-pressed={follows.following.includes(c.id)}
+                  disabled={!!follows.busy || follows.loading}
+                  onClick={() => void follows.toggle(c.id)}
+                >
+                  {follows.following.includes(c.id) ? (
+                    <Check size={16} />
+                  ) : (
+                    <Plus size={16} />
+                  )}{" "}
+                  {follows.following.includes(c.id) ? "Following" : "Follow"}
+                </button>
+                <CompanyMessageLink
+                  company={c}
+                  className="pd-btn pd-primary"
+                  compact
+                />
+              </>
+            ) : c.listing_status === "unclaimed" ? (
+              <div className="company-unclaimed-note">
+                Public company listing
+                <br />
+                <Link to={"/claim/" + (c.username || c.slug)}>
+                  Is this your company?
+                </Link>
+              </div>
+            ) : null}
+            <button
+              className="company-share"
+              aria-label="Share company profile"
+              title="Share company profile"
+              onClick={() => void shareProfile()}
+            >
+              <Share2 size={18} />
+            </button>
+          </div>
+        </header>
+        {(hasWorkRecord || c.availability) && (
+          <div className="company-profile-evidence">
+            {!!stats?.completedJobs && (
+              <span>
+                <strong>{stats.completedJobs}</strong> jobs completed
+              </span>
+            )}
+            {!!stats?.reviewCount && (
+              <a
+                href="#company-reviews"
+                onClick={() => setActiveSection("company-reviews")}
+              >
+                <Star size={15} />
+                <strong>{stats.rating.toFixed(1)}</strong>
+                {stats.reviewCount} job reviews
+              </a>
+            )}
+            {stats?.returningHirers ? (
+              <span>
+                <strong>{stats.returningHirers}</strong> returning hirers
+              </span>
+            ) : null}
+            {c.availability && (
+              <span>
+                <CalendarDays size={15} />
+                {c.availability}
+              </span>
+            )}
+          </div>
+        )}
+        <nav className="pd-tabs pp-tabs" aria-label="Company profile sections">
+          {[
+            ["posts", "Posts"],
+            [
+              "recent-work",
+              `Projects${profile.projects.length ? ` (${profile.projects.length})` : ""}`,
+            ],
+            [
+              "company-reviews",
+              `Reviews${stats?.reviewCount ? ` (${stats.reviewCount})` : ""}`,
+            ],
+            ["overview", "About"],
+          ].map(([section, label]) => (
+            <a
+              key={section}
+              href={"#" + section}
+              aria-current={activeSection === section ? "page" : undefined}
+              onClick={() => setActiveSection(section)}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+      </section>
       <div className="provider-profile-layout">
         <div className="provider-profile-content">
-          {activeSection === "posts" && <section className="pp-company-posts nw-root" id="posts" aria-label={`Posts from ${c.name}`}>
-            {session.user ? follows.bootstrap.data ? <NetworkFeed
-              bootstrap={follows.bootstrap.data}
-              companyId={c.id}
-              revision={postRevision}
-              onCompose={() => navigate(`/network/compose/${crypto.randomUUID()}`)}
-              actions={{
-                onPost: id => navigate(`/network/posts/${id}`),
-                onFile: file => navigate(`/network/files/${file.id}?${new URLSearchParams({ name: file.name, type: file.mime_type })}`, { state: { networkFileOrigin: location.pathname + "#posts" } }),
-                onNavigate: path => navigate(path.startsWith("/network") ? path : `/network${path}`),
-                onChanged: () => setPostRevision(value => value + 1),
-              }}
-            /> : <NetworkState loading={follows.bootstrap.loading} error={follows.bootstrap.error} retry={follows.bootstrap.retry}/>
-            : <NetworkState title={`Follow the work at ${c.name}`}><p>Sign in to read company posts, join the conversation and follow their latest work.</p><button className="nw-button nw-primary" onClick={() => signIn(location.pathname + "#posts")}>Sign in to see posts<ArrowRight size={17}/></button></NetworkState>}
-          </section>}
-          {(["overview","company-reviews"].includes(activeSection)) && <section className="profile-editorial-section pp-scorecard"><p className="pd-eyebrow">WORK ON COLABB</p><h2>A record of work together.</h2><div className="colabb-scorecard"><div><strong>{stats?.completedJobs||0}</strong><span>Completed jobs</span></div><div><strong>{stats?.returningHirers||0}</strong><span>Returning hirers</span></div><div><strong>{stats?.reviewCount ? stats.rating.toFixed(1) : "—"}</strong><span>{stats?.reviewCount||0} job reviews</span></div></div>{stats?.completedJobs ? <p className="pp-record-source">Final work accepted by the hiring company. Returning hirers have completed at least two jobs with this provider.</p>:<p className="pp-record-source">The company’s Colabb work record starts with its first completed job. Past project examples are shown separately.</p>}{stats?.milestones?.filter(m=>m.earned).map(m=><div key={m.id} className="colabb-milestone"><img src={"/brand/badges/"+({"first-job":"first-job-completed","five-jobs":"ten-jobs-completed","ten-jobs":"ten-jobs-completed","five-returning-hirers":"five-returning-hirers"}[m.id]||"first-job-completed")+".svg"} alt=""/><div><strong>{m.title}</strong><p>Milestone reached{m.earnedAt?` · ${new Date(m.earnedAt).toLocaleDateString(undefined,{month:"short",year:"numeric"})}`:""}</p></div></div>)}</section>}
-          {activeSection==="team"&&<section className="profile-editorial-section"><p className="pd-eyebrow">THE PEOPLE BEHIND THE WORK</p><h2>Company team</h2>{profile.team.length?<div className="pp-people">{profile.team.map(person=><article className="pp-person" key={person.id}><span className="pp-person-avatar">{person.name.split(" ").map(n=>n[0]).slice(0,2).join("")}</span><div><h3>{person.name}</h3>{person.title&&<p>{person.title}</p>}</div></article>)}</div>:<p className="job-muted">Team details haven’t been added yet.</p>}{owner&&<Link className="pd-btn" to="/settings/profile/team"><BrandIcon name="invite" size={18}/>Manage team</Link>}</section>}
+          {activeSection === "posts" && (
+            <section
+              className="pp-company-posts nw-root"
+              id="posts"
+              aria-label={`Posts from ${c.name}`}
+            >
+              {session.user ? (
+                follows.bootstrap.data ? (
+                  <NetworkFeed
+                    bootstrap={follows.bootstrap.data}
+                    companyId={c.id}
+                    revision={postRevision}
+                    onCompose={() =>
+                      navigate(`/network/compose/${crypto.randomUUID()}`)
+                    }
+                    actions={{
+                      onPost: (id) => navigate(`/network/posts/${id}`),
+                      onFile: (file) =>
+                        navigate(
+                          `/network/files/${file.id}?${new URLSearchParams({ name: file.name, type: file.mime_type })}`,
+                          {
+                            state: {
+                              networkFileOrigin: location.pathname + "#posts",
+                            },
+                          },
+                        ),
+                      onNavigate: (path) =>
+                        navigate(
+                          path.startsWith("/network")
+                            ? path
+                            : `/network${path}`,
+                        ),
+                      onChanged: () => setPostRevision((value) => value + 1),
+                    }}
+                  />
+                ) : (
+                  <NetworkState
+                    loading={follows.bootstrap.loading}
+                    error={follows.bootstrap.error}
+                    retry={follows.bootstrap.retry}
+                  />
+                )
+              ) : (
+                <NetworkState title={`Follow the work at ${c.name}`}>
+                  <p>
+                    Sign in to read company posts, join the conversation and
+                    follow their latest work.
+                  </p>
+                  <button
+                    className="nw-button nw-primary"
+                    onClick={() => signIn(location.pathname + "#posts")}
+                  >
+                    Sign in to see posts
+                    <ArrowRight size={17} />
+                  </button>
+                </NetworkState>
+              )}
+            </section>
+          )}
+          {activeSection === "company-reviews" && hasWorkRecord && (
+            <section className="profile-editorial-section pp-scorecard">
+              <p className="pd-eyebrow">WORK ON COLABB</p>
+              <h2>A record of work together.</h2>
+              <div className="colabb-scorecard">
+                {!!stats?.completedJobs && (
+                  <div>
+                    <strong>{stats.completedJobs}</strong>
+                    <span>Completed jobs</span>
+                  </div>
+                )}
+                {!!stats?.returningHirers && (
+                  <div>
+                    <strong>{stats.returningHirers}</strong>
+                    <span>Returning hirers</span>
+                  </div>
+                )}
+                {!!stats?.reviewCount && (
+                  <div>
+                    <strong>{stats.rating.toFixed(1)}</strong>
+                    <span>{stats.reviewCount} job reviews</span>
+                  </div>
+                )}
+              </div>
+              {stats?.completedJobs ? (
+                <p className="pp-record-source">
+                  Final work accepted by the hiring company. Returning hirers
+                  have completed at least two jobs with this provider.
+                </p>
+              ) : (
+                <p className="pp-record-source">
+                  The company’s Colabb work record starts with its first
+                  completed job. Past project examples are shown separately.
+                </p>
+              )}
+              {stats?.milestones
+                ?.filter((m) => m.earned)
+                .map((m) => (
+                  <div key={m.id} className="colabb-milestone">
+                    <img
+                      src={
+                        "/brand/badges/" +
+                        ({
+                          "first-job": "first-job-completed",
+                          "five-jobs": "ten-jobs-completed",
+                          "ten-jobs": "ten-jobs-completed",
+                          "five-returning-hirers": "five-returning-hirers",
+                        }[m.id] || "first-job-completed") +
+                        ".svg"
+                      }
+                      alt=""
+                    />
+                    <div>
+                      <strong>{m.title}</strong>
+                      <p>
+                        Milestone reached
+                        {m.earnedAt
+                          ? ` · ${new Date(m.earnedAt).toLocaleDateString(undefined, { month: "short", year: "numeric" })}`
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+            </section>
+          )}
 
           <section
             className="profile-editorial-section"
@@ -281,16 +674,53 @@ export function ProviderProfilePage() {
             hidden={activeSection !== "overview"}
             data-profile-section
           >
-            <h2>Overview</h2>
+            <h2>About {c.name}</h2>
             {c.description || c.tagline ? (
               <p className="provider-about">{c.description || c.tagline}</p>
             ) : (
               <p className="job-muted">
                 {owner
                   ? "Tell companies about your team and the work you take on."
-                  : `${c.name} is listed as a ${c.type.toLowerCase()}${c.location ? " based in " + c.location : ""}.`}
+                  : `${c.name}${c.location ? " is based in " + c.location : " has a public company profile"}. Detailed company information hasn’t been added yet.`}
               </p>
             )}
+            <dl className="company-about-facts">
+              {c.type?.trim() && (
+                <div>
+                  <dt>Business type</dt>
+                  <dd>{c.type}</dd>
+                </div>
+              )}
+              {c.employee_count && (
+                <div>
+                  <dt>Company size</dt>
+                  <dd>{c.employee_count}</dd>
+                </div>
+              )}
+              {c.crew_size && (
+                <div>
+                  <dt>Team</dt>
+                  <dd>{c.crew_size}</dd>
+                </div>
+              )}
+              {c.established && (
+                <div>
+                  <dt>Founded</dt>
+                  <dd>{c.established}</dd>
+                </div>
+              )}
+              {c.website && (
+                <div>
+                  <dt>Website</dt>
+                  <dd>
+                    <a href={c.website} target="_blank" rel="noreferrer">
+                      {c.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                      <ArrowUpRight size={14} />
+                    </a>
+                  </dd>
+                </div>
+              )}
+            </dl>
             {c.capabilities && <ProviderSources data={c.capabilities} />}
           </section>
           {c.capabilities?.services.length ||
@@ -298,7 +728,7 @@ export function ProviderProfilePage() {
             <section
               className="profile-editorial-section"
               id="services"
-              hidden={activeSection !== "services"}
+              hidden={activeSection !== "overview"}
               data-profile-section
             >
               <h2>Services</h2>
@@ -324,13 +754,34 @@ export function ProviderProfilePage() {
               )}
             </section>
           ) : null}
-          {activeSection==="services" && !(c.capabilities?.services.length || services.length || c.capabilities?.products.length) && <section className="profile-editorial-section pp-tab-empty"><h2>Services</h2><p>Detailed services haven’t been added yet. Contact the company to confirm the work it takes on.</p>{owner&&<Link className="pd-quiet" to="/settings/profile/services">Add services<BrandIcon name="arrow-right"/></Link>}</section>}
-          {c.capabilities && activeSection==="services" && <ProviderProducts data={c.capabilities} />}
+          {activeSection === "overview" &&
+            !(
+              c.capabilities?.services.length ||
+              services.length ||
+              c.capabilities?.products.length
+            ) && (
+              <section className="profile-editorial-section pp-tab-empty">
+                <h2>Services</h2>
+                <p>
+                  Detailed services haven’t been added yet. Contact the company
+                  to confirm the work it takes on.
+                </p>
+                {owner && (
+                  <Link className="pd-quiet" to="/settings/profile/services">
+                    Add services
+                    <BrandIcon name="arrow-right" />
+                  </Link>
+                )}
+              </section>
+            )}
+          {c.capabilities && activeSection === "overview" && (
+            <ProviderProducts data={c.capabilities} />
+          )}
           {c.capabilities?.coverage.length || c.service_areas.length ? (
             <section
               className="profile-editorial-section"
               id="coverage"
-              hidden={activeSection !== "coverage" && activeSection !== "services"}
+              hidden={activeSection !== "overview"}
               data-profile-section
             >
               <h2>
@@ -381,7 +832,9 @@ export function ProviderProfilePage() {
               </div>
               {!profile.projects.length && (
                 <p className="job-muted">
-                  {owner ? "Show what your team has delivered. Add project photos, scope, and location." : "This company hasn’t added project examples yet."}
+                  {owner
+                    ? "Show what your team has delivered. Add project photos, scope, and location."
+                    : "This company hasn’t added project examples yet."}
                 </p>
               )}
               <div className="provider-work-grid">
@@ -450,7 +903,28 @@ export function ProviderProfilePage() {
               </div>
             </section>
           )}
-          {activeSection==="credentials" && !(profile.licenses?.length || profile.insurance?.length || credentials.length || c.license_details || c.insurance_details) && <section className="profile-editorial-section pp-tab-empty"><h2>Credentials</h2><p>This company hasn’t added licenses, certifications or insurance details yet.</p>{owner&&<Link className="pd-quiet" to="/settings/profile/credentials">Add credentials<BrandIcon name="arrow-right"/></Link>}</section>}
+          {activeSection === "overview" &&
+            !(
+              profile.licenses?.length ||
+              profile.insurance?.length ||
+              credentials.length ||
+              c.license_details ||
+              c.insurance_details
+            ) && (
+              <section className="profile-editorial-section pp-tab-empty">
+                <h2>Credentials</h2>
+                <p>
+                  This company hasn’t added licenses, certifications or
+                  insurance details yet.
+                </p>
+                {owner && (
+                  <Link className="pd-quiet" to="/settings/profile/credentials">
+                    Add credentials
+                    <BrandIcon name="arrow-right" />
+                  </Link>
+                )}
+              </section>
+            )}
           {(!!profile.licenses?.length ||
             !!profile.insurance?.length ||
             credentials.length > 0 ||
@@ -459,7 +933,7 @@ export function ProviderProfilePage() {
             <section
               className="profile-editorial-section"
               id="credentials"
-              hidden={activeSection !== "credentials"}
+              hidden={activeSection !== "overview"}
               data-profile-section
             >
               <span className="editorial-label">
@@ -597,6 +1071,41 @@ export function ProviderProfilePage() {
               )}
             </section>
           )}
+          {activeSection === "overview" && (
+            <section className="profile-editorial-section">
+              <p className="pd-eyebrow">THE PEOPLE BEHIND THE WORK</p>
+              <h2>Company team</h2>
+              {profile.team.length ? (
+                <div className="pp-people">
+                  {profile.team.map((person) => (
+                    <article className="pp-person" key={person.id}>
+                      <span className="pp-person-avatar">
+                        {person.name
+                          .split(" ")
+                          .map((n) => n[0])
+                          .slice(0, 2)
+                          .join("")}
+                      </span>
+                      <div>
+                        <h3>{person.name}</h3>
+                        {person.title && <p>{person.title}</p>}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="job-muted">
+                  Team details haven’t been added yet.
+                </p>
+              )}
+              {owner && (
+                <Link className="pd-btn" to="/settings/profile/team">
+                  <BrandIcon name="invite" size={18} />
+                  Manage team
+                </Link>
+              )}
+            </section>
+          )}
           <section
             className="profile-editorial-section"
             id="company-reviews"
@@ -620,12 +1129,37 @@ export function ProviderProfilePage() {
                 {stats.reviews.map((review) => (
                   <article className="provider-review" key={review.id}>
                     <div>
-                      <div className="colabb-reviewer">{review.reviewerLogo&&<img src={review.reviewerLogo} alt=""/>}<div>{review.reviewerUsername?<Link to={"/"+review.reviewerUsername}>{review.reviewer}</Link>:<b>{review.reviewer}</b>}<small>{review.created_at?new Date(review.created_at).toLocaleDateString():""} · Completed job</small></div></div>
+                      <div className="colabb-reviewer">
+                        {review.reviewerLogo && (
+                          <img src={review.reviewerLogo} alt="" />
+                        )}
+                        <div>
+                          {review.reviewerUsername ? (
+                            <Link to={"/" + review.reviewerUsername}>
+                              {review.reviewer}
+                            </Link>
+                          ) : (
+                            <b>{review.reviewer}</b>
+                          )}
+                          <small>
+                            {review.created_at
+                              ? new Date(review.created_at).toLocaleDateString()
+                              : ""}{" "}
+                            · Completed job
+                          </small>
+                        </div>
+                      </div>
                       <span>
                         <Star size={14} fill="currentColor" /> {review.rating}/5
                       </span>
                     </div>
-                    {review.jobTitle&&<p className="colabb-review-job"><BrandIcon name="work" size={16}/>{review.jobTitle}</p>}<p>{review.text}</p>
+                    {review.jobTitle && (
+                      <p className="colabb-review-job">
+                        <BrandIcon name="work" size={16} />
+                        {review.jobTitle}
+                      </p>
+                    )}
+                    <p>{review.text}</p>
                   </article>
                 ))}
               </>
@@ -633,77 +1167,197 @@ export function ProviderProfilePage() {
               <p className="job-muted">No Colabb job reviews yet.</p>
             )}
           </section>
-          {activeSection==="company-reviews"&&<><section className="profile-editorial-section"><p className="pd-eyebrow">CUSTOMER EXPERIENCES</p><CompanyReviews target={c}/></section><section className="profile-editorial-section"><p className="pd-eyebrow">GOOGLE MAPS</p><h2>Google rating</h2><GoogleRating companyId={c.id} companyName={c.name} location={c.location||""}/>{owner&&<GoogleBusinessManager/>}</section></>}
+          {activeSection === "company-reviews" && (
+            <>
+              <section className="profile-editorial-section">
+                <p className="pd-eyebrow">CUSTOMER EXPERIENCES</p>
+                <CompanyReviews target={c} />
+              </section>
+              <section className="profile-editorial-section">
+                <p className="pd-eyebrow">GOOGLE MAPS</p>
+                <h2>Google rating</h2>
+                <GoogleRating
+                  companyId={c.id}
+                  companyName={c.name}
+                  location={c.location || ""}
+                />
+                {owner && <GoogleBusinessManager />}
+              </section>
+            </>
+          )}
         </div>
-        <aside className="provider-company-aside">
-          {(c.availability || c.capacity) && (
-            <section className="provider-capacity">
-              <span className="editorial-label">LET’S GET TO WORK</span>
-              <h2>{c.availability || "Team capacity"}</h2>
-              {c.capacity && <p>{c.capacity}</p>}
-              {owner && (
-                <Link
-                  className="job-text-button"
-                  to="/settings/profile/coverage"
+        <aside className="provider-company-aside company-info-rail">
+          <section className="provider-aside-section">
+            <h2>Work & services</h2>
+            {services.length ? (
+              <div className="company-rail-services">
+                {services.slice(0, 4).map((service) => (
+                  <span key={service}>
+                    <Check size={16} />
+                    {service}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="company-muted-copy">
+                Contact the company to confirm its services.
+              </p>
+            )}
+            {(c.service_areas.length > 0 || c.location) && (
+              <p className="company-rail-fact">
+                <MapPin size={16} />
+                {c.service_areas.length
+                  ? c.service_areas.slice(0, 3).join(" · ")
+                  : c.location}
+              </p>
+            )}
+            {c.availability && (
+              <p className="company-rail-fact">
+                <CalendarDays size={16} />
+                {c.availability}
+              </p>
+            )}
+            {c.capacity && <p className="company-muted-copy">{c.capacity}</p>}
+            {(services.length > 0 || c.service_areas.length > 0) && (
+              <a
+                href="#services"
+                className="pd-quiet"
+                onClick={() => setActiveSection("overview")}
+              >
+                See services & service area
+                <ArrowRight size={14} />
+              </a>
+            )}
+            {c.on_colabb && mine?.id !== c.id && (
+              <button
+                className="pd-btn company-invite-action"
+                onClick={() => {
+                  if (!mine) {
+                    const next = new URLSearchParams(params);
+                    next.set("action", "invite");
+                    signIn(location.pathname + "?" + next.toString());
+                  } else setShowInvite(true);
+                }}
+              >
+                <BrandIcon name="invite-company" size={17} />
+                Invite to a job
+              </button>
+            )}
+          </section>
+          {hasRecognition && (
+            <section className="provider-aside-section">
+              <h2>Credentials & recognition</h2>
+              {credentials.slice(0, 3).map((credential) => (
+                <details
+                  key={credential.id}
+                  className="company-credential-detail"
                 >
-                  Update availability <ArrowRight size={15} />
-                </Link>
+                  <summary>
+                    <FileBadge size={18} />
+                    <span>
+                      <strong>{credential.title}</strong>
+                      <small>
+                        {credential.scope === "personnel"
+                          ? "Personnel qualification"
+                          : credential.scope === "product"
+                            ? "Product certification"
+                            : credentialLabel[credential.category]}
+                      </small>
+                    </span>
+                    <ArrowRight size={15} />
+                  </summary>
+                  <div>
+                    {credential.organization && (
+                      <p>{credential.organization}</p>
+                    )}
+                    {credential.scope_detail && (
+                      <p>{credential.scope_detail}</p>
+                    )}
+                    {credential.credential_number && (
+                      <p>Credential: {credential.credential_number}</p>
+                    )}
+                    {credential.valid_until && (
+                      <p>
+                        {credential.valid_until <
+                        new Date().toLocaleDateString("en-CA")
+                          ? "Expired"
+                          : "Expires"}{" "}
+                        {recordDate(credential.valid_until)}
+                      </p>
+                    )}
+                    {credential.source_url && (
+                      <a
+                        href={credential.source_url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        View source
+                        <ArrowUpRight size={13} />
+                      </a>
+                    )}
+                  </div>
+                </details>
+              ))}
+              <CompanyEvents events={profile.events} />
+              {!credentials.length && !profile.events?.length && (
+                <p className="company-muted-copy">
+                  {[
+                    profile.licenses?.length
+                      ? `${profile.licenses.length} license ${profile.licenses.length === 1 ? "record" : "records"}`
+                      : "",
+                    profile.insurance?.length
+                      ? `${profile.insurance.length} insurance ${profile.insurance.length === 1 ? "record" : "records"}`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
+              {(credentials.length > 0 ||
+                !!profile.licenses?.length ||
+                !!profile.insurance?.length) && (
+                <a
+                  className="pd-quiet"
+                  href="#credentials"
+                  onClick={() => setActiveSection("overview")}
+                >
+                  View all qualifications
+                  <ArrowRight size={14} />
+                </a>
               )}
             </section>
           )}
-          <section className="provider-aside-section">
-            <h2>At a glance</h2>
-            <dl className="provider-detail-list">
-              {c.type?.trim() && <div>
-                <dt>Business type</dt>
-                <dd>{c.type}</dd>
-              </div>}
-              {c.location && (
-                <div>
-                  <dt>Based in</dt>
-                  <dd>{c.location}</dd>
-                </div>
+          {!!stats?.reviewCount && (
+            <section className="provider-aside-section company-rail-review">
+              <h2>
+                <Star size={18} />
+                {stats.rating.toFixed(1)} · {stats.reviewCount} job reviews
+              </h2>
+              {stats.reviews[0] && (
+                <>
+                  <blockquote>{stats.reviews[0].text}</blockquote>
+                  <p>{stats.reviews[0].reviewer} · Completed job</p>
+                </>
               )}
-              {c.crew_size && (
-                <div>
-                  <dt>Team</dt>
-                  <dd>{c.crew_size}</dd>
-                </div>
-              )}
-              {c.employee_count && (
-                <div>
-                  <dt>Company size</dt>
-                  <dd>{c.employee_count}</dd>
-                </div>
-              )}
-              {c.established && (
-                <div>
-                  <dt>Founded</dt>
-                  <dd>{c.established}</dd>
-                </div>
-              )}
-              {c.website && (
-                <div>
-                  <dt>Website</dt>
-                  <dd>
-                    <a href={c.website} target="_blank" rel="noreferrer">
-                      {c.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}{" "}
-                      <ArrowUpRight size={15} />
-                    </a>
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </section>
+              <a
+                href="#company-reviews"
+                className="pd-quiet"
+                onClick={() => setActiveSection("company-reviews")}
+              >
+                Read reviews
+                <ArrowRight size={14} />
+              </a>
+            </section>
+          )}
           {c.listing_status === "unclaimed" && (
             <div className="provider-claim-note">
               <h3>Make this profile yours.</h3>
               <p>
-                Manage your company details, showcase your work, and receive job
-                invitations.
+                Manage company details, share your work and receive invitations.
               </p>
               <Link to={"/claim/" + (c.username || c.slug)}>
-                Claim company profile <ArrowRight size={16} />
+                Claim company profile
+                <ArrowRight size={16} />
               </Link>
             </div>
           )}

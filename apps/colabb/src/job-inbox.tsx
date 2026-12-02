@@ -32,6 +32,7 @@ import {
 import { api, post } from "./api";
 import { useApp } from "./context";
 import { InboxSections } from "./inbox-sections";
+import { Logo } from "./identity";
 import { JobLogo, type JobDetail, type JobStatus } from "./jobs";
 import { JobAttachments, type JobFile } from "./job-attachments";
 import { ChatAttachmentUpload } from "./project-chat-attachments";
@@ -48,11 +49,13 @@ import "./brand/inbox.css";
 import "./brand/social-company-workspace.css";
 
 function InboxCompanyLogo({ company }: { company?: Company }) {
-  return company?.logo_url ? (
-    <JobLogo company={company} />
-  ) : (
-    <span className="job-logo" aria-hidden="true">
-      <BrandIcon name="company" size={23} />
+  return (
+    <span className="job-logo">
+      {company ? (
+        <Logo company={company} />
+      ) : (
+        <BrandIcon name="company" size={23} />
+      )}
     </span>
   );
 }
@@ -332,7 +335,7 @@ function InboxWorkspace({ company }: { company: Company }) {
   };
   return (
     <div
-      className={`workspace-inbox colabb-inbox ${selected ? "has-conversation" : ""} ${fromMatches ? "inbox-from-matches" : ""}`}
+      className={`workspace-inbox colabb-inbox social-inbox ${selected ? "has-conversation" : ""} ${fromMatches ? "inbox-from-matches" : ""}`}
     >
       {fromMatches && (
         <div className="inbox-match-navigation">
@@ -349,74 +352,75 @@ function InboxWorkspace({ company }: { company: Company }) {
         ref={layout}
       >
         <aside className="inbox-sidebar" aria-label="Conversations">
-          <header className="inbox-list-heading">
-            <div>
-              <p className="colabb-inbox-eyebrow">{company.name} workspace</p>
-              <h1>Inbox</h1>
-            </div>
-            <Link
-              className="colabb-inbox-start"
-              to="/providers"
-              aria-label="Find a company to work with"
-              title="Find a company"
-            >
-              <BrandIcon name="company" size={20} />
-            </Link>
-          </header>
-          <InboxSections active="jobs" />
-          <div className="inbox-list-tools">
-            <label className="inbox-search">
-              <Search size={17} />
-              <input
-                type="search"
-                aria-label="Search conversations"
-                placeholder="Search companies or jobs"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(1);
-                }}
-              />
-              {query && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => {
-                    setQuery("");
+          <div className="social-inbox-list-header">
+            <header className="inbox-list-heading">
+              <div>
+                <h1>Inbox</h1>
+              </div>
+              <Link
+                className="colabb-inbox-start"
+                to="/providers"
+                aria-label="Find a company to work with"
+                title="Find a company"
+              >
+                <BrandIcon name="company" size={20} />
+              </Link>
+            </header>
+            <div className="inbox-list-tools">
+              <label className="inbox-search">
+                <Search size={17} />
+                <input
+                  type="search"
+                  aria-label="Search conversations"
+                  placeholder="Company or job"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
                     setPage(1);
                   }}
-                >
-                  <X size={15} />
-                </button>
-              )}
-            </label>
-            <div className="inbox-filters" aria-label="Filter conversations">
-              <button
-                aria-pressed={!unread}
-                onClick={() => {
-                  setUnread(false);
-                  setPage(1);
-                }}
-              >
-                All
-              </button>
-              <button
-                aria-pressed={unread}
-                onClick={() => {
-                  setUnread(true);
-                  setPage(1);
-                }}
-              >
-                Unread
-              </button>
-              {loading && result && (
-                <LoaderCircle
-                  className="inbox-spinner"
-                  size={14}
-                  aria-label="Updating conversations"
                 />
-              )}
+                {query && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setQuery("");
+                      setPage(1);
+                    }}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </label>
             </div>
+            <InboxSections active="jobs" />
+          </div>
+          <div className="inbox-filters" aria-label="Filter conversations">
+            <button
+              aria-pressed={!unread}
+              onClick={() => {
+                setUnread(false);
+                setPage(1);
+              }}
+            >
+              All
+            </button>
+            <button
+              aria-pressed={unread}
+              onClick={() => {
+                setUnread(true);
+                setPage(1);
+              }}
+            >
+              Unread
+            </button>
+            {loading && result && (
+              <LoaderCircle
+                className="inbox-spinner"
+                size={14}
+                aria-label="Updating conversations"
+              />
+            )}
           </div>
           <div className="inbox-thread-list" aria-busy={loading}>
             {!result && loading ? (
@@ -449,7 +453,6 @@ function InboxWorkspace({ company }: { company: Company }) {
                       </time>
                     </span>
                     <span className="inbox-thread-job" title={thread.title}>
-                      <BriefcaseBusiness size={13} aria-hidden="true" />
                       <span>{thread.title}</span>
                     </span>
                     <span className="inbox-thread-last-message">
@@ -1444,14 +1447,23 @@ function Conversation({
           </div>
         </header>
         <div className="colabb-inbox-job-context">
-          <Link className="colabb-inbox-project-link" to={`/jobs/${jobId}`} title={title}>
-            <BriefcaseBusiness size={16}/><span>{title}</span>
+          <Link
+            className="colabb-inbox-project-link"
+            to={`/jobs/${jobId}`}
+            title={title}
+          >
+            <BriefcaseBusiness size={16} />
+            <span>{title}</span>
           </Link>
           <span className="colabb-inbox-job-state">
             <BrandIcon name="work" size={15} />
             {detail ? statusLabels[detail.job.status] : "Loading job…"}
           </span>
-          <Link className="colabb-inbox-open-job" to={`/jobs/${jobId}`} aria-label={`Open job: ${title}`}>
+          <Link
+            className="colabb-inbox-open-job"
+            to={`/jobs/${jobId}`}
+            aria-label={`Open job: ${title}`}
+          >
             <BrandIcon name="arrow-right" size={17} />
           </Link>
         </div>
@@ -1844,26 +1856,27 @@ function Conversation({
                   >
                     <SmilePlus size={21} />
                   </button>
-                  <button
-                    type="submit"
-                    aria-label="Send"
-                    title="Send message"
-                    disabled={
-                      !!sending ||
-                      uploading ||
-                      (!draft.body.trim() && !draft.attachments?.length)
-                    }
-                  >
-                    {sending ? (
-                      <LoaderCircle className="inbox-spinner" size={18} />
-                    ) : (
-                      <ArrowUp size={20} />
-                    )}
-                    <span>
-                      {sending ? "Sending" : sendError ? "Retry" : "Send"}
-                    </span>
-                  </button>
                 </div>
+                <button
+                  type="submit"
+                  aria-label="Send"
+                  className="social-message-send"
+                  title="Send message"
+                  disabled={
+                    !!sending ||
+                    uploading ||
+                    (!draft.body.trim() && !draft.attachments?.length)
+                  }
+                >
+                  {sending ? (
+                    <LoaderCircle className="inbox-spinner" size={18} />
+                  ) : (
+                    <ArrowUp size={20} />
+                  )}
+                  <span>
+                    {sending ? "Sending" : sendError ? "Retry" : "Send"}
+                  </span>
+                </button>
               </div>
               {emojiOpen && (
                 <ChatEmojiPicker

@@ -275,6 +275,7 @@ function AboutCommunity({
             {c.topics.map((t) => (
               <button key={t.id} onClick={() => onTopic?.(t.id)}>
                 <Tag size={16} />
+                <Settings2 size={16} />
                 {t.label}
               </button>
             ))}
@@ -302,6 +303,15 @@ function AboutCommunity({
           <p>The host hasn’t added community rules yet.</p>
         )}
       </details>
+      {(c.can_manage || c.can_moderate) && (
+        <Link
+          className="nc-text-btn nc-aside-settings"
+          to={`/network${routeTo(c)}/manage/${c.can_manage ? "settings" : "members"}`}
+        >
+          <Settings2 size={15} />
+          Community settings
+        </Link>
+      )}
       {c.archived_at && (
         <p className="nc-quiet-box">
           This community is archived. Existing discussions remain available to
@@ -316,11 +326,13 @@ function MembershipButton({
   refresh,
   navigate,
   small = false,
+  hideManage = false,
 }: {
   community: Community;
   refresh: () => void;
   navigate: CommunityProps["onNavigate"];
   small?: boolean;
+  hideManage?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -358,7 +370,7 @@ function MembershipButton({
   return (
     <div className={"nc-membership" + (small ? " nc-membership-small" : "")}>
       <div className="nc-actions">
-        {c.can_manage || c.can_moderate ? (
+        {!hideManage && (c.can_manage || c.can_moderate) ? (
           <button
             className="nc-btn"
             onClick={() =>
@@ -498,8 +510,7 @@ function DiscoverCommunities(props: CommunityProps) {
   return (
     <div className="nc-discover">
       <header className="nc-page-header">
-        <span className="nc-eyebrow">Company-hosted communities</span>
-        <h1>Find your people in solar.</h1>
+        <h1>Find your conversations.</h1>
         <p>
           Ask questions, share experience and meet the people behind the work.
         </p>
@@ -567,6 +578,15 @@ function DiscoverCommunities(props: CommunityProps) {
           <div className="nc-discover-grid">
             {items.map((c) => (
               <article key={c.id} className="nc-discover-card nc-panel">
+                {c.cover_url && (
+                  <img
+                    className="nc-tile-cover"
+                    src={c.cover_url}
+                    alt={`${c.name} cover`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
                 <div className="nc-host nc-host-small">
                   <CompanyMark company={c.company} size={32} />
                   <span>
@@ -651,6 +671,30 @@ export function CommunityHeader({
         />
       )}
       <p className="nc-community-purpose">{c.description}</p>
+      {(c.can_manage || c.can_moderate) && (
+        <Link
+          className="nc-text-btn nc-header-settings"
+          to={`/network${routeTo(c)}/manage/${c.can_manage ? "settings" : "members"}`}
+        >
+          <Settings2 size={15} />
+          {c.can_manage ? "Community settings" : "Manage community"}
+        </Link>
+      )}
+      <details className="nc-header-rules">
+        <summary>Community rules</summary>
+        {c.rules.length ? (
+          <ol>
+            {c.rules.map((rule, index) => (
+              <li key={index}>
+                <strong>{rule.title}</strong>
+                {rule.body && <p>{rule.body}</p>}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p>The host hasn’t added community rules yet.</p>
+        )}
+      </details>
     </header>
   );
 }
@@ -729,6 +773,7 @@ function CommunityDetail({
             community={c}
             refresh={props.onRefresh}
             navigate={props.onNavigate}
+            hideManage
           />
         }
       />
@@ -775,7 +820,7 @@ function CommunityDetail({
                 </option>
               ))}
             </select>
-            <span className="nc-quiet-label">Latest discussions</span>
+
             {c.can_post ? (
               <button
                 className="nc-btn nc-primary"
@@ -1470,13 +1515,13 @@ function ManageCommunity(
   const tabs = [
     ...(canAdmin
       ? [
-          { id: "settings", label: "General" },
+          { id: "settings", label: "Overview" },
           { id: "topics", label: "Topics & fields" },
           { id: "post-types", label: "Post types" },
         ]
       : []),
-    { id: "members", label: "Members" },
-    { id: "posts", label: "Posts & reports" },
+    { id: "members", label: "Members & roles" },
+    { id: "posts", label: "Moderation & reports" },
   ];
   const tab = tabs.some((t) => t.id === props.tab) ? props.tab : tabs[0].id;
   return (
@@ -1487,10 +1532,10 @@ function ManageCommunity(
       </button>
       <header className="nc-manage-heading">
         <div>
-          <span className="nc-eyebrow">
-            {canAdmin ? "Community settings" : "Manage community"}
-          </span>
-          <h1>{c.name}</h1>
+          <h1>{canAdmin ? "Community settings" : "Manage community"}</h1>
+          <p>
+            {c.name} · Hosted by {c.company.name}
+          </p>
           <div className="nc-host nc-host-small">
             <CompanyMark company={c.company} size={30} />
             <span>
@@ -1512,6 +1557,7 @@ function ManageCommunity(
                 aria-current={tab === t.id ? "page" : undefined}
                 onClick={() => props.onNavigate(`${routeTo(c)}/manage/${t.id}`)}
               >
+                <Settings2 size={16} />
                 {t.label}
               </button>
             ))}

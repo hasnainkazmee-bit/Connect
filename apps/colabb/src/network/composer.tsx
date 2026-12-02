@@ -9,6 +9,7 @@ import {
 import Cropper, { type Area } from "react-easy-crop";
 import {
   Check,
+  ArrowRight,
   FileText,
   Globe2,
   ImagePlus,
@@ -533,9 +534,14 @@ export function NetworkComposer({
           {editId
             ? "Edit post"
             : input.community_id
-              ? "New discussion"
-              : "New post"}
+              ? "Start a conversation"
+              : `Share something from ${bootstrap.viewer.company?.name || "your company"}`}
         </h1>
+        <p>
+          {input.community_id
+            ? "Give the community a clear starting point."
+            : "Good work, a useful idea, a question for your industry."}
+        </p>
       </div>
       {!permitted ? (
         <NetworkState
@@ -617,24 +623,127 @@ export function NetworkComposer({
                 </label>
               )}
             </header>
+            {community && (
+              <div className="nw-compose-topic">
+                <div className="nw-field-grid">
+                  {(postTypes.length > 0 ||
+                    input.post_type_id ||
+                    originalPostTypeLabel) && (
+                    <label className="nw-field">
+                      Post type (optional)
+                      <select
+                        disabled={!!editId}
+                        value={input.post_type_id || ""}
+                        onChange={(e) => {
+                          const selected = postTypes.find(
+                            (t) => t.id === e.target.value,
+                          );
+                          update({
+                            post_type_id: selected?.id,
+                            post_type_version: selected?.version,
+                            kind: selected?.kind || "post",
+                          });
+                        }}
+                        aria-invalid={missingPostType || undefined}
+                        aria-describedby={
+                          missingPostType
+                            ? "network-post-type-unavailable"
+                            : undefined
+                        }
+                      >
+                        <option value="">
+                          {editId && originalPostTypeLabel
+                            ? originalPostTypeLabel
+                            : "No post type"}
+                        </option>
+                        {input.post_type_id && (editId || !postType) && (
+                          <option value={input.post_type_id}>
+                            {originalPostTypeLabel ||
+                              "Post type no longer available"}
+                          </option>
+                        )}
+                        {postTypes
+                          .filter((t) => !editId || t.id !== input.post_type_id)
+                          .map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.label}
+                            </option>
+                          ))}
+                      </select>
+                      {missingPostType && (
+                        <small
+                          className="nw-error"
+                          id="network-post-type-unavailable"
+                        >
+                          The host removed this post type. Choose another type
+                          or select “No post type”.
+                        </small>
+                      )}
+                    </label>
+                  )}
+                  <label className="nw-field">
+                    Topic {community.require_topic ? "" : "(optional)"}
+                    <select
+                      disabled={!!editId}
+                      required={community.require_topic}
+                      value={input.topic_id || ""}
+                      onChange={(e) => {
+                        if (input.topic_id)
+                          topicDrafts.current[input.topic_id] = input.answers;
+                        const t = community.topics.find(
+                          (t) => t.id === e.target.value,
+                        );
+                        update({
+                          topic_id: t?.id,
+                          topic_version: t?.version,
+                          answers: t ? topicDrafts.current[t.id] || [] : [],
+                        });
+                      }}
+                    >
+                      <option value="">Choose a topic</option>
+                      {editId && input.topic_id && !topic && (
+                        <option value={input.topic_id}>
+                          {originalTopicLabel || "Original topic"}
+                        </option>
+                      )}
+                      {community.topics.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </div>
+            )}
             <div className="nw-compose-write">
-              {input.community_id && (
-                <label className="nw-field">
-                  <span>Discussion title</span>
-                  <input
-                    required
-                    maxLength={140}
-                    placeholder="Give your discussion a title"
-                    value={input.title}
-                    onChange={(e) => update({ title: e.target.value })}
-                  />
-                </label>
-              )}
+              <label className="nw-field">
+                <span>
+                  {input.community_id ? (
+                    "Give your discussion a title"
+                  ) : (
+                    <>
+                      A short headline <small>Optional</small>
+                    </>
+                  )}
+                </span>
+                <input
+                  required={!!input.community_id}
+                  maxLength={140}
+                  placeholder={
+                    input.community_id
+                      ? "What would you like to discuss?"
+                      : "What would you like to share?"
+                  }
+                  value={input.title}
+                  onChange={(e) => update({ title: e.target.value })}
+                />
+              </label>
               <label
                 className="nw-compose-label"
                 htmlFor="network-compose-body"
               >
-                {input.community_id ? "Discussion details" : "Post caption"}
+                {input.community_id ? "Details" : "Your post"}
               </label>
               <MentionInput
                 id="network-compose-body"
@@ -669,6 +778,54 @@ export function NetworkComposer({
                 maxLength={10000}
               />
             </div>
+            {community && (
+              <div className="nw-compose-fields">
+                {" "}
+                {fields.length > 0 && (
+                  <section className="nw-topic-fields">
+                    <header>
+                      <h2>
+                        {editId
+                          ? originalTopicLabel || topic?.label
+                          : topic?.label}{" "}
+                        details
+                      </h2>
+                      <small>
+                        Help people respond with the right information.
+                      </small>
+                    </header>
+                    <div className="nw-field-grid">
+                      {fields.map((field) => (
+                        <TopicInput
+                          key={field.id}
+                          field={field}
+                          value={
+                            input.answers.find((a) => a.field_id === field.id)
+                              ?.value || ""
+                          }
+                          onChange={(value) =>
+                            update({
+                              answers: [
+                                ...input.answers.filter(
+                                  (a) => a.field_id !== field.id,
+                                ),
+                                {
+                                  ...input.answers.find(
+                                    (a) => a.field_id === field.id,
+                                  ),
+                                  field_id: field.id,
+                                  value,
+                                },
+                              ],
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
             {files.length > 0 && (
               <div className="nw-compose-media">
                 <NetworkMedia
@@ -817,142 +974,6 @@ export function NetworkComposer({
                 Your attached files stay unchanged when editing this post.
               </p>
             )}
-            {community && (
-              <div className="nw-compose-topic">
-                <div className="nw-field-grid">
-                  {(postTypes.length > 0 ||
-                    input.post_type_id ||
-                    originalPostTypeLabel) && (
-                    <label className="nw-field">
-                      Post type (optional)
-                      <select
-                        disabled={!!editId}
-                        value={input.post_type_id || ""}
-                        onChange={(e) => {
-                          const selected = postTypes.find(
-                            (t) => t.id === e.target.value,
-                          );
-                          update({
-                            post_type_id: selected?.id,
-                            post_type_version: selected?.version,
-                            kind: selected?.kind || "post",
-                          });
-                        }}
-                        aria-invalid={missingPostType || undefined}
-                        aria-describedby={
-                          missingPostType
-                            ? "network-post-type-unavailable"
-                            : undefined
-                        }
-                      >
-                        <option value="">
-                          {editId && originalPostTypeLabel
-                            ? originalPostTypeLabel
-                            : "No post type"}
-                        </option>
-                        {input.post_type_id && (editId || !postType) && (
-                          <option value={input.post_type_id}>
-                            {originalPostTypeLabel ||
-                              "Post type no longer available"}
-                          </option>
-                        )}
-                        {postTypes
-                          .filter((t) => !editId || t.id !== input.post_type_id)
-                          .map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.label}
-                            </option>
-                          ))}
-                      </select>
-                      {missingPostType && (
-                        <small
-                          className="nw-error"
-                          id="network-post-type-unavailable"
-                        >
-                          The host removed this post type. Choose another type
-                          or select “No post type”.
-                        </small>
-                      )}
-                    </label>
-                  )}
-                  <label className="nw-field">
-                    Topic {community.require_topic ? "" : "(optional)"}
-                    <select
-                      disabled={!!editId}
-                      required={community.require_topic}
-                      value={input.topic_id || ""}
-                      onChange={(e) => {
-                        if (input.topic_id)
-                          topicDrafts.current[input.topic_id] = input.answers;
-                        const t = community.topics.find(
-                          (t) => t.id === e.target.value,
-                        );
-                        update({
-                          topic_id: t?.id,
-                          topic_version: t?.version,
-                          answers: t ? topicDrafts.current[t.id] || [] : [],
-                        });
-                      }}
-                    >
-                      <option value="">Choose a topic</option>
-                      {editId && input.topic_id && !topic && (
-                        <option value={input.topic_id}>
-                          {originalTopicLabel || "Original topic"}
-                        </option>
-                      )}
-                      {community.topics.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                {fields.length > 0 && (
-                  <section className="nw-topic-fields">
-                    <header>
-                      <h2>
-                        {editId
-                          ? originalTopicLabel || topic?.label
-                          : topic?.label}{" "}
-                        details
-                      </h2>
-                      <small>
-                        Help people respond with the right information.
-                      </small>
-                    </header>
-                    <div className="nw-field-grid">
-                      {fields.map((field) => (
-                        <TopicInput
-                          key={field.id}
-                          field={field}
-                          value={
-                            input.answers.find((a) => a.field_id === field.id)
-                              ?.value || ""
-                          }
-                          onChange={(value) =>
-                            update({
-                              answers: [
-                                ...input.answers.filter(
-                                  (a) => a.field_id !== field.id,
-                                ),
-                                {
-                                  ...input.answers.find(
-                                    (a) => a.field_id === field.id,
-                                  ),
-                                  field_id: field.id,
-                                  value,
-                                },
-                              ],
-                            })
-                          }
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
-              </div>
-            )}
             {error && (
               <p role="alert" className="nw-error">
                 {error}
@@ -985,9 +1006,12 @@ export function NetworkComposer({
                   type="button"
                   className="nw-button nw-quiet"
                   disabled={busy || saving}
-                  onClick={close}
+                  onClick={() => {
+                    if (editId) close();
+                    else void save(inputRef.current).catch(() => {});
+                  }}
                 >
-                  Close
+                  {editId ? "Close" : "Save draft"}
                 </button>
                 <button
                   className="nw-button nw-primary"
@@ -999,15 +1023,15 @@ export function NetworkComposer({
                     (!!input.community_id && !input.title.trim())
                   }
                 >
-                  {busy ? "Posting…" : editId ? "Save changes" : "Post"}
+                  {busy ? "Posting…" : editId ? "Save changes" : "Publish post"}
+                  <ArrowRight size={16} />
                 </button>
               </div>
             </footer>
           </form>
           <aside className="nw-live-preview">
             <header>
-              <strong>Post preview</strong>
-              <span>This is how your post will appear.</span>
+              <strong>Your post, as people will see it</strong>
             </header>
             <div inert>
               <NetworkPostCard

@@ -69,6 +69,8 @@ import {
   type ProposalAnswer,
 } from "./proposal-questions";
 import "./brand/jobs.css";
+import "./brand/work-approved.css";
+import "./brand/work-flow-approved.css";
 import { BrandIcon } from "./brand/icons";
 import { WorkChecklist, type WorkChecklistItem } from "./work-checklist";
 import { JobOverview } from "./job-overview";
@@ -803,6 +805,8 @@ function NewJobForm() {
   const { id } = useParams(),
     { company, admin, session, createCompany, signIn, toast } = useApp(),
     navigate = useNavigate();
+  const [postingStep, setPostingStep] = useState(0);
+  const postingForm = useRef<HTMLFormElement>(null);
   const [editReady, setEditReady] = useState(!id);
   const [jobIsDraft, setJobIsDraft] = useState(!id);
   const [savedId, setSavedId] = useState(id);
@@ -974,6 +978,37 @@ function NewJobForm() {
       }
     }
     return true;
+  };
+  const goToPostingStep = (next: number) => {
+    if (next > postingStep) {
+      const fields = postingForm.current?.querySelectorAll<
+        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+      >("input,textarea,select");
+      for (const field of fields || []) {
+        const section = field.closest<HTMLElement>("[data-posting-step]");
+        if (
+          section &&
+          Number(section.dataset.postingStep) < next &&
+          !field.checkValidity()
+        ) {
+          setPostingStep(Number(section.dataset.postingStep));
+          requestAnimationFrame(() => {
+            const disclosure = field.closest("details");
+            if (disclosure) disclosure.open = true;
+            field.reportValidity();
+          });
+          return;
+        }
+      }
+      if (next === 2 && !review()) return;
+    }
+    setError("");
+    setPostingStep(next);
+    requestAnimationFrame(() =>
+      document
+        .getElementById("posting-stages")
+        ?.scrollIntoView({ block: "start", behavior: "smooth" }),
+    );
   };
   const addChecklistItem = () => {
     const itemTitle = checklistDraft.trim();
@@ -1197,549 +1232,724 @@ function NewJobForm() {
       </div>
     );
   return (
-    <div className="jobs-page job-posting-page workspace-posting">
+    <div className="jobs-page job-posting-page workspace-posting aw-flow aw-posting">
       <Link to={id ? `/jobs/${id}` : "/jobs/mine"} className="job-back">
         <ArrowLeft size={17} /> {id ? "Back to job" : "My jobs"}
       </Link>
       <header className="workspace-page-heading">
-        <span className="job-eyebrow"><BrandIcon name="post-job" size={18} /> A clear brief. A better fit.</span>
         <h1>{id ? "Edit job" : "Post a job"}</h1>
         <p>
-          Tell companies what you need. You can edit this until quotes arrive.
+          Tell companies what you need. Review everything before publishing.
         </p>
       </header>
       <div className="posting-layout">
-        <form
-          className="jobs-panel posting-form"
-          onInvalidCapture={(e) => {
-            const details = (e.target as HTMLElement).closest("details");
-            if (details) details.open = true;
-          }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void publish("open");
-          }}
-        >
-          <div id="posting-error">
-            <JobError text={error} />
-          </div>
-          <section
-            className="posting-section posting-section-scope"
-            aria-labelledby="posting-scope-heading"
+        <div className="aw-posting-main">
+          <nav
+            id="posting-stages"
+            className="aw-posting-stages"
+            aria-label="Job posting steps"
           >
-            <header className="posting-section-heading">
-              <h3 id="posting-scope-heading">What do you need?</h3>
-              <p>Start with the work so companies can understand the job.</p>
-            </header>
-            <label>
-              Job title
-              <input
-                aria-label="Job title"
-                autoComplete="off"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Need a crew for 18 rooftop installations"
-                maxLength={160}
-                minLength={8}
-                required
-              />
-            </label>
-            <label>
-              Type of work
-              <select
-                aria-label="Type of work"
-                value={trade}
-                onChange={(e) => {
-                  setTrade(e.target.value);
-                  setMatching((v) => ({
-                    ...v,
-                    kind: "service",
-                    categoryId: tradeService[e.target.value] || "",
-                    delivery: undefined,
-                  }));
-                }}
-                required
+            {["The work", "Company & timing", "Review"].map((label, index) => (
+              <button
+                type="button"
+                key={label}
+                aria-current={postingStep === index ? "step" : undefined}
+                className={postingStep > index ? "is-done" : ""}
+                disabled={busy}
+                onClick={() => goToPostingStep(index)}
               >
-                <option value="">Choose work type</option>
-                {workTypes.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Describe the work
-              <textarea
-                aria-label="Describe what you need"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="What needs doing? Include the scope, what you’ll supply, and what a finished job should look like."
-                rows={6}
-                minLength={20}
-                maxLength={10000}
-                required
-              />
-            </label>
+                <span>
+                  {postingStep > index ? <Check size={15} /> : index + 1}
+                </span>
+                {label}
+              </button>
+            ))}
+          </nav>
+          <form
+            ref={postingForm}
+            noValidate
+            className="jobs-panel posting-form"
+            onInvalidCapture={(e) => {
+              const details = (e.target as HTMLElement).closest("details");
+              if (details) details.open = true;
+            }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (postingStep < 2) goToPostingStep(postingStep + 1);
+              else void publish("open");
+            }}
+          >
+            <div id="posting-error">
+              <JobError text={error} />
+            </div>
             <section
-              className="posting-checklist"
-              aria-labelledby="posting-checklist-heading"
+              className="posting-section posting-section-scope"
+              data-posting-step="0"
+              hidden={postingStep !== 0}
+              aria-labelledby="posting-scope-heading"
             >
-              <header>
-                <h4 id="posting-checklist-heading">
-                  What needs to be completed?{" "}
-                  <span className="field-optional">Optional</span>
-                </h4>
-                <p>
-                  Add the work you’ll review. The company submits proof for each
-                  item, and you approve it.
-                </p>
+              <header className="posting-section-heading">
+                <h3 id="posting-scope-heading">What do you need?</h3>
+                <p>Start with the work so companies can understand the job.</p>
               </header>
-              {!!workChecklist.length && (
-                <ol className="posting-checklist-items">
-                  {workChecklist.map((item, index) => (
-                    <li key={item.id}>
-                      <span>{item.title}</span>
-                      <button
-                        type="button"
-                        aria-label={`Remove task ${index + 1}: ${item.title}`}
-                        disabled={busy}
-                        onClick={() => {
-                          setWorkChecklist((current) =>
-                            current.filter((task) => task.id !== item.id),
-                          );
-                          setChecklistNotice(`Task ${index + 1} removed.`);
-                          checklistInput.current?.focus();
-                        }}
-                      >
-                        <X size={17} aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              <div className="posting-checklist-entry">
+              <label>
+                Job title
                 <input
-                  ref={checklistInput}
-                  aria-label="Task to complete"
-                  aria-describedby="posting-checklist-count"
-                  type="text"
+                  aria-label="Job title"
                   autoComplete="off"
-                  value={checklistDraft}
-                  maxLength={300}
-                  disabled={busy || workChecklist.length >= 30}
-                  onChange={(event) => setChecklistDraft(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === "Enter" &&
-                      !event.nativeEvent.isComposing
-                    ) {
-                      event.preventDefault();
-                      addChecklistItem();
-                    }
-                  }}
-                  placeholder="e.g. Complete electrical testing"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Need a crew for 18 rooftop installations"
+                  maxLength={160}
+                  minLength={8}
+                  required
                 />
-                <button
-                  type="button"
-                  className="jobs-button jobs-secondary"
-                  disabled={
-                    busy || !checklistDraft.trim() || workChecklist.length >= 30
-                  }
-                  onClick={addChecklistItem}
-                >
-                  Add
-                </button>
-              </div>
-              <small
-                id="posting-checklist-count"
-                className="posting-checklist-count"
-              >
-                {workChecklist.length} / 30 tasks
-              </small>
-              <span className="sr-only" role="status">
-                {checklistNotice}
-              </span>
-            </section>
-          </section>
-          <section
-            className="posting-section posting-section-location"
-            aria-labelledby="posting-location-heading"
-          >
-            <header className="posting-section-heading">
-              <h3 id="posting-location-heading">Where and when</h3>
-            </header>
-            <fieldset className="posting-arrangement">
-              <legend>Where will the work happen?</legend>
-              {Object.entries(arrangementLabels).map(([value, label]) => (
-                <label key={value}>
-                  <input
-                    type="radio"
-                    name="arrangement"
-                    value={value}
-                    checked={arrangement === value}
-                    onChange={() => setArrangement(value)}
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-            <div className="jobs-fields-two posting-location-fields">
-              {arrangement !== "remote" ? (
-                <label>
-                  Location
-                  <input
-                    aria-label="City or service area"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    autoComplete="address-level2"
-                    placeholder="City, state or service area"
-                    maxLength={160}
-                    required
-                  />
-                </label>
-              ) : (
-                <div className="posting-remote">
-                  <Monitor size={18} />
-                  <span>
-                    Remote work<small>No site visit needed</small>
-                  </span>
-                </div>
-              )}
-              <label>
-                When should work start?
-                <select
-                  aria-label="When should work start?"
-                  value={startMode}
-                  onChange={(e) => {
-                    const mode = e.target.value;
-                    setStartMode(mode);
-                    setStart(
-                      mode === "date"
-                        ? startDate
-                        : (
-                            {
-                              flexible: "Flexible",
-                              asap: "As soon as possible",
-                              two_weeks: "Within 2 weeks",
-                              month: "Within a month",
-                            } as Record<string, string>
-                          )[mode] || start,
-                    );
-                  }}
-                >
-                  <option value="flexible">I’m flexible</option>
-                  <option value="asap">As soon as possible</option>
-                  <option value="two_weeks">Within 2 weeks</option>
-                  <option value="month">Within a month</option>
-                  <option value="date">Choose a date</option>
-                  {startMode === "existing" && (
-                    <option value="existing">{start}</option>
-                  )}
-                </select>
-                {startMode === "date" && (
-                  <input
-                    type="date"
-                    aria-label="Preferred start date"
-                    required
-                    min={today}
-                    value={startDate}
-                    onChange={(e) => {
-                      setStartDate(e.target.value);
-                      setStart(e.target.value);
-                    }}
-                  />
-                )}
               </label>
-            </div>
-            <div className="jobs-fields-two posting-availability-fields">
-              <DurationFields
-                amount={durationAmount}
-                unit={durationUnit}
-                existing={expectedDuration}
-                onChange={(amount, unit) => {
-                  setDurationAmount(amount);
-                  setDurationUnit(unit);
-                  setExpectedDuration(
-                    unit === "existing"
-                      ? expectedDuration
-                      : amount
-                        ? amount + " " + unit
-                        : "",
-                  );
-                }}
-              />
-              {trade === "crew" && (
-                <label>
-                  People needed{" "}
-                  <span className="field-optional">(optional)</span>
-                  <input
-                    aria-label="How many people do you need?"
-                    type="number"
-                    min="1"
-                    max="1000"
-                    step="1"
-                    inputMode="numeric"
-                    value={people}
-                    onChange={(e) => setPeople(e.target.value)}
-                    placeholder="e.g. 4"
-                  />
-                </label>
-              )}
-            </div>
-            {arrangement !== "remote" && (
-              <details className="posting-address-details">
-                <summary>
-                  Exact address and postal code <span>Optional</span>
-                  <ChevronDown size={17} />
-                </summary>
-                <p>
-                  The exact address is shared only with the company you choose.
-                </p>
-                <div className="jobs-fields-two">
-                  <label>
-                    Exact address{" "}
-                    <span className="field-optional">(private)</span>
-                    <input
-                      aria-label="Exact address"
-                      autoComplete="street-address"
-                      value={exact}
-                      onChange={(e) => setExact(e.target.value)}
-                      placeholder="Shared only with the company you choose"
-                      maxLength={300}
-                    />
-                  </label>
-                  <label>
-                    ZIP or postal code{" "}
-                    <span className="field-optional">(optional)</span>
-                    <input
-                      type="text"
-                      autoComplete="postal-code"
-                      maxLength={20}
-                      value={postalCode}
-                      onChange={(e) => setPostalCode(e.target.value)}
-                      placeholder="e.g. 44114"
-                    />
-                  </label>
-                </div>
-              </details>
-            )}
-          </section>
-          <section
-            className="posting-section posting-section-files"
-            aria-labelledby="posting-files-heading"
-          >
-            <header className="posting-section-heading">
-              <h3 id="posting-files-heading">
-                Files and photos{" "}
-                <span className="field-optional">Optional</span>
-              </h3>
-              <p>Add plans, photos, or documents that explain the work.</p>
-            </header>
-            <AttachmentPicker
-              files={files}
-              onChange={setFiles}
-              label="Add files or photos"
-              disabled={busy}
-            />
-            <FileList files={existingFiles} />
-          </section>
-          <div className="posting-section posting-section-questions">
-            <QuestionBuilder
-              value={questions}
-              onChange={setQuestions}
-              disabled={busy}
-            />
-          </div>
-          <div className="posting-section posting-section-matching">
-            <MatchingFields value={matching} onChange={setMatching} />
-          </div>
-          <details className="posting-more posting-section-options">
-            <summary>
-              Requirements & project details <span>Optional</span>
-              <ChevronDown size={17} />
-            </summary>
-            <div className="posting-more-fields">
               <label>
-                Requirements
+                Describe the work
                 <textarea
-                  value={requirements}
-                  onChange={(e) => setRequirements(e.target.value)}
-                  placeholder="Licenses, insurance, experience, or equipment your team needs"
-                  rows={3}
-                  maxLength={3000}
+                  aria-label="Describe what you need"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="What needs doing? Include the scope, what you’ll supply, and what a finished job should look like."
+                  rows={6}
+                  minLength={20}
+                  maxLength={10000}
+                  required
                 />
               </label>
-              <div className="jobs-fields-three">
-                <label>
-                  Project type
-                  <select
-                    aria-label="Project type"
-                    value={projectType}
-                    onChange={(e) => setProjectType(e.target.value)}
-                  >
-                    <option value="">Not specified</option>
-                    {projectTypes.map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
+              <section
+                className="posting-checklist"
+                aria-labelledby="posting-checklist-heading"
+              >
+                <header>
+                  <h4 id="posting-checklist-heading">
+                    What needs to be completed?{" "}
+                    <span className="field-optional">Optional</span>
+                  </h4>
+                  <p>
+                    Add the work you’ll review. The company submits proof for
+                    each item, and you approve it.
+                  </p>
+                </header>
+                {!!workChecklist.length && (
+                  <ol className="posting-checklist-items">
+                    {workChecklist.map((item, index) => (
+                      <li key={item.id}>
+                        <span>{item.title}</span>
+                        <button
+                          type="button"
+                          aria-label={`Remove task ${index + 1}: ${item.title}`}
+                          disabled={busy}
+                          onClick={() => {
+                            setWorkChecklist((current) =>
+                              current.filter((task) => task.id !== item.id),
+                            );
+                            setChecklistNotice(`Task ${index + 1} removed.`);
+                            checklistInput.current?.focus();
+                          }}
+                        >
+                          <X size={17} aria-hidden="true" />
+                        </button>
+                      </li>
                     ))}
-                  </select>
-                </label>
-                <label>
-                  System size (kW)
+                  </ol>
+                )}
+                <div className="posting-checklist-entry">
                   <input
-                    type="number"
-                    value={systemSize}
-                    onChange={(e) => setSystemSize(e.target.value)}
-                    min="0.01"
-                    max="100000000"
-                    inputMode="decimal"
-                    step="0.01"
-                    placeholder="Optional"
+                    ref={checklistInput}
+                    aria-label="Task to complete"
+                    aria-describedby="posting-checklist-count"
+                    type="text"
+                    autoComplete="off"
+                    value={checklistDraft}
+                    maxLength={300}
+                    disabled={busy || workChecklist.length >= 30}
+                    onChange={(event) => setChecklistDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "Enter" &&
+                        !event.nativeEvent.isComposing
+                      ) {
+                        event.preventDefault();
+                        addChecklistItem();
+                      }
+                    }}
+                    placeholder="e.g. Complete electrical testing"
                   />
-                </label>
-                <label>
-                  Number of sites
-                  <input
-                    type="number"
-                    value={siteCount}
-                    onChange={(e) => setSiteCount(e.target.value)}
-                    min="1"
-                    max="100000"
-                    inputMode="numeric"
-                    step="1"
-                    placeholder="Optional"
-                  />
-                </label>
-              </div>
-              <label>
-                Who supplies materials?
-                <select
-                  aria-label="Who supplies materials?"
-                  value={materials}
-                  onChange={(e) => setMaterials(e.target.value)}
+                  <button
+                    type="button"
+                    className="jobs-button jobs-secondary"
+                    disabled={
+                      busy ||
+                      !checklistDraft.trim() ||
+                      workChecklist.length >= 30
+                    }
+                    onClick={addChecklistItem}
+                  >
+                    Add
+                  </button>
+                </div>
+                <small
+                  id="posting-checklist-count"
+                  className="posting-checklist-count"
                 >
-                  {Object.entries(materialsLabels).map(([value, label]) => (
+                  {workChecklist.length} / 30 tasks
+                </small>
+                <span className="sr-only" role="status">
+                  {checklistNotice}
+                </span>
+              </section>
+            </section>
+            <section
+              className="posting-section posting-section-location"
+              data-posting-step="1"
+              hidden={postingStep !== 1}
+              aria-labelledby="posting-location-heading"
+            >
+              <header className="posting-section-heading">
+                <h3 id="posting-location-heading">Where and when</h3>
+              </header>
+              <label>
+                Type of work
+                <select
+                  aria-label="Type of work"
+                  value={trade}
+                  onChange={(e) => {
+                    setTrade(e.target.value);
+                    setMatching((v) => ({
+                      ...v,
+                      kind: "service",
+                      categoryId: tradeService[e.target.value] || "",
+                      delivery: undefined,
+                    }));
+                  }}
+                  required
+                >
+                  <option value="">Choose work type</option>
+                  {workTypes.map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
                     </option>
                   ))}
                 </select>
               </label>
-            </div>
-          </details>
-          <section
-            className="posting-section posting-budget-section"
-            aria-label="Budget and quote deadline"
-          >
-            <header className="posting-section-heading">
-              <h3>Budget and deadline</h3>
-              <p>
-                Set a budget if you have one, or let companies suggest a price.
-              </p>
-            </header>
-            <div
-              className={`posting-budget-fields ${budgetMode === "fixed" ? "has-total" : ""}`}
-            >
-              <label
-                className="posting-budget-preference"
-                htmlFor="job-budget-preference"
-              >
-                Budget
-                <select
-                  id="job-budget-preference"
-                  aria-label="Budget preference"
-                  value={budgetMode}
-                  onChange={(e) => setBudgetMode(e.target.value)}
-                >
-                  <option value="quotes">I’d like to receive quotes</option>
-                  <option value="fixed">I have a total budget</option>
-                </select>
-              </label>
-              {budgetMode === "fixed" && (
-                <label
-                  className="posting-budget-amount"
-                  htmlFor="job-total-budget"
-                >
-                  Total budget <span className="field-optional">(USD)</span>
-                  <span className="posting-budget-money">
-                    <span aria-hidden="true">$</span>
+              <fieldset className="posting-arrangement">
+                <legend>Where will the work happen?</legend>
+                {Object.entries(arrangementLabels).map(([value, label]) => (
+                  <label key={value}>
                     <input
-                      id="job-total-budget"
-                      aria-label="Total budget in USD"
-                      type="text"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      required
-                      maxLength={20}
-                      value={
-                        budgetFocused ||
-                        !budget ||
-                        !Number.isFinite(Number(budget))
-                          ? budget
-                          : new Intl.NumberFormat("en-US", {
-                              minimumFractionDigits:
-                                budget.split(".")[1]?.length || 0,
-                              maximumFractionDigits: 2,
-                            }).format(Number(budget))
-                      }
-                      onFocus={() => setBudgetFocused(true)}
-                      onBlur={() => {
-                        setBudgetFocused(false);
-                        if (budget && !Number.isFinite(Number(budget)))
-                          setBudget("");
-                      }}
-                      onChange={(e) => {
-                        const amount = e.target.value.replace(/[$,\s]/g, "");
-                        if (/^\d*(?:\.\d{0,2})?$/.test(amount))
-                          setBudget(amount);
-                      }}
-                      placeholder="75,000"
+                      type="radio"
+                      name="arrangement"
+                      value={value}
+                      checked={arrangement === value}
+                      onChange={() => setArrangement(value)}
                     />
-                  </span>
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+              <div className="jobs-fields-two posting-location-fields">
+                {arrangement !== "remote" ? (
+                  <label>
+                    Location
+                    <input
+                      aria-label="City or service area"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      autoComplete="address-level2"
+                      placeholder="City, state or service area"
+                      maxLength={160}
+                      required
+                    />
+                  </label>
+                ) : (
+                  <div className="posting-remote">
+                    <Monitor size={18} />
+                    <span>
+                      Remote work<small>No site visit needed</small>
+                    </span>
+                  </div>
+                )}
+                <label>
+                  When should work start?
+                  <select
+                    aria-label="When should work start?"
+                    value={startMode}
+                    onChange={(e) => {
+                      const mode = e.target.value;
+                      setStartMode(mode);
+                      setStart(
+                        mode === "date"
+                          ? startDate
+                          : (
+                              {
+                                flexible: "Flexible",
+                                asap: "As soon as possible",
+                                two_weeks: "Within 2 weeks",
+                                month: "Within a month",
+                              } as Record<string, string>
+                            )[mode] || start,
+                      );
+                    }}
+                  >
+                    <option value="flexible">I’m flexible</option>
+                    <option value="asap">As soon as possible</option>
+                    <option value="two_weeks">Within 2 weeks</option>
+                    <option value="month">Within a month</option>
+                    <option value="date">Choose a date</option>
+                    {startMode === "existing" && (
+                      <option value="existing">{start}</option>
+                    )}
+                  </select>
+                  {startMode === "date" && (
+                    <input
+                      type="date"
+                      aria-label="Preferred start date"
+                      required
+                      min={today}
+                      value={startDate}
+                      onChange={(e) => {
+                        setStartDate(e.target.value);
+                        setStart(e.target.value);
+                      }}
+                    />
+                  )}
                 </label>
-              )}
-              <label
-                className="posting-quote-deadline"
-                htmlFor="job-quote-deadline"
-              >
-                Quote deadline{" "}
-                <span className="field-optional">(optional)</span>
-                <input
-                  id="job-quote-deadline"
-                  aria-label="Quote deadline"
-                  type="date"
-                  min={today}
-                  value={deadline}
-                  onChange={(e) => setDeadline(e.target.value)}
+              </div>
+              <div className="jobs-fields-two posting-availability-fields">
+                <DurationFields
+                  amount={durationAmount}
+                  unit={durationUnit}
+                  existing={expectedDuration}
+                  onChange={(amount, unit) => {
+                    setDurationAmount(amount);
+                    setDurationUnit(unit);
+                    setExpectedDuration(
+                      unit === "existing"
+                        ? expectedDuration
+                        : amount
+                          ? amount + " " + unit
+                          : "",
+                    );
+                  }}
                 />
-              </label>
+                {trade === "crew" && (
+                  <label>
+                    People needed{" "}
+                    <span className="field-optional">(optional)</span>
+                    <input
+                      aria-label="How many people do you need?"
+                      type="number"
+                      min="1"
+                      max="1000"
+                      step="1"
+                      inputMode="numeric"
+                      value={people}
+                      onChange={(e) => setPeople(e.target.value)}
+                      placeholder="e.g. 4"
+                    />
+                  </label>
+                )}
+              </div>
+              {arrangement !== "remote" && (
+                <details className="posting-address-details">
+                  <summary>
+                    Exact address and postal code <span>Optional</span>
+                    <ChevronDown size={17} />
+                  </summary>
+                  <p>
+                    The exact address is shared only with the company you
+                    choose.
+                  </p>
+                  <div className="jobs-fields-two">
+                    <label>
+                      Exact address{" "}
+                      <span className="field-optional">(private)</span>
+                      <input
+                        aria-label="Exact address"
+                        autoComplete="street-address"
+                        value={exact}
+                        onChange={(e) => setExact(e.target.value)}
+                        placeholder="Shared only with the company you choose"
+                        maxLength={300}
+                      />
+                    </label>
+                    <label>
+                      ZIP or postal code{" "}
+                      <span className="field-optional">(optional)</span>
+                      <input
+                        type="text"
+                        autoComplete="postal-code"
+                        maxLength={20}
+                        value={postalCode}
+                        onChange={(e) => setPostalCode(e.target.value)}
+                        placeholder="e.g. 44114"
+                      />
+                    </label>
+                  </div>
+                </details>
+              )}
+            </section>
+            <section
+              className="posting-section posting-section-files"
+              data-posting-step="0"
+              hidden={postingStep !== 0}
+              aria-labelledby="posting-files-heading"
+            >
+              <header className="posting-section-heading">
+                <h3 id="posting-files-heading">
+                  Files and photos{" "}
+                  <span className="field-optional">Optional</span>
+                </h3>
+                <p>Add plans, photos, or documents that explain the work.</p>
+              </header>
+              <AttachmentPicker
+                files={files}
+                onChange={setFiles}
+                label="Add files or photos"
+                disabled={busy}
+              />
+              <FileList files={existingFiles} />
+            </section>
+            <div
+              className="posting-section posting-section-questions"
+              data-posting-step="0"
+              hidden={postingStep !== 0}
+            >
+              <QuestionBuilder
+                value={questions}
+                onChange={setQuestions}
+                disabled={busy}
+              />
             </div>
-          </section>
-          <footer className="posting-actions">
-            <button
-              type="submit"
-              className="jobs-button jobs-primary"
-              disabled={busy}
+            <div
+              className="posting-section posting-section-matching"
+              data-posting-step="1"
+              hidden={postingStep !== 1}
             >
-              {busy && !savingDraft
-                ? "Publishing…"
-                : id && !jobIsDraft
-                  ? "Update job"
-                  : "Publish job"}
-              <ArrowRight size={17} />
-            </button>
-            <button
-              type="button"
-              className="jobs-button jobs-secondary"
-              disabled={busy}
-              onClick={() => void publish("draft")}
+              <MatchingFields value={matching} onChange={setMatching} />
+            </div>
+            <details
+              className="posting-more posting-section-options"
+              data-posting-step="1"
+              hidden={postingStep !== 1}
             >
-              {busy && savingDraft ? "Saving…" : "Save draft"}
-            </button>
-          </footer>
-        </form>
+              <summary>
+                Requirements & project details <span>Optional</span>
+                <ChevronDown size={17} />
+              </summary>
+              <div className="posting-more-fields">
+                <label>
+                  Requirements
+                  <textarea
+                    value={requirements}
+                    onChange={(e) => setRequirements(e.target.value)}
+                    placeholder="Licenses, insurance, experience, or equipment your team needs"
+                    rows={3}
+                    maxLength={3000}
+                  />
+                </label>
+                <div className="jobs-fields-three">
+                  <label>
+                    Project type
+                    <select
+                      aria-label="Project type"
+                      value={projectType}
+                      onChange={(e) => setProjectType(e.target.value)}
+                    >
+                      <option value="">Not specified</option>
+                      {projectTypes.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    System size (kW)
+                    <input
+                      type="number"
+                      value={systemSize}
+                      onChange={(e) => setSystemSize(e.target.value)}
+                      min="0.01"
+                      max="100000000"
+                      inputMode="decimal"
+                      step="0.01"
+                      placeholder="Optional"
+                    />
+                  </label>
+                  <label>
+                    Number of sites
+                    <input
+                      type="number"
+                      value={siteCount}
+                      onChange={(e) => setSiteCount(e.target.value)}
+                      min="1"
+                      max="100000"
+                      inputMode="numeric"
+                      step="1"
+                      placeholder="Optional"
+                    />
+                  </label>
+                </div>
+                <label>
+                  Who supplies materials?
+                  <select
+                    aria-label="Who supplies materials?"
+                    value={materials}
+                    onChange={(e) => setMaterials(e.target.value)}
+                  >
+                    {Object.entries(materialsLabels).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </details>
+            <section
+              className="posting-section posting-budget-section"
+              data-posting-step="1"
+              hidden={postingStep !== 1}
+              aria-label="Budget and quote deadline"
+            >
+              <header className="posting-section-heading">
+                <h3>Budget and deadline</h3>
+                <p>
+                  Set a budget if you have one, or let companies suggest a
+                  price.
+                </p>
+              </header>
+              <div
+                className={`posting-budget-fields ${budgetMode === "fixed" ? "has-total" : ""}`}
+              >
+                <label
+                  className="posting-budget-preference"
+                  htmlFor="job-budget-preference"
+                >
+                  Budget
+                  <select
+                    id="job-budget-preference"
+                    aria-label="Budget preference"
+                    value={budgetMode}
+                    onChange={(e) => setBudgetMode(e.target.value)}
+                  >
+                    <option value="quotes">I’d like to receive quotes</option>
+                    <option value="fixed">I have a total budget</option>
+                  </select>
+                </label>
+                {budgetMode === "fixed" && (
+                  <label
+                    className="posting-budget-amount"
+                    htmlFor="job-total-budget"
+                  >
+                    Total budget <span className="field-optional">(USD)</span>
+                    <span className="posting-budget-money">
+                      <span aria-hidden="true">$</span>
+                      <input
+                        id="job-total-budget"
+                        aria-label="Total budget in USD"
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        required
+                        maxLength={20}
+                        value={
+                          budgetFocused ||
+                          !budget ||
+                          !Number.isFinite(Number(budget))
+                            ? budget
+                            : new Intl.NumberFormat("en-US", {
+                                minimumFractionDigits:
+                                  budget.split(".")[1]?.length || 0,
+                                maximumFractionDigits: 2,
+                              }).format(Number(budget))
+                        }
+                        onFocus={() => setBudgetFocused(true)}
+                        onBlur={() => {
+                          setBudgetFocused(false);
+                          if (budget && !Number.isFinite(Number(budget)))
+                            setBudget("");
+                        }}
+                        onChange={(e) => {
+                          const amount = e.target.value.replace(/[$,\s]/g, "");
+                          if (/^\d*(?:\.\d{0,2})?$/.test(amount))
+                            setBudget(amount);
+                        }}
+                        placeholder="75,000"
+                      />
+                    </span>
+                  </label>
+                )}
+                <label
+                  className="posting-quote-deadline"
+                  htmlFor="job-quote-deadline"
+                >
+                  Quote deadline{" "}
+                  <span className="field-optional">(optional)</span>
+                  <input
+                    id="job-quote-deadline"
+                    aria-label="Quote deadline"
+                    type="date"
+                    min={today}
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                  />
+                </label>
+              </div>
+            </section>
+            {postingStep === 2 && (
+              <section
+                className="aw-posting-review"
+                aria-labelledby="posting-review-heading"
+              >
+                <div className="aw-review-heading">
+                  <div>
+                    <span className="job-eyebrow">
+                      Review before publishing
+                    </span>
+                    <h2 id="posting-review-heading">{title}</h2>
+                  </div>
+                  <button
+                    type="button"
+                    className="aw-review-edit"
+                    onClick={() => goToPostingStep(0)}
+                  >
+                    <Pencil size={15} />
+                    Edit work
+                  </button>
+                </div>
+                <p className="aw-review-meta">
+                  {workLabel(trade)} ·{" "}
+                  {arrangement === "remote" ? "Remote" : location}
+                </p>
+                <p className="job-description">{description}</p>
+                {!!checklistPreview.length && (
+                  <section>
+                    <h3>Work to complete</h3>
+                    <ol>
+                      {checklistPreview.map((item) => (
+                        <li key={item.id}>{item.title}</li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
+                {(files.length > 0 || existingFiles.length > 0) && (
+                  <section>
+                    <h3>Plans & photos</h3>
+                    <AttachmentPicker
+                      files={files}
+                      onChange={setFiles}
+                      readOnly
+                    />
+                    <FileList files={existingFiles} />
+                  </section>
+                )}
+                {!!questions.length && (
+                  <section>
+                    <JobQuestions questions={questions} />
+                  </section>
+                )}
+                <section>
+                  <div className="aw-review-heading">
+                    <h3>Company & timing</h3>
+                    <button
+                      type="button"
+                      className="aw-review-edit"
+                      onClick={() => goToPostingStep(1)}
+                    >
+                      <Pencil size={15} />
+                      Edit details
+                    </button>
+                  </div>
+                  <dl className="aw-review-facts">
+                    <div>
+                      <dt>Target start</dt>
+                      <dd>{start || "To be agreed"}</dd>
+                    </div>
+                    <div>
+                      <dt>Duration</dt>
+                      <dd>{expectedDuration || "To be agreed"}</dd>
+                    </div>
+                    <div>
+                      <dt>Total budget</dt>
+                      <dd>
+                        {budgetMode === "fixed" && budget
+                          ? money(Math.round(Number(budget) * 100))
+                          : "Open to quotes"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Quote deadline</dt>
+                      <dd>{deadline ? date(deadline) : "No deadline set"}</dd>
+                    </div>
+                    {systemSize && (
+                      <div>
+                        <dt>System size</dt>
+                        <dd>{systemSize} kW</dd>
+                      </div>
+                    )}
+                    {projectType && (
+                      <div>
+                        <dt>Project type</dt>
+                        <dd>{projectLabel(projectType)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  {requirements && (
+                    <p className="job-description">{requirements}</p>
+                  )}
+                </section>
+                <p className="aw-review-note">
+                  <CheckCircle2 size={18} />
+                  After publishing, invite matching companies to quote. You
+                  choose a company after reviewing proposals.
+                </p>
+              </section>
+            )}
+            <footer className="posting-actions aw-posting-actions">
+              <button
+                type="button"
+                className="jobs-button jobs-secondary"
+                disabled={busy}
+                onClick={() => void publish("draft")}
+              >
+                {busy && savingDraft ? "Saving…" : "Save draft"}
+              </button>
+              <div>
+                {postingStep > 0 && (
+                  <button
+                    type="button"
+                    className="jobs-button jobs-secondary"
+                    disabled={busy}
+                    onClick={() => goToPostingStep(postingStep - 1)}
+                  >
+                    <ArrowLeft size={16} />
+                    Back
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="jobs-button jobs-primary"
+                  disabled={busy}
+                >
+                  {postingStep < 2
+                    ? postingStep === 0
+                      ? "Continue to details"
+                      : "Review job"
+                    : busy && !savingDraft
+                      ? "Publishing…"
+                      : id && !jobIsDraft
+                        ? "Update job"
+                        : "Publish job"}
+                  <ArrowRight size={17} />
+                </button>
+              </div>
+            </footer>
+          </form>
+        </div>
         <aside className="posting-preview">
           <section className="jobs-panel">
             <h2>Job preview</h2>
@@ -1806,17 +2016,25 @@ function NewJobForm() {
               </p>
             </article>
           </section>
-          <section className="jobs-panel posting-invite-hint">
-            <span>
-              <Users size={23} />
-            </span>
-            <div>
-              <h3>Invite companies after publishing</h3>
-              <p>
-                Once your job is live, invite specific companies to send a
-                quote.
-              </p>
-            </div>
+          <section className="jobs-panel aw-posting-after">
+            <h3>After publishing</h3>
+            <ol>
+              <li>
+                <span>1</span>See matching companies
+              </li>
+              <li>
+                <span>2</span>Invite to Quote
+              </li>
+              <li>
+                <span>3</span>Compare quotes and choose
+              </li>
+            </ol>
+            <p>
+              Need a formal tender?{" "}
+              <Link to="/network/rfps/new">
+                Create an RFP <ArrowRight size={14} />
+              </Link>
+            </p>
           </section>
         </aside>
       </div>
@@ -1871,6 +2089,7 @@ export function JobDetailPage() {
     [error, setError] = useState(""),
     [working, setWorking] = useState(false),
     [selectedQuote, setSelectedQuote] = useState<string>(""),
+    [reviewedQuoteId, setReviewedQuoteId] = useState(""),
     [quoteSort, setQuoteSort] = useState("best"),
     [expandedQuote, setExpandedQuote] = useState(""),
     [tab, setTab] = useState<
@@ -2751,7 +2970,9 @@ export function JobDetailPage() {
     !!job.quote_deadline && new Date(job.quote_deadline).getTime() < Date.now();
   const completion = detail.updates.find((u) => u.kind === "completion");
   const progressUpdates = detail.updates
-    .filter((update) => !(job.status === "review" && update.id === completion?.id))
+    .filter(
+      (update) => !(job.status === "review" && update.id === completion?.id),
+    )
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const checklistComplete = (job.work_checklist || []).every(
     (item) => item.completed,
@@ -2858,7 +3079,7 @@ export function JobDetailPage() {
   return (
     <div
       data-status={job.status}
-      className={`jobs-page job-detail job-workspace ${activeWork ? "is-active-work job-progress-shell" : ""} ${comparing ? "is-comparing" : ""} ${documentView ? "is-job-document" : ""} ${documentView && quoteEditing ? "is-editing-quote" : ""} ${!documentView && canQuote && !quoteEditing ? "has-mobile-action" : ""}`}
+      className={`jobs-page job-detail job-workspace aw-flow ${activeWork ? "is-active-work job-progress-shell" : ""} ${comparing ? "is-comparing" : ""} ${documentView ? "is-job-document" : ""} ${documentView && quoteEditing ? "is-editing-quote" : ""} ${!documentView && canQuote && !quoteEditing ? "has-mobile-action" : ""}`}
     >
       <Link
         to={hirer || activeWork ? "/jobs/mine" : "/jobs"}
@@ -2969,6 +3190,28 @@ export function JobDetailPage() {
                   <dd>
                     {detail.agreement?.duration || detail.selected?.duration}
                   </dd>
+                </div>
+              )}
+              {!!job.work_checklist?.length && (
+                <div className="aw-job-progress-meter">
+                  <dt>Tasks approved</dt>
+                  <dd>
+                    {
+                      job.work_checklist.filter(
+                        (item) => item.status === "approved",
+                      ).length
+                    }{" "}
+                    of {job.work_checklist.length}
+                  </dd>
+                  <progress
+                    aria-label="Tasks approved"
+                    value={
+                      job.work_checklist.filter(
+                        (item) => item.status === "approved",
+                      ).length
+                    }
+                    max={job.work_checklist.length}
+                  />
                 </div>
               )}
             </dl>
@@ -3334,13 +3577,57 @@ export function JobDetailPage() {
           </div>
         )}
       </div>
-      <div className="job-main-content" hidden={tab === "payments" && !!participant}>
+      <div
+        className="job-main-content"
+        hidden={tab === "payments" && !!participant}
+      >
         <JobDetailLayout comparing={comparing} progress={activeWork}>
           {comparing && (
-            <JobBriefSummary
-              job={job}
-              files={detail.files.filter((f) => !f.quote_id && !f.update_id)}
-            />
+            <aside className="jobs-panel aw-quotes-rail">
+              <h2>
+                Quotes <span>{sortedQuotes.length}</span>
+              </h2>
+              <nav aria-label="Choose a proposal to review">
+                {sortedQuotes.map((q) => (
+                  <button
+                    key={q.id}
+                    type="button"
+                    aria-pressed={
+                      (sortedQuotes.find((v) => v.id === reviewedQuoteId)?.id ||
+                        sortedQuotes[0]?.id) === q.id
+                    }
+                    onClick={() => setReviewedQuoteId(q.id)}
+                  >
+                    <JobLogo company={q.company} />
+                    <span>
+                      <strong>{q.company?.name || "Company"}</strong>
+                      <small>{quoteStatusLabel(q.status)}</small>
+                    </span>
+                    <span>
+                      <strong>{money(q.amount_cents)}</strong>
+                      <small>
+                        {q.duration || q.start_window || "Timing to agree"}
+                      </small>
+                    </span>
+                  </button>
+                ))}
+              </nav>
+              <p>
+                Review the approach, supporting documents and answers before
+                choosing a company.
+              </p>
+              <details>
+                <summary>
+                  Job brief <ChevronDown size={15} />
+                </summary>
+                <JobBriefSummary
+                  job={job}
+                  files={detail.files.filter(
+                    (f) => !f.quote_id && !f.update_id,
+                  )}
+                />
+              </details>
+            </aside>
           )}
           <section
             className={`jobs-detail-main ${activeWork ? "job-progress-main" : ""}`}
@@ -3367,203 +3654,197 @@ export function JobDetailPage() {
                   </label>
                 </div>
                 <p className="job-muted">
-                  Compare each company’s proposal, answers, and price. Then
-                  choose a company.
+                  Read the selected proposal in full. Choose another company on
+                  the left to compare.
                 </p>
                 <div className="job-quote-list">
-                  {sortedQuotes.map((q) => (
-                    <article
-                      className={`quote-comparison-card ${selectedQuote === q.id ? "selected" : ""}`}
-                      key={q.id}
-                    >
-                      <div className="quote-company-summary">
-                        <Link
-                          className="job-quote-company"
-                          to={`/jobs/companies/${q.company?.slug}?back=${id}`}
-                        >
-                          <JobLogo company={q.company} />
-                          <span className="job-quote-name">
-                            <b>{q.company?.name}</b>
-                            <small>
-                              <MapPin size={14} />
-                              {q.company?.location || "Location not added"}
-                            </small>
-                          </span>
-                        </Link>
-                        {!!q.company?.services?.length && (
-                          <div className="quote-services">
-                            {q.company.services.slice(0, 3).map((service) => (
-                              <span key={service}>{service}</span>
-                            ))}
-                          </div>
-                        )}
-                        {!!q.job_review_count && q.job_rating != null ? (
-                          <div className="quote-job-rating">
-                            <small>Colabb job rating</small>
-                            <span>
-                              <Star size={17} fill="currentColor" />
-                              <b>{q.job_rating.toFixed(1)}</b>
+                  {sortedQuotes
+                    .filter(
+                      (q) =>
+                        q.id ===
+                        (sortedQuotes.find((v) => v.id === reviewedQuoteId)
+                          ?.id || sortedQuotes[0]?.id),
+                    )
+                    .map((q) => (
+                      <article
+                        className={`quote-comparison-card ${selectedQuote === q.id ? "selected" : ""}`}
+                        key={q.id}
+                      >
+                        <div className="quote-company-summary">
+                          <Link
+                            className="job-quote-company"
+                            to={`/jobs/companies/${q.company?.slug}?back=${id}`}
+                          >
+                            <JobLogo company={q.company} />
+                            <span className="job-quote-name">
+                              <b>{q.company?.name}</b>
                               <small>
-                                ({q.job_review_count}{" "}
-                                {q.job_review_count === 1
-                                  ? "review"
-                                  : "reviews"}
-                                )
+                                <MapPin size={14} />
+                                {q.company?.location || "Location not added"}
                               </small>
                             </span>
-                          </div>
-                        ) : (
-                          <p className="quote-unrated">
-                            No completed-job reviews yet
-                          </p>
-                        )}
-                        {q.company?.is_demo && (
-                          <small className="quote-demo-label">
-                            Demo company
-                          </small>
-                        )}
-                      </div>
-                      <div className="quote-offer-summary">
-                        <div className="quote-version-status">
-                          <span className="job-status">
-                            {quoteStatusLabel(q.status)}
-                          </span>
-                          <small>Version {q.current_version || 1}</small>
-                        </div>
-                        <div className="quote-offer-facts">
-                          <div>
-                            <small>Quote amount</small>
-                            <strong>{money(q.amount_cents)}</strong>
-                          </div>
-                          <div>
-                            <small>Earliest start</small>
-                            <b>{q.start_window || "To be agreed"}</b>
-                            {q.duration && <span>{q.duration}</span>}
-                          </div>
-                        </div>
-                        <div className="quote-proposal">
-                          <b>Proposal</b>
-                          <p>{q.note}</p>
-                          {!!q.proposal_answers?.length && (
-                            <small className="proposal-answer-count">
-                              {
-                                q.proposal_answers.filter((answer) =>
-                                  answer.answer.trim(),
-                                ).length
-                              }{" "}
-                              {q.proposal_answers.filter((answer) =>
-                                answer.answer.trim(),
-                              ).length === 1
-                                ? "answer"
-                                : "answers"}{" "}
-                              to job questions
-                            </small>
-                          )}
-                        </div>
-                        <div className="quote-card-actions">
-                          <button
-                            className={`jobs-button ${selectedQuote === q.id ? "jobs-primary" : "jobs-secondary"}`}
-                            disabled={
-                              working || !admin || q.status !== "submitted"
-                            }
-                            onClick={() => chooseQuote(q)}
-                          >
-                            Choose company
-                          </button>
-                          <button
-                            className="jobs-button jobs-secondary"
-                            aria-expanded={expandedQuote === q.id}
-                            onClick={() => {
-                              setSelectedQuote(q.id);
-                              setExpandedQuote(
-                                expandedQuote === q.id ? "" : q.id,
-                              );
-                            }}
-                          >
-                            {expandedQuote === q.id
-                              ? "Hide details"
-                              : "View quote"}
-                            <ChevronDown size={15} />
-                          </button>
-                          <button
-                            className="jobs-button jobs-secondary"
-                            onClick={() => {
-                              navigate(inboxPath(q.provider_company_id));
-                            }}
-                          >
-                            <MessageCircle size={16} />
-                            Message
-                          </button>
-                        </div>
-                        {q.decision_note && (
-                          <p className="quote-decision-note">
-                            {q.decision_note}
-                          </p>
-                        )}
-                        {admin && q.status === "submitted" && (
-                          <div className="quote-review-options">
-                            <button
-                              className="job-text-button"
-                              onClick={() => reviewQuote(q, "changes")}
-                            >
-                              Request changes
-                            </button>
-                            <button
-                              className="job-text-button"
-                              onClick={() => reviewQuote(q, "decline")}
-                            >
-                              Decline quote
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                      {expandedQuote === q.id && (
-                        <div className="quote-expanded-details">
-                          <ProposalAnswers answers={q.proposal_answers || []} />
-                          <div className="quote-scope-details">
-                            {q.included && (
-                              <div>
-                                <h3>Included</h3>
-                                <p>{q.included}</p>
-                              </div>
-                            )}
-                            {q.excluded && (
-                              <div>
-                                <h3>Not included</h3>
-                                <p>{q.excluded}</p>
-                              </div>
-                            )}
-                            {q.payment_terms && (
-                              <div>
-                                <h3>Payment terms</h3>
-                                <p>{q.payment_terms}</p>
-                              </div>
-                            )}
-                          </div>
-                          {!!q.price_breakdown?.length && (
-                            <div className="quote-breakdown-display">
-                              {q.price_breakdown.map((item, i) => (
-                                <span key={i}>
-                                  {item.label}
-                                  <b>{money(item.amountCents)}</b>
-                                </span>
+                          </Link>
+                          {!!q.company?.services?.length && (
+                            <div className="quote-services">
+                              {q.company.services.slice(0, 3).map((service) => (
+                                <span key={service}>{service}</span>
                               ))}
                             </div>
                           )}
-                          <FileList
-                            files={detail.files.filter(
-                              (f) => f.quote_id === q.id,
-                            )}
-                          />
-                          <Link
-                            to={`/jobs/companies/${q.company?.slug}?back=${id}`}
-                          >
-                            View company profile <ArrowRight size={15} />
-                          </Link>
+                          {!!q.job_review_count && q.job_rating != null ? (
+                            <div className="quote-job-rating">
+                              <small>Colabb job rating</small>
+                              <span>
+                                <Star size={17} fill="currentColor" />
+                                <b>{q.job_rating.toFixed(1)}</b>
+                                <small>
+                                  ({q.job_review_count}{" "}
+                                  {q.job_review_count === 1
+                                    ? "review"
+                                    : "reviews"}
+                                  )
+                                </small>
+                              </span>
+                            </div>
+                          ) : (
+                            <p className="quote-unrated">
+                              No completed-job reviews yet
+                            </p>
+                          )}
+                          {q.company?.is_demo && (
+                            <small className="quote-demo-label">
+                              Demo company
+                            </small>
+                          )}
                         </div>
-                      )}
-                    </article>
-                  ))}
+                        <div className="quote-offer-summary">
+                          <div className="quote-version-status">
+                            <span className="job-status">
+                              {quoteStatusLabel(q.status)}
+                            </span>
+                            <small>Version {q.current_version || 1}</small>
+                          </div>
+                          <div className="quote-offer-facts">
+                            <div>
+                              <small>Quote amount</small>
+                              <strong>{money(q.amount_cents)}</strong>
+                            </div>
+                            <div>
+                              <small>Earliest start</small>
+                              <b>{q.start_window || "To be agreed"}</b>
+                              {q.duration && <span>{q.duration}</span>}
+                            </div>
+                          </div>
+                          <div className="quote-proposal">
+                            <b>Proposal</b>
+                            <p>{q.note}</p>
+                            {!!q.proposal_answers?.length && (
+                              <small className="proposal-answer-count">
+                                {
+                                  q.proposal_answers.filter((answer) =>
+                                    answer.answer.trim(),
+                                  ).length
+                                }{" "}
+                                {q.proposal_answers.filter((answer) =>
+                                  answer.answer.trim(),
+                                ).length === 1
+                                  ? "answer"
+                                  : "answers"}{" "}
+                                to job questions
+                              </small>
+                            )}
+                          </div>
+                        </div>
+                        {
+                          <div className="quote-expanded-details">
+                            <ProposalAnswers
+                              answers={q.proposal_answers || []}
+                            />
+                            <div className="quote-scope-details">
+                              {q.included && (
+                                <div>
+                                  <h3>Included</h3>
+                                  <p>{q.included}</p>
+                                </div>
+                              )}
+                              {q.excluded && (
+                                <div>
+                                  <h3>Not included</h3>
+                                  <p>{q.excluded}</p>
+                                </div>
+                              )}
+                              {q.payment_terms && (
+                                <div>
+                                  <h3>Payment terms</h3>
+                                  <p>{q.payment_terms}</p>
+                                </div>
+                              )}
+                            </div>
+                            {!!q.price_breakdown?.length && (
+                              <div className="quote-breakdown-display">
+                                {q.price_breakdown.map((item, i) => (
+                                  <span key={i}>
+                                    {item.label}
+                                    <b>{money(item.amountCents)}</b>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <FileList
+                              files={detail.files.filter(
+                                (f) => f.quote_id === q.id,
+                              )}
+                            />
+                            <Link
+                              to={`/jobs/companies/${q.company?.slug}?back=${id}`}
+                            >
+                              View company profile <ArrowRight size={15} />
+                            </Link>
+                            <div className="quote-card-actions">
+                              <button
+                                className={`jobs-button ${selectedQuote === q.id ? "jobs-primary" : "jobs-secondary"}`}
+                                disabled={
+                                  working || !admin || q.status !== "submitted"
+                                }
+                                onClick={() => chooseQuote(q)}
+                              >
+                                Choose company
+                              </button>
+                              <button
+                                className="jobs-button jobs-secondary"
+                                onClick={() => {
+                                  navigate(inboxPath(q.provider_company_id));
+                                }}
+                              >
+                                <MessageCircle size={16} />
+                                Message
+                              </button>
+                            </div>
+                            {q.decision_note && (
+                              <p className="quote-decision-note">
+                                {q.decision_note}
+                              </p>
+                            )}
+                            {admin && q.status === "submitted" && (
+                              <div className="quote-review-options">
+                                <button
+                                  className="job-text-button"
+                                  onClick={() => reviewQuote(q, "changes")}
+                                >
+                                  Request changes
+                                </button>
+                                <button
+                                  className="job-text-button"
+                                  onClick={() => reviewQuote(q, "decline")}
+                                >
+                                  Decline quote
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        }
+                      </article>
+                    ))}
                 </div>
               </div>
             )}
@@ -3839,7 +4120,9 @@ export function JobDetailPage() {
                   <header className="job-updates-heading">
                     <div>
                       <h2>
-                        {job.status === "review" ? "Earlier updates" : "Updates"}
+                        {job.status === "review"
+                          ? "Earlier updates"
+                          : "Updates"}
                       </h2>
                       <p>Progress, requests and files shared for this job.</p>
                     </div>
@@ -3850,8 +4133,13 @@ export function JobDetailPage() {
                       {progressUpdates.map((u) => (
                         <li className="job-update" key={u.id}>
                           <div className="job-update-time">
-                            <span className="job-update-dot" aria-hidden="true" />
-                            <time dateTime={u.created_at}>{date(u.created_at)}</time>
+                            <span
+                              className="job-update-dot"
+                              aria-hidden="true"
+                            />
+                            <time dateTime={u.created_at}>
+                              {date(u.created_at)}
+                            </time>
                             <span>{u.company_name}</span>
                           </div>
                           <div className="job-update-content">
@@ -4060,6 +4348,7 @@ export function JobDetailPage() {
                   )}
                 </details>
               )}
+
             {documentView && !quoteEditing && (
               <JobDocumentBody
                 key={job.id}
@@ -4601,6 +4890,55 @@ export function JobDetailPage() {
           )}
         </JobDetailLayout>
       </div>
+      {documentView && quoteEditing && (
+        <aside className="aw-proposal-summary">
+          <section className="jobs-panel">
+            <span className="job-eyebrow">You’re proposing for</span>
+            <h2>{job.title}</h2>
+            <p>
+              <MapPin size={15} />
+              {job.location || "Location to be agreed"}
+            </p>
+            <div className="aw-proposal-hirer">
+              <JobLogo company={detail.hiringCompany} />
+              <strong>{detail.hiringCompany.name}</strong>
+            </div>
+            <dl className="aw-review-facts">
+              <div>
+                <dt>Job budget</dt>
+                <dd>
+                  {job.budget_cents != null
+                    ? money(job.budget_cents)
+                    : "Open to quotes"}
+                </dd>
+              </div>
+              <div>
+                <dt>Target start</dt>
+                <dd>{job.start_window || "To be agreed"}</dd>
+              </div>
+              {job.quote_deadline && (
+                <div>
+                  <dt>Proposals close</dt>
+                  <dd>{date(job.quote_deadline)}</dd>
+                </div>
+              )}
+            </dl>
+            <p className="job-muted">
+              Your proposal is private between your company and{" "}
+              {detail.hiringCompany.name}.
+            </p>
+          </section>
+          <section className="jobs-panel aw-proposal-guide">
+            <h3>A clear proposal</h3>
+            <ol>
+              <li>Explain your approach.</li>
+              <li>Add relevant work or documents.</li>
+              <li>Answer the company’s questions.</li>
+              <li>Confirm timing and price.</li>
+            </ol>
+          </section>
+        </aside>
+      )}
       {documentView && !quoteEditing && (
         <div
           className="job-document-dock"
@@ -4609,7 +4947,9 @@ export function JobDetailPage() {
         >
           <div className="job-document-dock-inner">
             <div className="job-document-budget">
-              <span className="job-eyebrow">{job.budget_cents != null ? "Total budget · USD" : "Budget"}</span>
+              <span className="job-eyebrow">
+                {job.budget_cents != null ? "Total budget · USD" : "Budget"}
+              </span>
               <strong>
                 {job.budget_cents != null
                   ? money(job.budget_cents)
@@ -4617,9 +4957,31 @@ export function JobDetailPage() {
               </strong>
             </div>
             <dl className="job-response-facts">
-              <div><dt><BrandIcon name="calendar" size={17} />Target start</dt><dd>{job.start_window || "To be agreed"}</dd></div>
-              {job.expected_duration && <div><dt><BrandIcon name="clock" size={17} />Duration</dt><dd>{job.expected_duration}</dd></div>}
-              {job.quote_deadline && <div><dt><BrandIcon name="proposal" size={17} />Proposals close</dt><dd>{date(job.quote_deadline)}</dd></div>}
+              <div>
+                <dt>
+                  <BrandIcon name="calendar" size={17} />
+                  Target start
+                </dt>
+                <dd>{job.start_window || "To be agreed"}</dd>
+              </div>
+              {job.expected_duration && (
+                <div>
+                  <dt>
+                    <BrandIcon name="clock" size={17} />
+                    Duration
+                  </dt>
+                  <dd>{job.expected_duration}</dd>
+                </div>
+              )}
+              {job.quote_deadline && (
+                <div>
+                  <dt>
+                    <BrandIcon name="proposal" size={17} />
+                    Proposals close
+                  </dt>
+                  <dd>{date(job.quote_deadline)}</dd>
+                </div>
+              )}
             </dl>
             <div className="job-document-actions">
               {canMessage && (
@@ -4688,8 +5050,35 @@ export function JobDetailPage() {
                 </span>
               )}
             </div>
-            <p className="job-response-caption">Your approach, supporting files and price. You can save a draft before sending.</p>
+            {hirer && ["draft", "open"].includes(job.status) ? (
+              <p className="job-response-caption">
+                {job.status === "draft"
+                  ? "Finish your job details and publish when you’re ready. Then invite companies to send a quote."
+                  : "Invite companies to quote, compare their proposals, and choose who will do the work."}
+              </p>
+            ) : canQuote ||
+              (!company && job.status === "open" && !quoteDeadlinePassed) ? (
+              <p className="job-response-caption">
+                Your approach, supporting files and price. You can save a draft
+                before sending.
+              </p>
+            ) : null}
           </div>
+          <section className="jobs-panel aw-job-owner">
+            <h3>Posted by</h3>
+            <Link
+              to={`/jobs/companies/${detail.hiringCompany.slug}?back=${id}`}
+            >
+              <JobLogo company={detail.hiringCompany} />
+              <strong>{detail.hiringCompany.name}</strong>
+            </Link>
+            <Link
+              className="aw-review-edit"
+              to={`/jobs/companies/${detail.hiringCompany.slug}?back=${id}`}
+            >
+              View company <ArrowRight size={16} />
+            </Link>
+          </section>
         </div>
       )}
       {!documentView && canQuote && !quoteEditing && (
@@ -4728,58 +5117,30 @@ function JobDocumentHeader({
 }) {
   return (
     <header className="job-document-header">
-      <span className={`job-status ${cls(job.status)}`}>{status}</span>
-      <h1>{job.title || "Untitled draft"}</h1>
-      <div className="job-document-identity">
-        <Link
-          className="job-document-company"
-          to={`/jobs/companies/${company.slug}?back=${job.id}`}
-        >
-          <JobLogo company={company} />
-          <span>
-            <strong>{company.name}</strong>
-            <small>
-              View company <ArrowUpRight size={13} />
-            </small>
-          </span>
-        </Link>
-        <div className="job-document-location">
-          <MapPin size={20} aria-hidden="true" />
-          <span>
-            <strong>{job.location || "Location to be added"}</strong>
-            <small>{workLabel(job.trade)}</small>
-          </span>
-        </div>
+      <div className="aw-document-title">
+        <h1>{compact ? "Your proposal" : job.title || "Untitled draft"}</h1>
+        <span className={`job-status ${cls(job.status)}`}>{status}</span>
       </div>
-      {!compact && (
-        <div className="job-document-facts">
+      {compact && <p className="aw-document-subtitle">{job.title}</p>}
+      <div className="aw-document-meta">
+        <span>
+          <MapPin size={16} />
+          {job.location || "Location to be agreed"}
+        </span>
+        <span>{workLabel(job.trade)}</span>
+        {job.start_window && (
           <span>
-            <CalendarDays size={18} aria-hidden="true" />
-            <span>
-              <small>Start</small>
-              {job.start_window || "Flexible"}
-            </span>
+            <CalendarDays size={16} />
+            {job.start_window}
           </span>
-          {job.expected_duration && (
-            <span>
-              <Clock3 size={18} aria-hidden="true" />
-              <span>
-                <small>Duration</small>
-                {job.expected_duration}
-              </span>
-            </span>
-          )}
-          {job.quote_deadline && (
-            <span>
-              <CalendarDays size={18} aria-hidden="true" />
-              <span>
-                <small>Quotes close</small>
-                {date(job.quote_deadline)}
-              </span>
-            </span>
-          )}
-        </div>
-      )}
+        )}
+        {job.expected_duration && (
+          <span>
+            <Clock3 size={16} />
+            {job.expected_duration}
+          </span>
+        )}
+      </div>
       {children}
     </header>
   );
@@ -4876,7 +5237,7 @@ function JobDocumentBody({ job, files }: { job: Job; files: JobFile[] }) {
         )}
       </nav>
       <section id="job-work" tabIndex={-1} aria-labelledby="job-work-heading">
-        <h2 id="job-work-heading">What needs to be done</h2>
+        <h2 id="job-work-heading">About the work</h2>
         <p className="job-description">
           {job.description || "Add the scope before publishing this draft."}
         </p>

@@ -47,6 +47,7 @@ import {
 } from "./notifications";
 import { usePageGuard } from "./page-navigation";
 import { InboxSections } from "./inbox-sections";
+import { Logo } from "./identity";
 import "./brand/company-inbox.css";
 import "./brand/social-company-workspace.css";
 
@@ -69,19 +70,9 @@ const fileSize = (size: number) =>
     : `${Math.max(1, Math.round(size / 1024))} KB`;
 
 function CompanyLogo({ company }: { company: Company }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [company.logo_url]);
   return (
     <span className="cmi-logo">
-      {company.logo_url && !failed ? (
-        <img
-          src={company.logo_url}
-          alt={`${company.name} logo`}
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-        />
-      ) : <Building2 size={22} aria-hidden="true" />}
+      <Logo company={company} />
     </span>
   );
 }
@@ -319,35 +310,36 @@ function CompanyInboxWorkspace({ company }: { company: Company }) {
     });
   return (
     <div
-      className={`colabb-inbox company-inbox ${selected ? "cmi-selected" : ""}`}
+      className={`colabb-inbox company-inbox social-inbox ${selected ? "cmi-selected" : ""}`}
       ref={root}
     >
       <aside className="cmi-sidebar" aria-label="Company conversations">
-        <header className="cmi-list-heading">
-          <div>
-            <p>{company.name} workspace</p>
-            <h1>Inbox</h1>
-          </div>
-          <Link
-            to="/inbox/companies?new=1"
-            className="cmi-icon"
-            aria-label="New company message"
-            title="New message"
-          >
-            <PencilLine size={20} />
-          </Link>
-        </header>
-        <InboxSections active="companies" />
-        <label className="cmi-search">
-          <Search size={17} />
-          <input
-            type="search"
-            aria-label="Search company conversations"
-            placeholder="Search conversations"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
+        <div className="social-inbox-list-header">
+          <header className="cmi-list-heading">
+            <div>
+              <h1>Inbox</h1>
+            </div>
+            <Link
+              to="/inbox/companies?new=1"
+              className="cmi-icon"
+              aria-label="New company message"
+              title="New message"
+            >
+              <PencilLine size={20} />
+            </Link>
+          </header>
+          <label className="cmi-search">
+            <Search size={17} />
+            <input
+              type="search"
+              aria-label="Search company conversations"
+              placeholder="Company or job"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <InboxSections active="companies" />
+        </div>
         <div className="cmi-filters" aria-label="Filter company conversations">
           {[
             ["all", "All"],
@@ -381,8 +373,8 @@ function CompanyInboxWorkspace({ company }: { company: Company }) {
                 <CompanyLogo company={row.company} />
                 <span className="cmi-thread-copy">
                   <strong>{row.company.name}</strong>
+                  <small>{row.status || "Company conversation"}</small>
                   <span className="cmi-thread-preview">{row.preview}</span>
-                  {row.status && <small>{row.status}</small>}
                 </span>
                 <span className="cmi-thread-meta">
                   <time dateTime={row.timestamp}>{date(row.timestamp)}</time>
@@ -583,6 +575,7 @@ function CompanyConversation({
     [actionError, setActionError] = useState(""),
     [confirmBlock, setConfirmBlock] = useState(false),
     [outcome, setOutcome] = useState("");
+  const [filesOpen, setFilesOpen] = useState(false);
   const connection = network.connections.find((c) => c.company.id === target);
   const request = [...network.incoming, ...network.sent].find(
     (r) => r.company.id === target,
@@ -660,6 +653,17 @@ function CompanyConversation({
                   : c.location || c.type}
           </p>
         </div>
+        {connection && !request && (
+          <button
+            className="cmi-header-action"
+            aria-expanded={filesOpen}
+            aria-controls="company-shared-files"
+            onClick={() => setFilesOpen(!filesOpen)}
+          >
+            <FileText size={17} />
+            <span>Files</span>
+          </button>
+        )}
         <Link className="cmi-profile-link" to={profileUrl(c)}>
           View profile <ArrowRight size={15} />
         </Link>
@@ -727,6 +731,8 @@ function CompanyConversation({
             })
           }
           busy={busy}
+          filesOpen={filesOpen}
+          onCloseFiles={() => setFilesOpen(false)}
         />
       ) : blocked ? (
         <div className="cmi-welcome">
@@ -1065,6 +1071,8 @@ function CompanyChat({
   blocked,
   onUnblock,
   busy: actionBusy,
+  filesOpen,
+  onCloseFiles,
 }: {
   connection: Connection;
   companyProfile: Profile;
@@ -1072,6 +1080,8 @@ function CompanyChat({
   blocked: boolean;
   onUnblock: () => void;
   busy: boolean;
+  filesOpen: boolean;
+  onCloseFiles: () => void;
 }) {
   const { company, session, admin, open } = useApp();
   const { data, error, retry } = useInboxData<MessagePage>(
@@ -1148,140 +1158,145 @@ function CompanyChat({
     );
   return (
     <>
-      <div
-        className="cmi-chat"
-        ref={history}
-        role="log"
-        aria-label="Company messages"
-        onScroll={() => {
-          if (history.current)
-            nearBottom.current =
-              history.current.scrollHeight -
-                history.current.scrollTop -
-                history.current.clientHeight <
-              100;
-        }}
-      >
-        <p className="cmi-chat-context">
-          <Users size={15} />A shared conversation between {company!.name} and{" "}
-          {connection.company.name}.
-        </p>
-        {error && <Feedback retry={retry}>{error}</Feedback>}
-        {!data && !error && <Loading />}
-        {(hasOlder ?? data?.hasMore) && (
-          <button
-            className="cmi-older"
-            disabled={loadingOlder}
-            onClick={async () => {
-              setLoadingOlder(true);
-              try {
-                const page = await api<MessagePage>(
-                  `/conversations/${connection.id}/messages?before=${messages[0].sequence}`,
-                );
-                previousHeight.current = history.current?.scrollHeight ?? null;
-                setOlder([...page.messages, ...messages]);
-                setHasOlder(page.hasMore);
-              } catch (e) {
-                setSendError((e as Error).message);
-              } finally {
-                setLoadingOlder(false);
-              }
-            }}
-          >
-            Load earlier messages
-          </button>
-        )}
-        {messages.map((message, i) => {
-          const own = message.sender_company_id === company!.id;
-          return (
-            <div key={message.id}>
-              {(!i ||
-                date(messages[i - 1].created_at) !==
-                  date(message.created_at)) && (
-                <div className="cmi-day">{date(message.created_at)}</div>
-              )}
-              <article className={`cmi-message ${own ? "cmi-own" : ""}`}>
-                <p className="cmi-message-by">
-                  {message.author_id === session.user?.id
-                    ? "You"
-                    : message.author_name}{" "}
-                  · {message.sender_company_name}
-                  <time dateTime={message.created_at}>
-                    {time(message.created_at)}
-                  </time>
-                </p>
-                {message.body && (
-                  <div className="cmi-bubble">
-                    <MessageBody body={message.body} />
-                  </div>
+      <div className="cmi-chat-body">
+        <div
+          className="cmi-chat"
+          ref={history}
+          role="log"
+          aria-label="Company messages"
+          onScroll={() => {
+            if (history.current)
+              nearBottom.current =
+                history.current.scrollHeight -
+                  history.current.scrollTop -
+                  history.current.clientHeight <
+                100;
+          }}
+        >
+          {error && <Feedback retry={retry}>{error}</Feedback>}
+          {!data && !error && <Loading />}
+          {(hasOlder ?? data?.hasMore) && (
+            <button
+              className="cmi-older"
+              disabled={loadingOlder}
+              onClick={async () => {
+                setLoadingOlder(true);
+                try {
+                  const page = await api<MessagePage>(
+                    `/conversations/${connection.id}/messages?before=${messages[0].sequence}`,
+                  );
+                  previousHeight.current =
+                    history.current?.scrollHeight ?? null;
+                  setOlder([...page.messages, ...messages]);
+                  setHasOlder(page.hasMore);
+                } catch (e) {
+                  setSendError((e as Error).message);
+                } finally {
+                  setLoadingOlder(false);
+                }
+              }}
+            >
+              Load earlier messages
+            </button>
+          )}
+          {messages.map((message, i) => {
+            const own = message.sender_company_id === company!.id;
+            return (
+              <div key={message.id}>
+                {(!i ||
+                  date(messages[i - 1].created_at) !==
+                    date(message.created_at)) && (
+                  <div className="cmi-day">{date(message.created_at)}</div>
                 )}
-                {message.attachments.length > 0 && (
-                  <div className="cmi-message-files">
-                    {message.attachments.map((f, index) => (
-                      <button
-                        type="button"
-                        className="cmi-file"
-                        key={f.id}
-                        aria-label={`Preview ${f.name}`}
-                        onClick={() =>
-                          open(
-                            <AttachmentViewer
-                              files={message.attachments.map((a) => ({
-                                name: a.name,
-                                type: a.mime,
-                                size: a.size,
-                                src: `/api/attachments/${a.id}?inline=1`,
-                                download: `/api/attachments/${a.id}`,
-                              }))}
-                              initial={index}
-                            />,
-                          )
-                        }
-                      >
-                        {f.mime.startsWith("image/") ? (
-                          <img
-                            src={`/api/attachments/${f.id}?inline=1`}
-                            alt={f.name}
-                            loading="lazy"
-                          />
-                        ) : (
-                          <FileText size={25} />
-                        )}
-                        <span>
-                          <strong>{f.name}</strong>
-                          <small>{fileSize(f.size)} · Open preview</small>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {own && i === messages.length - 1 && (
-                  <small className="cmi-receipt">
-                    {BigInt(data?.peerReadSequence || "0") >=
-                    BigInt(message.sequence) ? (
-                      <>
-                        <CheckCheck size={15} />
-                        Seen by {connection.company.name}
-                      </>
-                    ) : (
-                      <>
-                        <Check size={15} />
-                        Sent
-                      </>
-                    )}
-                  </small>
-                )}
-              </article>
+                <article className={`cmi-message ${own ? "cmi-own" : ""}`}>
+                  <p className="cmi-message-by">
+                    {message.author_id === session.user?.id
+                      ? "You"
+                      : message.author_name}{" "}
+                    · {message.sender_company_name}
+                    <time dateTime={message.created_at}>
+                      {time(message.created_at)}
+                    </time>
+                  </p>
+                  {message.body && (
+                    <div className="cmi-bubble">
+                      <MessageBody body={message.body} />
+                    </div>
+                  )}
+                  {message.attachments.length > 0 && (
+                    <div className="cmi-message-files">
+                      {message.attachments.map((f, index) => (
+                        <button
+                          type="button"
+                          className="cmi-file"
+                          key={f.id}
+                          aria-label={`Preview ${f.name}`}
+                          onClick={() =>
+                            open(
+                              <AttachmentViewer
+                                files={message.attachments.map((a) => ({
+                                  name: a.name,
+                                  type: a.mime,
+                                  size: a.size,
+                                  src: `/api/attachments/${a.id}?inline=1`,
+                                  download: `/api/attachments/${a.id}`,
+                                }))}
+                                initial={index}
+                              />,
+                            )
+                          }
+                        >
+                          {f.mime.startsWith("image/") ? (
+                            <img
+                              src={`/api/attachments/${f.id}?inline=1`}
+                              alt={f.name}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <FileText size={25} />
+                          )}
+                          <span>
+                            <strong>{f.name}</strong>
+                            <small>{fileSize(f.size)} · Open preview</small>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {own && i === messages.length - 1 && (
+                    <small className="cmi-receipt">
+                      {BigInt(data?.peerReadSequence || "0") >=
+                      BigInt(message.sequence) ? (
+                        <>
+                          <CheckCheck size={15} />
+                          Seen by {connection.company.name}
+                        </>
+                      ) : (
+                        <>
+                          <Check size={15} />
+                          Sent
+                        </>
+                      )}
+                    </small>
+                  )}
+                </article>
+              </div>
+            );
+          })}
+          {data && messages.length === 0 && (
+            <div className="cmi-list-empty">
+              <h3>You’re connected.</h3>
+              <p>Say hello or share what you’d like to work on together.</p>
             </div>
-          );
-        })}
-        {data && messages.length === 0 && (
-          <div className="cmi-list-empty">
-            <h3>You’re connected.</h3>
-            <p>Say hello or share what you’d like to work on together.</p>
-          </div>
+          )}
+          <div ref={bottom} />
+        </div>
+        {filesOpen && (
+          <CompanySharedFiles
+            connectionId={connection.id}
+            onClose={onCloseFiles}
+          />
         )}
-        <div ref={bottom} />
       </div>
       {canSend ? (
         <form
@@ -1484,5 +1499,117 @@ function MessageBody({ body }: { body: string }) {
         ),
       )}
     </>
+  );
+}
+
+function CompanySharedFiles({
+  connectionId,
+  onClose,
+}: {
+  connectionId: string;
+  onClose: () => void;
+}) {
+  const { open } = useApp();
+  const [page, setPage] = useState<MessagePage | null>(null);
+  const [files, setFiles] = useState<CompanyMessage["attachments"]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setBusy(true);
+    setError("");
+    api<MessagePage>(
+      `/conversations/${connectionId}/messages?read=false${cursor ? "&before=" + encodeURIComponent(cursor) : ""}`,
+      { signal: controller.signal },
+    )
+      .then((result) => {
+        setPage(result);
+        setFiles((previous) => [
+          ...new Map(
+            [
+              ...previous,
+              ...result.messages.flatMap((message) => message.attachments),
+            ].map((file) => [file.id, file]),
+          ).values(),
+        ]);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBusy(false);
+      });
+    return () => controller.abort();
+  }, [connectionId, cursor, retry]);
+  return (
+    <aside
+      className="cmi-shared-files"
+      id="company-shared-files"
+      aria-label="Shared files"
+    >
+      <header>
+        <h3>Shared files</h3>
+        <button
+          className="cmi-icon"
+          aria-label="Close shared files"
+          onClick={onClose}
+        >
+          <X size={18} />
+        </button>
+      </header>
+      {error && (
+        <Feedback retry={() => setRetry((n) => n + 1)}>{error}</Feedback>
+      )}
+      <div className="cmi-file-list">
+        {files.map((file, index) => (
+          <button
+            key={file.id}
+            onClick={() =>
+              open(
+                <AttachmentViewer
+                  files={files.map((f) => ({
+                    name: f.name,
+                    type: f.mime,
+                    size: f.size,
+                    src: `/api/attachments/${f.id}?inline=1`,
+                    download: `/api/attachments/${f.id}`,
+                  }))}
+                  initial={index}
+                />,
+              )
+            }
+          >
+            <FileText size={22} />
+            <span>
+              <strong>{file.name}</strong>
+              <small>{fileSize(file.size)}</small>
+            </span>
+            <ArrowRight size={14} />
+          </button>
+        ))}
+      </div>
+      {busy ? (
+        <p className="cmi-files-status" role="status">
+          Loading files…
+        </p>
+      ) : !files.length && !error ? (
+        <p className="cmi-files-status">
+          {page?.hasMore
+            ? "No files in the latest messages. Check earlier messages below."
+            : "No files have been shared yet."}
+        </p>
+      ) : null}
+      {page?.hasMore && (
+        <button
+          className="cmi-secondary"
+          disabled={busy}
+          onClick={() => setCursor(page.messages[0]?.sequence || null)}
+        >
+          Load earlier files
+        </button>
+      )}
+    </aside>
   );
 }

@@ -212,8 +212,8 @@ for (const width of [1440, 390, 320]) {
     await expect(page.locator(".match-card-logo img")).toHaveCount(3);
     for (const logo of await page.locator(".match-card-logo").all()) {
       const box = await logo.boundingBox();
-      expect(box?.width).toBe(width > 700 ? 112 : 88);
-      expect(box?.height).toBe(width > 700 ? 72 : 64);
+      expect(box?.width).toBe(width > 760 ? 64 : 58);
+      expect(box?.height).toBe(width > 760 ? 64 : 58);
     }
     expect(
       await page.locator(".match-card-logo img").evaluateAll((images) =>
@@ -310,7 +310,7 @@ test("single and group invitations persist, skip previous invites, then lead to 
   });
   expect(quote.ok()).toBeTruthy();
   await page
-    .locator(".match-job-ticket")
+    .locator(".aw-job-summary")
     .getByRole("link", { name: "View quotes", exact: true })
     .click();
   await expect(page.locator("#received-quotes")).toBeVisible();

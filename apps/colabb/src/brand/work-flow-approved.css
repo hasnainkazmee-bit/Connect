@@ -1,0 +1,1481 @@
+/* The approved work workspace, composed around the existing production handlers. */
+.jobs-page.aw-flow {
+  max-width: 1488px;
+  width: 100%;
+  padding: 30px 36px 60px;
+  margin: 0 auto;
+  --line: #dfe3e5;
+  --field: #f2f3f3;
+  --canvas: #f7f7f7;
+  --surface: #fff;
+  --muted: #6c7982;
+  --ink: #18242c;
+  min-width: 0;
+}
+.aw-flow .jobs-panel {
+  border-radius: 15px;
+  box-shadow: none;
+  background: #fff;
+}
+.aw-flow h1 {
+  font-size: clamp(28px, 2.5vw, 38px);
+  line-height: 1.2;
+  letter-spacing: -1.1px;
+}
+.aw-flow .jobs-button {
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: none;
+  white-space: normal;
+}
+.aw-flow .jobs-primary {
+  background: #ff6a00;
+  border-color: #ff6a00;
+  color: #18242c;
+}
+.aw-flow input:not([type="checkbox"]):not([type="radio"]),
+.aw-flow select,
+.aw-flow textarea {
+  background: #f2f3f3;
+  border-color: #d9dfe1;
+  border-radius: 9px;
+  padding: 12px 14px;
+  font-size: 15px;
+  min-height: 45px;
+  box-shadow: none;
+}
+.aw-flow input:not([type="checkbox"]):not([type="radio"]):focus,
+.aw-flow select:focus,
+.aw-flow textarea:focus {
+  background: #fff;
+  border-color: #9ba6ac;
+  box-shadow: 0 0 0 3px #18242c0c;
+  outline: none;
+}
+.aw-flow input:is([type="checkbox"], [type="radio"]) {
+  accent-color: #ff6a00;
+}
+.aw-flow .job-back {
+  margin: 0 0 22px;
+  font-size: 14px;
+  min-height: 32px;
+}
+.aw-flow .job-status {
+  background: #f3f5f5;
+  border-color: #dfe3e5;
+  border-radius: 6px;
+  color: #485963;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.aw-flow .workspace-page-heading {
+  margin-bottom: 27px;
+}
+.aw-flow .workspace-page-heading h1 {
+  margin-bottom: 8px;
+}
+.aw-flow .workspace-page-heading p {
+  font-size: 16px;
+  color: #64727c;
+}
+/* The posting experience reveals one meaningful group at a time. */
+.aw-posting .posting-layout {
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 24px;
+}
+.aw-posting .aw-posting-main {
+  min-width: 0;
+}
+.aw-posting .posting-form {
+  padding: 30px;
+}
+.aw-posting [data-posting-step][hidden] {
+  display: none !important;
+}
+.aw-posting .aw-posting-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #dfe3e5;
+  border-radius: 11px;
+  background: #fff;
+  margin: 0 0 20px;
+  scroll-margin-top: 110px;
+}
+.aw-posting-stages button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  color: #7b8790;
+  padding: 10px 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 7px;
+  min-height: 44px;
+}
+.aw-posting-stages button > span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 1px solid #d8dfe2;
+  border-radius: 50%;
+  flex: none;
+  font-size: 12px;
+}
+.aw-posting-stages button[aria-current] {
+  color: #18242c;
+  background: #f4f5f5;
+}
+.aw-posting-stages button[aria-current] > span {
+  border-color: #ff6a00;
+  color: #ed6300;
+}
+.aw-posting-stages button.is-done > span {
+  background: #ff6a00;
+  border-color: #ff6a00;
+  color: #fff;
+}
+.aw-posting-stages button:focus-visible {
+  outline: 2px solid #79868d;
+  outline-offset: 2px;
+}
+.aw-posting .posting-section {
+  padding: 26px 0;
+}
+.aw-posting .posting-section-scope,
+.aw-posting .posting-section-location {
+  padding-top: 0;
+  border-top: 0;
+}
+.aw-posting .posting-section-heading h3 {
+  font-size: 23px;
+  margin-bottom: 7px;
+}
+.aw-posting .posting-section-heading p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.aw-posting .posting-section-heading {
+  margin-bottom: 23px;
+}
+.aw-posting .posting-section-location > label {
+  display: block;
+  margin-bottom: 24px;
+}
+.aw-posting .posting-checklist {
+  margin: 26px 0 0;
+  border-top: 1px solid #e5e7e9;
+  padding-top: 25px;
+}
+.aw-posting .posting-checklist h4 {
+  font-size: 19px;
+  letter-spacing: -0.35px;
+}
+.aw-posting .posting-checklist header p {
+  font-size: 13px;
+}
+.aw-posting .posting-section-scope textarea {
+  min-height: 170px;
+}
+.aw-posting .posting-checklist-items {
+  counter-reset: work-items;
+  list-style: none;
+  margin: 20px 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.aw-posting .posting-checklist-items > li {
+  counter-increment: work-items;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #e0e4e6;
+  border-radius: 9px;
+  background: #fafafa;
+  padding: 13px 15px;
+  font-size: 14px;
+}
+.aw-posting .posting-checklist-items > li:before {
+  content: counter(work-items);
+  width: 23px;
+  height: 23px;
+  border: 1px solid #dce2e5;
+  background: #fff;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 11px;
+  color: #75838c;
+}
+.aw-posting .posting-checklist-items > li > span {
+  flex: 1;
+}
+.aw-posting .posting-preview {
+  top: 22px;
+  gap: 20px;
+}
+.aw-posting .posting-preview > .jobs-panel {
+  padding: 25px;
+}
+.aw-posting .posting-preview > section:first-child > h2 {
+  font-size: 21px;
+  margin: 0 0 7px;
+}
+.aw-posting .posting-preview-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  margin-top: 24px;
+  background: transparent;
+}
+.aw-posting .posting-preview-card h3 {
+  font-size: 24px;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+}
+.aw-posting .preview-description {
+  font-size: 14px;
+  max-height: 210px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.aw-posting .preview-description::-webkit-scrollbar {
+  display: none;
+}
+.aw-posting .preview-facts {
+  font-size: 12px;
+}
+.aw-posting .preview-company {
+  margin-top: 20px;
+  padding: 20px 0;
+  border-top: 1px solid #e4e8ea;
+}
+.aw-posting .preview-privacy {
+  font-size: 11px;
+  padding-top: 15px;
+}
+.aw-posting-after h3 {
+  font-size: 20px;
+  margin: 0 0 20px;
+}
+.aw-posting-after ol {
+  display: grid;
+  gap: 18px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.aw-posting-after li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #465862;
+}
+.aw-posting-after li > span {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #dce2e5;
+  border-radius: 50%;
+  font-size: 11px;
+}
+.aw-posting-after > p {
+  border-top: 1px solid #e4e8ea;
+  margin: 24px 0 0;
+  padding-top: 19px;
+  font-size: 12px;
+  color: #728089;
+}
+.aw-posting-after a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #344b58;
+}
+.aw-posting .aw-posting-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding-top: 25px;
+  margin-top: 8px;
+  border-top: 1px solid #e4e8ea;
+}
+.aw-posting-actions > div {
+  display: flex;
+  gap: 10px;
+}
+.aw-posting .aw-posting-actions > .jobs-button {
+  background: transparent;
+  border-color: transparent;
+  padding-left: 0;
+}
+.aw-review-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+.aw-review-heading h2 {
+  font-size: 27px;
+  margin: 10px 0 0;
+  line-height: 1.35;
+}
+.aw-review-heading h3 {
+  margin: 0;
+}
+.aw-review-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  flex: none;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: #52646e;
+  font-weight: 650;
+  cursor: pointer;
+}
+.aw-review-edit:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.aw-review-meta {
+  font-size: 13px;
+  color: #6e7c85;
+  margin: 12px 0 23px !important;
+}
+.aw-posting-review > section {
+  border-top: 1px solid #e2e6e8;
+  padding-top: 25px;
+  margin-top: 26px;
+}
+.aw-posting-review > section h3 {
+  font-size: 20px;
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+.aw-posting-review > section ol {
+  font-size: 14px;
+  line-height: 1.7;
+  padding-left: 22px;
+  display: grid;
+  gap: 10px;
+}
+.aw-review-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 24px 0 0;
+}
+.aw-review-facts > div {
+  display: grid;
+  gap: 5px;
+}
+.aw-review-facts dt {
+  font-size: 12px;
+  color: #73818b;
+}
+.aw-review-facts dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.aw-review-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 18px;
+  background: #f5f6f6;
+  border-radius: 10px;
+  margin: 25px 0 0 !important;
+  font-size: 13px;
+  color: #52646d;
+}
+.aw-review-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+/* A strong title, a readable brief, and one response panel. */
+.aw-flow.is-job-document {
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 0 24px;
+  align-items: start;
+}
+.aw-flow.is-job-document > .job-document-header {
+  grid-column: 1/-1;
+  padding-bottom: 25px;
+}
+.aw-flow.is-job-document > .job-main-content {
+  grid-column: 1;
+  min-width: 0;
+}
+.aw-flow.is-job-document > .job-document-dock {
+  grid-column: 2;
+  grid-row: auto;
+  position: sticky;
+  top: 22px;
+  align-self: start;
+  display: grid;
+  gap: 20px;
+}
+.aw-document-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+.aw-flow .job-document-header h1 {
+  max-width: 35ch;
+  margin: 0;
+}
+.aw-document-title > .job-status {
+  flex: none;
+  margin-top: 5px;
+}
+.aw-document-meta {
+  display: flex;
+  gap: 12px 22px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #667680;
+  margin-top: 17px;
+}
+.aw-document-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.aw-document-subtitle {
+  font-size: 16px;
+  color: #5c6e78;
+  margin: 10px 0 0 !important;
+}
+.aw-flow .job-document-content {
+  padding: 28px 30px;
+  border: 1px solid #dfe3e5;
+  border-radius: 15px;
+  background: #fff;
+}
+.aw-flow .job-document-nav {
+  margin: 0 0 27px;
+  gap: 24px;
+}
+.aw-flow .job-document-nav a {
+  font-size: 13px;
+  padding: 0 0 14px;
+  min-height: 34px;
+}
+.aw-flow .job-document-content h2 {
+  font-size: 23px;
+  line-height: 1.3;
+  margin-bottom: 18px;
+}
+.aw-flow .job-description {
+  font-size: 16px;
+  line-height: 1.8;
+  color: #354a56;
+}
+.aw-flow .job-document-content > section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.aw-flow .job-document-dock-inner {
+  padding: 25px;
+  border-radius: 15px;
+}
+.aw-flow .job-document-budget > strong {
+  font-size: 34px;
+  line-height: 1.3;
+  margin-top: 7px;
+  letter-spacing: -0.9px;
+}
+.aw-flow .job-response-facts {
+  gap: 18px;
+  padding: 22px 0;
+}
+.aw-flow .job-response-facts > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+}
+.aw-flow .job-response-facts dt {
+  font-size: 12px;
+  gap: 7px;
+}
+.aw-flow .job-response-facts dt svg {
+  display: none;
+}
+.aw-flow .job-response-facts dd {
+  font-size: 13px;
+  margin: 0;
+  text-align: right;
+}
+.aw-flow .job-document-actions .jobs-button {
+  min-height: 46px;
+}
+.aw-flow .job-response-caption {
+  font-size: 12px;
+  margin-top: 18px !important;
+}
+.aw-flow .aw-job-owner {
+  padding: 24px;
+  margin: 0;
+}
+.aw-job-owner h3 {
+  font-size: 16px;
+  margin-bottom: 19px;
+}
+.aw-job-owner > a:first-of-type {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 16px;
+}
+.aw-job-owner > .aw-review-edit {
+  margin-top: 17px;
+  font-size: 13px;
+}
+/* Proposal writing shares the same brief-and-summary composition. */
+.aw-flow.is-job-document.is-editing-quote {
+  grid-template-columns: minmax(0, 1fr) 350px;
+}
+.aw-flow.is-editing-quote > .job-main-content {
+  grid-column: 1;
+}
+.aw-flow.is-editing-quote > .job-document-header {
+  border: 0;
+  margin: 0;
+}
+.aw-flow.is-editing-quote #quote-form {
+  max-width: none;
+  width: 100%;
+  padding: 30px;
+}
+.aw-flow.is-editing-quote .quote-editor-header {
+  padding-bottom: 23px;
+  margin-bottom: 0;
+}
+.aw-flow .quote-editor-header h2 {
+  font-size: 24px;
+}
+.aw-flow .quote-editor-header p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.aw-flow .quote-section {
+  padding: 25px 0;
+}
+.aw-flow .quote-section h3 {
+  font-size: 21px;
+  line-height: 1.35;
+}
+.aw-flow .quote-section-heading p,
+.aw-flow .quote-section-hint {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.aw-flow .quote-price-money {
+  border-radius: 9px;
+}
+.aw-flow .quote-submit-actions {
+  padding-top: 25px;
+  gap: 12px;
+}
+.aw-flow .aw-proposal-summary {
+  grid-column: 2;
+  position: sticky;
+  top: 22px;
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.aw-proposal-summary .jobs-panel {
+  padding: 25px;
+  margin: 0;
+}
+.aw-proposal-summary h2 {
+  font-size: 25px;
+  line-height: 1.3;
+  margin-top: 15px;
+}
+.aw-proposal-summary p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #6d7e88;
+}
+.aw-proposal-summary > .jobs-panel > p:first-of-type {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.aw-proposal-hirer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  margin: 20px 0;
+}
+.aw-proposal-summary .aw-review-facts {
+  grid-template-columns: 1fr;
+  border-block: 1px solid #e2e6e8;
+  padding: 20px 0;
+  margin: 20px 0;
+}
+.aw-proposal-summary .aw-review-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+}
+.aw-proposal-summary .aw-review-facts dd {
+  font-size: 13px;
+  text-align: right;
+}
+.aw-proposal-guide h3 {
+  font-size: 19px;
+}
+.aw-proposal-guide ol {
+  padding-left: 20px;
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #60727e;
+}
+/* Progress uses two independently readable cards, like the approved review workspace. */
+.aw-flow .workspace-title-line h1 {
+  max-width: 35ch;
+}
+.aw-flow .workspace-company-pair {
+  margin-top: 21px !important;
+  gap: 16px;
+  font-size: 14px;
+}
+.aw-flow .job-progress-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(100px, 0.65fr)) minmax(190px, 1.2fr);
+  gap: 25px;
+  padding: 23px;
+  border: 1px solid #dfe3e5;
+  background: #fff;
+  border-radius: 15px;
+  margin: 25px 0 23px;
+}
+.aw-flow .job-progress-summary > div {
+  min-width: 0;
+  border-right: 1px solid #e1e5e8;
+  padding-right: 20px;
+}
+.aw-flow .job-progress-summary > div:last-child {
+  border-right: 0;
+}
+.aw-flow .job-progress-summary dt {
+  font-size: 12px;
+}
+.aw-flow .job-progress-summary dt svg {
+  display: none;
+}
+.aw-flow .job-progress-summary dd {
+  font-size: 24px;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+  margin-top: 8px;
+}
+.aw-flow .job-progress-summary .aw-job-progress-meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  gap: 9px 10px;
+}
+.aw-flow .aw-job-progress-meter dd {
+  font-size: 16px;
+  margin: 0;
+  letter-spacing: 0;
+}
+.aw-flow .aw-job-progress-meter progress {
+  grid-column: 1/-1;
+  height: 8px;
+}
+.aw-flow .job-progress-tabs {
+  margin-bottom: 24px;
+}
+.aw-flow .job-progress-tabs > button {
+  font-size: 14px;
+  min-height: 51px;
+}
+.aw-flow .work-checklist-panel {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+.aw-flow .work-checklist-workspace {
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 22px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  align-items: start;
+}
+.aw-flow .work-checklist-rail {
+  background: #fff;
+  border: 1px solid #dfe3e5;
+  border-radius: 15px;
+  padding: 25px 12px;
+  position: sticky;
+  top: 22px;
+}
+.aw-flow .work-checklist-rail > header {
+  padding: 0 11px;
+}
+.aw-flow .work-checklist-rail > header h3 {
+  font-size: 21px;
+  line-height: 1.3;
+}
+.aw-flow .work-checklist-progress {
+  padding: 10px 11px 22px;
+}
+.aw-flow .work-checklist-tasks {
+  max-height: 520px;
+  scrollbar-width: none;
+}
+.aw-flow .work-checklist-tasks::-webkit-scrollbar {
+  display: none;
+}
+.aw-flow .work-checklist-task {
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid #e7eaec;
+  padding: 19px 10px;
+  gap: 12px;
+}
+.aw-flow .work-checklist-task.is-selected {
+  border-left-color: #ff6a00;
+  background: #f1f3f3;
+  border-radius: 8px;
+  border-bottom-color: transparent;
+}
+.aw-flow .work-checklist-task-label strong {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.aw-flow .work-checklist-task-label small {
+  font-size: 12px;
+  margin-top: 6px;
+}
+.aw-flow .work-checklist-count,
+.aw-flow .work-checklist-rail > .job-deliverables-hint {
+  padding-left: 11px;
+  padding-right: 11px;
+  font-size: 12px;
+}
+.aw-flow .work-checklist-detail {
+  background: #fff;
+  border: 1px solid #dfe3e5;
+  border-radius: 15px;
+  padding: 29px;
+  min-width: 0;
+}
+.aw-flow .work-checklist-detail-heading h3 {
+  font-size: 28px;
+  line-height: 1.3;
+  letter-spacing: -0.6px;
+}
+.aw-flow .work-checklist-detail-heading {
+  gap: 15px;
+  margin-bottom: 25px;
+  padding-bottom: 23px;
+}
+.aw-flow .work-checklist-task-number {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.7px;
+}
+.aw-flow .work-proof-submission > p {
+  font-size: 15px;
+  line-height: 1.75;
+}
+.aw-flow .work-proof-review {
+  border-top: 1px solid #e1e6e8;
+  padding-top: 24px;
+}
+.aw-flow .work-proof-review > .job-form-actions {
+  gap: 12px;
+}
+.aw-flow .work-proof-form > h4 {
+  font-size: 22px;
+}
+.aw-flow .work-proof-form {
+  gap: 20px;
+}
+.aw-flow .job-progress-ready {
+  border: 1px solid #dfe3e5;
+  border-radius: 15px;
+  margin-top: 22px;
+}
+.aw-flow .project-history-panel,
+.aw-flow .project-summary-card,
+.aw-flow .project-outcome {
+  border-radius: 15px;
+}
+@media (max-width: 1280px) {
+  .jobs-page.aw-flow {
+    padding: 28px;
+  }
+  .aw-posting .posting-layout,
+  .aw-flow.is-job-document,
+  .aw-flow.is-job-document.is-editing-quote {
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 0 20px;
+  }
+  .aw-posting .posting-layout {
+    gap: 20px;
+  }
+  .aw-flow .posting-form,
+  .aw-flow.is-editing-quote #quote-form,
+  .aw-flow .job-document-content {
+    padding: 26px;
+  }
+  .aw-flow .job-progress-summary {
+    gap: 16px;
+  }
+  .aw-flow .work-checklist-workspace {
+    grid-template-columns: 275px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .aw-flow .work-checklist-detail {
+    padding: 25px;
+  }
+  .aw-flow .work-checklist-detail-heading h3 {
+    font-size: 25px;
+  }
+  .aw-flow .job-progress-summary dd {
+    font-size: 21px;
+  }
+}
+@media (max-width: 1000px) {
+  .aw-posting .posting-layout {
+    grid-template-columns: 1fr;
+  }
+  .aw-posting .posting-preview {
+    display: none;
+  }
+  .aw-flow.is-job-document,
+  .aw-flow.is-job-document.is-editing-quote {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+  .aw-flow .job-progress-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .aw-flow .job-progress-summary > .aw-job-progress-meter {
+    grid-column: 1/-1;
+    border-top: 1px solid #e3e7e9;
+    padding-top: 15px;
+  }
+  .aw-flow .job-progress-summary > div:nth-child(3) {
+    border: 0;
+  }
+  .aw-flow .work-checklist-workspace {
+    grid-template-columns: 235px minmax(0, 1fr);
+  }
+  .aw-flow .work-checklist-rail {
+    padding: 22px 9px;
+  }
+  .aw-flow .work-checklist-task-label strong {
+    font-size: 13px;
+  }
+  .aw-flow .work-checklist-task-label small {
+    font-size: 11px;
+  }
+  .aw-flow .job-document-dock-inner,
+  .aw-flow .aw-job-owner,
+  .aw-proposal-summary .jobs-panel {
+    padding: 21px;
+  }
+  .aw-proposal-summary h2 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 760px) {
+  .jobs-page.aw-flow {
+    padding: 22px 20px 45px;
+  }
+  .aw-flow h1 {
+    font-size: 28px;
+    line-height: 1.25;
+  }
+  .aw-flow .workspace-page-heading p {
+    font-size: 14px;
+  }
+  .aw-posting .posting-form,
+  .aw-flow .job-document-content,
+  .aw-flow.is-editing-quote #quote-form {
+    padding: 22px;
+  }
+  .aw-posting-stages button {
+    font-size: 11px;
+    gap: 7px;
+    padding: 8px 4px;
+  }
+  .aw-posting-stages button > span {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+  .aw-posting .aw-posting-stages {
+    padding: 8px;
+    gap: 2px;
+  }
+  .aw-posting .posting-section-heading h3 {
+    font-size: 22px;
+  }
+  .aw-posting .posting-section {
+    padding: 23px 0;
+  }
+  .aw-posting .posting-section-scope,
+  .aw-posting .posting-section-location {
+    padding-top: 0;
+  }
+  .aw-posting .aw-posting-actions {
+    gap: 8px;
+  }
+  .aw-posting .aw-posting-actions > .jobs-button {
+    flex: 0 0 auto;
+    font-size: 12px;
+  }
+  .aw-posting-actions > div {
+    gap: 8px;
+  }
+  .aw-posting .aw-posting-actions .jobs-button {
+    font-size: 12px;
+    padding: 10px 12px;
+  }
+  .aw-flow input:not([type="checkbox"]):not([type="radio"]),
+  .aw-flow select,
+  .aw-flow textarea {
+    font-size: 14px;
+  }
+  .aw-flow .jobs-button {
+    font-size: 13px;
+  }
+  .aw-review-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .aw-review-heading h2 {
+    font-size: 24px;
+  }
+  .aw-review-facts {
+    gap: 18px;
+  }
+  .aw-review-facts dd {
+    font-size: 14px;
+  }
+  .aw-flow.is-job-document,
+  .aw-flow.is-job-document.is-editing-quote {
+    display: flex;
+    flex-direction: column;
+  }
+  .aw-flow.is-job-document > *,
+  .aw-flow.is-job-document.is-editing-quote > * {
+    width: 100%;
+  }
+  .aw-flow.is-job-document > .job-document-header {
+    order: 0;
+    padding-bottom: 24px;
+  }
+  .aw-flow.is-job-document > .job-document-dock {
+    order: 2;
+    position: static;
+    margin: 0 0 22px;
+  }
+  .aw-flow.is-job-document > .job-main-content {
+    order: 3;
+  }
+  .aw-flow.is-job-document > .job-demo-note {
+    order: 1;
+  }
+  .aw-flow.is-job-document > .job-back {
+    order: -1;
+    align-self: flex-start;
+    width: auto;
+  }
+  .aw-flow.is-job-document > .job-error {
+    order: 2;
+  }
+  .aw-flow.is-job-document.is-editing-quote > .aw-proposal-summary {
+    display: none;
+  }
+  .aw-flow .aw-document-title {
+    flex-direction: column;
+    gap: 13px;
+  }
+  .aw-document-title > .job-status {
+    margin: 0;
+  }
+  .aw-document-meta {
+    font-size: 12px;
+    gap: 10px 15px;
+  }
+  .aw-flow .aw-job-owner {
+    display: none;
+  }
+  .aw-flow .job-document-dock-inner {
+    padding: 22px;
+  }
+  .aw-flow .job-document-budget {
+    padding-bottom: 15px;
+  }
+  .aw-flow .job-document-budget > strong {
+    font-size: 30px;
+  }
+  .aw-flow .job-response-facts {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 16px 0;
+  }
+  .aw-flow .job-response-facts > div {
+    display: grid;
+    gap: 4px;
+    flex: 1;
+    min-width: 80px;
+  }
+  .aw-flow .job-response-facts dt {
+    margin: 0;
+    font-size: 11px;
+  }
+  .aw-flow .job-response-facts dd {
+    text-align: left;
+    font-size: 12px;
+  }
+  .aw-flow .job-document-actions {
+    display: flex;
+    flex-direction: column-reverse;
+    margin-top: 18px;
+  }
+  .aw-flow .job-document-content h2 {
+    font-size: 22px;
+  }
+  .aw-flow .job-description {
+    font-size: 15px;
+  }
+  .aw-flow .job-document-nav a {
+    font-size: 12px;
+  }
+  .aw-flow .quote-editor-header h2 {
+    font-size: 24px;
+  }
+  .aw-flow .workspace-company-pair {
+    font-size: 13px;
+  }
+  .aw-flow .job-progress-summary {
+    padding: 19px;
+    gap: 13px;
+    margin-top: 22px;
+  }
+  .aw-flow .job-progress-summary > div {
+    padding-right: 12px;
+  }
+  .aw-flow .job-progress-summary dt {
+    font-size: 11px;
+  }
+  .aw-flow .job-progress-summary dd {
+    font-size: 20px;
+  }
+  .aw-flow .job-progress-tabs {
+    gap: 23px;
+  }
+  .aw-flow .job-progress-tabs > button {
+    font-size: 12px;
+  }
+  .aw-flow .work-checklist-workspace {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .aw-flow .work-checklist-rail {
+    position: static;
+    padding: 20px 12px;
+  }
+  .aw-flow .work-checklist-tasks {
+    max-height: 260px;
+  }
+  .aw-flow .work-checklist-task {
+    padding: 13px 10px;
+  }
+  .aw-flow .work-checklist-task-label strong {
+    font-size: 14px;
+  }
+  .aw-flow .work-checklist-detail {
+    padding: 23px 21px;
+  }
+  .aw-flow .work-checklist-detail-heading h3 {
+    font-size: 25px;
+  }
+  .aw-flow .work-proof-submission > p {
+    font-size: 14px;
+  }
+  .aw-flow .work-proof-review > .job-form-actions .jobs-button {
+    flex: 1;
+  }
+  .aw-flow .work-checklist-rail > .job-deliverables-hint {
+    display: none;
+  }
+  .aw-flow .work-checklist-count {
+    padding-top: 15px;
+  }
+}
+@media (max-width: 430px) {
+  .jobs-page.aw-flow {
+    padding: 20px 16px 40px;
+  }
+  .aw-posting .posting-form,
+  .aw-flow .job-document-content,
+  .aw-flow.is-editing-quote #quote-form {
+    padding: 19px;
+  }
+  .aw-posting .aw-posting-stages {
+    padding: 6px;
+  }
+  .aw-posting-stages button {
+    font-size: 10px;
+    gap: 5px;
+  }
+  .aw-posting-stages button > span {
+    width: 22px;
+    height: 22px;
+  }
+  .aw-posting .aw-posting-actions {
+    flex-wrap: wrap;
+  }
+  .aw-posting-actions > div {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .aw-flow .job-progress-summary {
+    padding: 16px;
+  }
+  .aw-flow .job-progress-summary dd {
+    font-size: 18px;
+  }
+  .aw-flow .work-checklist-detail {
+    padding: 21px 19px;
+  }
+}
+
+/* Received quotes use the approved company rail + full proposal review. */
+.aw-flow .quote-comparison-layout {
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 22px;
+}
+.aw-flow .aw-quotes-rail {
+  position: sticky;
+  top: 22px;
+  padding: 24px 13px;
+}
+.aw-quotes-rail > h2 {
+  padding: 0 11px;
+  font-size: 23px;
+  margin: 0 0 20px;
+}
+.aw-quotes-rail > h2 > span {
+  font-size: 16px;
+  color: #7c8992;
+  font-weight: 500;
+  margin-left: 8px;
+}
+.aw-quotes-rail nav {
+  display: grid;
+  gap: 5px;
+}
+.aw-quotes-rail nav > button {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  background: #fff;
+  border: 0;
+  border-top: 1px solid #e4e8ea;
+  border-left: 3px solid transparent;
+  border-radius: 8px;
+  padding: 17px 10px;
+  text-align: left;
+  cursor: pointer;
+  color: #283a46;
+  font: inherit;
+}
+.aw-quotes-rail nav > button[aria-pressed="true"] {
+  background: #f1f3f3;
+  border-left-color: #ff6a00;
+  border-top-color: transparent;
+}
+.aw-quotes-rail nav > button .job-logo {
+  width: 40px;
+  height: 40px;
+  grid-row: 1 / span 2;
+}
+.aw-quotes-rail nav > button > span:last-child {
+  grid-column: 2;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.aw-quotes-rail nav > button strong {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.aw-quotes-rail nav > button > span:last-child strong {
+  font-size: 18px;
+}
+.aw-quotes-rail nav > button small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #7a8790;
+}
+.aw-quotes-rail nav > button > span:last-child small {
+  margin: 0;
+}
+.aw-quotes-rail > p {
+  font-size: 12px;
+  color: #71818c;
+  line-height: 1.65;
+  margin: 30px 10px 22px;
+  padding-top: 22px;
+  border-top: 1px solid #e2e6e8;
+}
+.aw-quotes-rail > details > summary {
+  padding: 10px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.aw-quotes-rail .workspace-brief-summary {
+  position: static;
+  max-height: 360px;
+  overflow: auto;
+  scrollbar-width: none;
+  border: 0;
+  border-radius: 0;
+  padding: 15px 10px;
+}
+.aw-flow .job-compare > .jobs-section-title h2 {
+  font-size: 24px;
+}
+.aw-flow .job-compare > .job-muted {
+  font-size: 13px;
+}
+.aw-flow .quote-comparison-card {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px;
+  border-radius: 15px;
+}
+.aw-flow .quote-comparison-card.selected {
+  border-color: #dfe3e5;
+  box-shadow: none;
+}
+.aw-flow .quote-company-summary {
+  border-right: 0;
+  border-bottom: 1px solid #e3e7e9;
+  padding: 0 0 21px;
+}
+.aw-flow .job-quote-company .job-logo {
+  width: 64px;
+  height: 64px;
+}
+.aw-flow .job-quote-name b {
+  font-size: 25px;
+  line-height: 1.3;
+  letter-spacing: -0.6px;
+}
+.aw-flow .job-quote-name small {
+  font-size: 12px;
+}
+.aw-flow .quote-job-rating,
+.aw-flow .quote-unrated,
+.aw-flow .quote-services {
+  margin-left: 76px;
+}
+.aw-flow .quote-job-rating {
+  margin-top: 15px;
+}
+.aw-flow .quote-offer-summary {
+  display: flex;
+  flex-direction: column;
+}
+.aw-flow .quote-version-status {
+  margin-bottom: 20px;
+}
+.aw-flow .quote-offer-facts {
+  order: 3;
+  margin: 25px 0 0;
+  padding: 22px;
+  border: 1px solid #e1e6e8;
+  border-radius: 10px;
+  gap: 25px;
+}
+.aw-flow .quote-offer-facts strong {
+  font-size: 30px;
+}
+.aw-flow .quote-offer-facts b {
+  font-size: 16px;
+}
+.aw-flow .quote-proposal > b {
+  font-size: 20px;
+  line-height: 1.5;
+}
+.aw-flow .quote-proposal p {
+  font-size: 15px;
+  line-height: 1.75;
+  color: #3b505d;
+  margin-top: 10px;
+}
+.aw-flow .quote-expanded-details {
+  padding-top: 0;
+  border: 0;
+  grid-column: auto;
+}
+.aw-flow .quote-expanded-details .quote-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 26px 0 16px;
+  padding-top: 23px;
+  border-top: 1px solid #e3e7e9;
+}
+.aw-flow .quote-expanded-details .quote-card-actions .jobs-button:first-child {
+  background: #ff6a00;
+  border-color: #ff6a00;
+}
+.aw-flow .quote-expanded-details .quote-card-actions .jobs-button {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 10px 18px;
+}
+.aw-flow .quote-expanded-details p {
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  .aw-flow .quote-comparison-layout {
+    grid-template-columns: 265px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .aw-flow .quote-comparison-card {
+    padding: 24px;
+  }
+  .aw-flow .job-quote-name b {
+    font-size: 22px;
+  }
+}
+@media (max-width: 760px) {
+  .aw-flow .quote-comparison-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .aw-flow .aw-quotes-rail {
+    width: 100%;
+    position: static;
+    padding: 19px 12px;
+  }
+  .aw-quotes-rail > h2 {
+    font-size: 20px;
+    margin-bottom: 15px;
+  }
+  .aw-quotes-rail nav {
+    grid-auto-flow: column;
+    grid-auto-columns: 170px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 8px;
+  }
+  .aw-quotes-rail nav::-webkit-scrollbar {
+    display: none;
+  }
+  .aw-quotes-rail nav > button {
+    grid-template-columns: 1fr;
+    align-content: start;
+    padding: 14px 10px;
+    border: 1px solid #e3e7e9;
+  }
+  .aw-quotes-rail nav > button[aria-pressed="true"] {
+    border-bottom: 3px solid #ff6a00;
+  }
+  .aw-quotes-rail nav > button .job-logo {
+    display: none;
+  }
+  .aw-quotes-rail nav > button > span:last-child {
+    grid-column: 1;
+    display: block;
+  }
+  .aw-quotes-rail nav > button strong {
+    font-size: 12px;
+  }
+  .aw-quotes-rail nav > button small {
+    font-size: 10px;
+  }
+  .aw-quotes-rail > p {
+    display: none;
+  }
+  .aw-quotes-rail > details {
+    margin-top: 12px;
+  }
+  .aw-flow .quote-comparison-card {
+    padding: 22px;
+  }
+  .aw-flow .job-quote-name b {
+    font-size: 23px;
+  }
+  .aw-flow .job-quote-company .job-logo {
+    width: 50px;
+    height: 50px;
+  }
+  .aw-flow .quote-job-rating,
+  .aw-flow .quote-unrated,
+  .aw-flow .quote-services {
+    margin-left: 62px;
+  }
+  .aw-flow .quote-offer-facts {
+    padding: 17px;
+    gap: 17px;
+  }
+  .aw-flow .quote-offer-facts strong {
+    font-size: 26px;
+  }
+  .aw-flow .quote-offer-facts b {
+    font-size: 14px;
+  }
+  .aw-flow .quote-proposal p {
+    font-size: 14px;
+  }
+  .aw-flow .quote-expanded-details .quote-card-actions .jobs-button {
+    font-size: 13px;
+    flex: 1;
+  }
+}

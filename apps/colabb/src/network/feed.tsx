@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -14,8 +14,14 @@ import {
   Check,
   RotateCcw,
   FilePlus2,
+  Plus,
+  ArrowRight,
+  MapPin,
+  CalendarDays,
 } from "lucide-react";
 import { useApp } from "../context";
+import { api } from "../api";
+import type { RfpRecord } from "../../../api/src/shared/rfp";
 import { networkApi, networkError, networkPost, networkTime } from "./client";
 import { CompanyLogo, NetworkState, companyPath } from "./common";
 import { MentionText } from "./mentions";
@@ -45,10 +51,12 @@ export function NetworkPostCard({
   actions,
   detail = false,
   onUpdated,
+  children,
 }: {
   post: Post;
   actions: PostActions;
   detail?: boolean;
+  children?: ReactNode;
   onUpdated?: (post: Post) => void;
 }) {
   const [post, setPost] = useState(initial),
@@ -235,19 +243,24 @@ export function NetworkPostCard({
           )}
         </div>
       </header>
+      {post.community_id && (
+        <div className="nw-post-community">
+          {" "}
+          {post.community_id && (
+            <button
+              className="nw-community-label"
+              onClick={() =>
+                actions.onNavigate(`/communities/${post.community_id}`)
+              }
+            >
+              {post.community_name}
+              {post.topic_label ? ` · ${post.topic_label}` : ""}
+              <ArrowUpRight size={13} />
+            </button>
+          )}
+        </div>
+      )}
       <div className="nw-post-copy">
-        {post.community_id && (
-          <button
-            className="nw-community-label"
-            onClick={() =>
-              actions.onNavigate(`/communities/${post.community_id}`)
-            }
-          >
-            {post.community_name}
-            {post.topic_label ? ` · ${post.topic_label}` : ""}
-            <ArrowUpRight size={13} />
-          </button>
-        )}
         {post.post_type_label && (
           <span className="nw-badge">{post.post_type_label}</span>
         )}
@@ -290,7 +303,18 @@ export function NetworkPostCard({
         )}
       </div>
       <NetworkMedia
-        files={post.files || []}
+        files={(post.files || []).filter((file) =>
+          file.mime_type.startsWith("image/"),
+        )}
+        format={post.media_format}
+        onOpen={actions.onFile}
+        fileUrl={actions.fileUrl}
+        onOpenPost={detail ? undefined : () => actions.onPost(post.id)}
+      />
+      <NetworkMedia
+        files={(post.files || []).filter(
+          (file) => !file.mime_type.startsWith("image/"),
+        )}
         format={post.media_format}
         onOpen={actions.onFile}
         fileUrl={actions.fileUrl}
@@ -351,6 +375,7 @@ export function NetworkPostCard({
           </p>
         )}
       </footer>
+      {children}
     </article>
   );
 }
@@ -369,7 +394,7 @@ export function NetworkFeed({
   actions: PostActions;
   onCompose: () => void;
 }) {
-  const [feedTab, setFeedTab] = useState<"discover" | "following">("discover");
+  const [feedTab, setFeedTab] = useState<"discover" | "following">("following");
   const [posts, setPosts] = useState<Post[]>([]),
     [cursor, setCursor] = useState<string | null>(null),
     [loading, setLoading] = useState(true),
@@ -419,7 +444,7 @@ export function NetworkFeed({
           <div className="nw-composer-prompt nw-panel">
             <CompanyLogo company={bootstrap.viewer.company} />
             <button onClick={onCompose}>
-              Share something from {bootstrap.viewer.company?.name}…
+              Share an update, ask a question…
             </button>
             <button
               className="nw-icon"
@@ -434,19 +459,19 @@ export function NetworkFeed({
         <div className="nw-feed-tabs">
           <nav className="nw-tabs" aria-label="Company posts">
             <button
-              aria-current={feedTab === "discover" ? "page" : undefined}
-              onClick={() => setFeedTab("discover")}
-            >
-              Discover
-            </button>
-            <button
               aria-current={feedTab === "following" ? "page" : undefined}
               onClick={() => setFeedTab("following")}
             >
               Following
             </button>
+            <button
+              aria-current={feedTab === "discover" ? "page" : undefined}
+              onClick={() => setFeedTab("discover")}
+            >
+              Discover
+            </button>
           </nav>
-          <span>Work, ideas and people in solar</span>
+          <span>Your industry. In good company.</span>
         </div>
       )}
       {mode === "saved" && (
@@ -483,16 +508,32 @@ export function NetworkFeed({
           {mode !== "saved" && !companyId && (
             <button
               className="nw-button"
-              onClick={() => actions.onNavigate("/communities")}
+              onClick={() =>
+                feedTab === "following"
+                  ? setFeedTab("discover")
+                  : actions.onNavigate("/communities")
+              }
             >
-              Explore communities
+              {feedTab === "following"
+                ? "Discover company posts"
+                : "Explore communities"}
               <ArrowUpRight size={16} />
             </button>
           )}
         </NetworkState>
       ) : (
-        posts.map((post) => (
-          <NetworkPostCard key={post.id} post={post} actions={actions} />
+        posts.map((post, index) => (
+          <Fragment key={post.id}>
+            <NetworkPostCard post={post} actions={actions} />
+            {mode === "all" &&
+              !companyId &&
+              index === Math.min(1, posts.length - 1) && (
+                <NetworkOpportunities
+                  bootstrap={bootstrap}
+                  followingOnly={feedTab === "following"}
+                />
+              )}
+          </Fragment>
         ))
       )}
       {error && posts.length > 0 && (
@@ -559,12 +600,13 @@ export function CompanySuggestions({
       {suggestions.length ? (
         suggestions.map((company) => (
           <div className="nw-suggestion" key={company.id}>
-            <Link to={companyPath(company)} className="nw-company-identity">
-              <CompanyLogo company={company} />
-              <strong>{company.name}</strong>
+            <Link to={companyPath(company)} aria-label={`Open ${company.name}`}>
+              <CompanyLogo company={company} size={34} />
             </Link>
-            {company.tagline && <p>{company.tagline}</p>}
-            {company.location && <small>{company.location}</small>}
+            <Link to={companyPath(company)} className="nw-suggestion-copy">
+              <strong>{company.name}</strong>
+              <small>{company.tagline || company.location}</small>
+            </Link>
             <button
               className="nw-button"
               disabled={busy === company.id}
@@ -577,7 +619,10 @@ export function CompanySuggestions({
                   Following
                 </>
               ) : (
-                "+ Follow"
+                <>
+                  <Plus size={12} />
+                  Follow
+                </>
               )}
             </button>
           </div>
@@ -597,5 +642,159 @@ export function CompanySuggestions({
         </p>
       )}
     </section>
+  );
+}
+
+type FeedJob = {
+  id: string;
+  title: string;
+  description: string;
+  status: string;
+  location: string;
+  start_window?: string;
+  budget_cents: number | null;
+  company: NetworkBootstrap["suggested_companies"][number];
+  created_at: string;
+  quote_deadline?: string;
+};
+function NetworkOpportunities({
+  bootstrap,
+  followingOnly,
+}: {
+  bootstrap: NetworkBootstrap;
+  followingOnly: boolean;
+}) {
+  const [job, setJob] = useState<FeedJob | null>(null),
+    [rfp, setRfp] = useState<RfpRecord | null>(null);
+  const companyId = bootstrap.viewer.company?.id;
+  const followed = bootstrap.following_company_ids.join(",");
+  useEffect(() => {
+    const controller = new AbortController();
+    setJob(null);
+    setRfp(null);
+    const allowed = new Set([companyId, ...bootstrap.following_company_ids]);
+    const visible = (id: string) => !followingOnly || allowed.has(id);
+    api<{ jobs: FeedJob[] }>(
+      `/jobs?sample=${!!bootstrap.viewer.company?.is_demo}`,
+      { signal: controller.signal },
+    )
+      .then((result) => {
+        if (!controller.signal.aborted)
+          setJob(
+            result.jobs.find(
+              (item) =>
+                item.status === "open" &&
+                visible(item.company.id) &&
+                (!item.quote_deadline ||
+                  new Date(item.quote_deadline).getTime() > Date.now()),
+            ) || null,
+          );
+      })
+      .catch(() => {});
+    api<{ rfps: RfpRecord[] }>("/rfps?view=browse&page=1", {
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (!controller.signal.aborted)
+          setRfp(
+            result.rfps.find(
+              (item) =>
+                item.status === "open" &&
+                visible(item.companyDetails.id) &&
+                item.deadline >= new Date().toISOString().slice(0, 10),
+            ) || null,
+          );
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [companyId, followed, followingOnly]);
+  function identity(company: FeedJob["company"], label: string) {
+    return (
+      <div className="nw-opportunity-identity">
+        <CompanyLogo company={company} size={42} />
+        <div>
+          <Link to={companyPath(company)}>{company.name}</Link>
+          <p>{label}</p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <>
+      {job && (
+        <article className="nw-panel nw-work-feed">
+          <header>
+            {identity(
+              job.company,
+              `New opportunity · ${networkTime(job.created_at)}`,
+            )}
+            <span className="nw-badge nw-opportunity-badge">
+              Job · Open for quotes
+            </span>
+          </header>
+          <Link to={`/jobs/${job.id}`}>
+            <h2>{job.title}</h2>
+          </Link>
+          <p className="nw-opportunity-description">{job.description}</p>
+          <div className="nw-opportunity-meta">
+            <span>
+              <MapPin size={14} />
+              {job.location}
+            </span>
+            {job.start_window && (
+              <span>
+                <CalendarDays size={14} />
+                {job.start_window}
+              </span>
+            )}
+          </div>
+          <footer>
+            <div>
+              <small>
+                {job.budget_cents === null ? "Budget" : "Estimated budget"}
+              </small>
+              <strong>
+                {job.budget_cents === null
+                  ? "Open to proposals"
+                  : new Intl.NumberFormat(undefined, {
+                      style: "currency",
+                      currency: "USD",
+                      maximumFractionDigits: 0,
+                    }).format(job.budget_cents / 100)}
+              </strong>
+            </div>
+            <Link className="nw-button" to={`/jobs/${job.id}`}>
+              View job
+              <ArrowRight size={16} />
+            </Link>
+          </footer>
+        </article>
+      )}
+      {rfp && (
+        <article className="nw-panel nw-work-feed">
+          <header>
+            {identity(rfp.companyDetails, "Request for proposals")}
+            <span className="nw-badge">RFP</span>
+          </header>
+          <Link to={`/network/rfps/${rfp.id}`}>
+            <h2>{rfp.title}</h2>
+          </Link>
+          <p className="nw-opportunity-description">{rfp.description}</p>
+          <footer>
+            <small>
+              Proposals due{" "}
+              {new Date(`${rfp.deadline}T12:00:00`).toLocaleDateString(
+                undefined,
+                { month: "long", day: "numeric" },
+              )}
+            </small>
+            <Link className="nw-button" to={`/network/rfps/${rfp.id}`}>
+              Read RFP
+              <ArrowRight size={16} />
+            </Link>
+          </footer>
+        </article>
+      )}
+    </>
   );
 }
