@@ -1,4 +1,5 @@
 import { OnColabbMark } from "../on-colabb-mark";
+import { flushSync } from "react-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Link,
@@ -75,9 +76,13 @@ export function ColabbCompanies() {
     [loading, setLoading] = useState(true),
     [retry, setRetry] = useState(0);
   const [credentials, setCredentials] = useState<Credential[]>([]);
-  const selectedCredentials = (params.get("credentials") || "")
-    .split(",")
-    .filter(Boolean);
+  const credentialQuery = params.get("credentials") || "";
+  const [selectedCredentials, setSelectedCredentials] = useState(() =>
+    credentialQuery.split(",").filter(Boolean),
+  );
+  useEffect(() => {
+    setSelectedCredentials(credentialQuery.split(",").filter(Boolean));
+  }, [credentialQuery]);
   const sample = params.has("sample")
     ? params.get("sample") === "true"
     : !!company?.is_demo;
@@ -119,7 +124,9 @@ export function ColabbCompanies() {
     const n = new URLSearchParams(params);
     v ? n.set(k, v) : n.delete(k);
     if (k !== "page") n.delete("page");
-    navigate("/providers" + (n.size ? "?" + n.toString() : ""));
+    navigate("/providers" + (n.size ? "?" + n.toString() : ""), {
+      flushSync: true,
+    });
   }
   function search(e: FormEvent) {
     e.preventDefault();
@@ -264,15 +271,17 @@ export function ColabbCompanies() {
                     <input
                       type="checkbox"
                       checked={selectedCredentials.includes(c.value)}
-                      onChange={(e) =>
-                        filter(
-                          "credentials",
-                          (e.target.checked
-                            ? [...selectedCredentials, c.value]
-                            : selectedCredentials.filter((v) => v !== c.value)
-                          ).join(","),
-                        )
-                      }
+                      onChange={(e) => {
+                        const next = e.target.checked
+                          ? [...selectedCredentials, c.value]
+                          : selectedCredentials.filter(
+                              (value) => value !== c.value,
+                            );
+                        // Commit the control before route data changes. A router
+                        // transition must not briefly restore its previous check.
+                        flushSync(() => setSelectedCredentials(next));
+                        filter("credentials", next.join(","));
+                      }}
                     />
                     <span>
                       {c.label}
@@ -539,7 +548,7 @@ function CompanyCard({
             )}
           </div>
         )}
-        {hasWorkRecord && (
+        {hasWorkRecord ? (
           <div className="company-evidence">
             {Number(c.completed_jobs) > 0 && (
               <span>
@@ -560,12 +569,37 @@ function CompanyCard({
               </span>
             )}
           </div>
-        )}
-        {areas.length > 0 && (
+        ) : services.length > 0 || areas.length > 0 ? (
+          <div className="company-evidence company-evidence-real">
+            {services.length > 0 && (
+              <Link to={href + "#services"}>
+                <strong>{services.length}</strong>
+                <small>Services & offerings</small>
+              </Link>
+            )}
+            {areas.length > 0 && (
+              <Link to={href + "#coverage"}>
+                <Icon name="location" size={16} />
+                <span>
+                  {areas.slice(0, 2).join(" · ")}
+                  {areas.length > 2 ? ` +${areas.length - 2} more` : ""}
+                  <small>Service & supply area</small>
+                </span>
+              </Link>
+            )}
+          </div>
+        ) : null}
+        {hasWorkRecord && areas.length > 0 && (
           <p className="company-card-area">
             <Icon name="location" size={15} />
             Serves {areas.slice(0, 2).join(" · ")}
             {areas.length > 2 ? ` +${areas.length - 2} more` : ""}
+          </p>
+        )}
+        {c.availability?.trim() && (
+          <p className="company-card-area">
+            <Icon name="availability" size={15} />
+            {c.availability}
           </p>
         )}
         {(!!c.certifications?.length || !!c.events?.length) && (

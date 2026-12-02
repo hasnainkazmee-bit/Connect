@@ -121,7 +121,20 @@ for (const viewport of windows) {
     // These real fixture records have no cover or work history. Keep their
     // company identity prominent without stock imagery or empty scorecards.
     await expect(cards.locator(".company-card-cover")).toHaveCount(0);
-    await expect(cards.locator(".company-evidence")).toHaveCount(0);
+    await expect(
+      cards.locator(".company-evidence:not(.company-evidence-real)"),
+    ).toHaveCount(0);
+    await expect(cards.locator(".company-evidence-real")).toHaveCount(2);
+    await expect(cards.locator(".company-evidence-real strong")).toHaveText([
+      "1",
+      "1",
+    ]);
+    await expect(
+      cards.filter({ hasText: names[0] }).locator(".company-evidence-real"),
+    ).toContainText("Texas");
+    await expect(
+      cards.filter({ hasText: names[1] }).locator(".company-evidence-real"),
+    ).toContainText("Ohio");
     await expect(
       cards.filter({ hasText: names[0] }).locator(".cd-identity"),
     ).toHaveText("On Colabb");
@@ -275,7 +288,11 @@ for (const viewport of windows) {
         .getByText("Qualified personnel", { exact: true }),
     ).toBeVisible();
     await firstCredential.uncheck();
+    await expect(firstCredential).not.toBeChecked();
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText(names[1]);
     await secondCredential.uncheck();
+    await expect(secondCredential).not.toBeChecked();
     await expect(cards).toHaveCount(2);
 
     expect(
@@ -283,6 +300,44 @@ for (const viewport of windows) {
         () => document.documentElement.scrollWidth - innerWidth,
       ),
     ).toBeLessThanOrEqual(1);
+    if ([390, 1440].includes(viewport.width)) {
+      await cards
+        .filter({ hasText: names[1] })
+        .getByRole("link", { name: "View company", exact: true })
+        .click();
+      const sections = page.getByRole("navigation", {
+        name: "Company profile sections",
+      });
+      await expect(
+        sections.getByRole("link", { name: "Services", exact: true }),
+      ).toHaveAttribute("href", "#services");
+      await sections
+        .getByRole("link", { name: "Services", exact: true })
+        .click();
+      await expect(page.locator("#services")).toBeVisible();
+      await expect(page.locator("#services")).toContainText("Electrical");
+      await expect(page.locator("#coverage")).toContainText("Ohio");
+      await sections
+        .getByRole("link", { name: "Credentials", exact: true })
+        .click();
+      await expect(page.locator("#credentials")).toBeVisible();
+      await expect(page.locator("#credentials")).toContainText(
+        credentialNames[1],
+      );
+      await sections.getByRole("link", { name: "Team", exact: true }).click();
+      await expect(page.locator("#team")).toContainText(
+        "Team details haven’t been added yet.",
+      );
+      await sections.getByRole("link", { name: "About", exact: true }).click();
+      await expect(page.locator("#overview")).toContainText(
+        "A synthetic local fixture for Colabb responsive company discovery.",
+      );
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        ),
+      ).toBeLessThanOrEqual(1);
+    }
     expect(errors).toEqual([]);
   });
 }

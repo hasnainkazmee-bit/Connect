@@ -279,6 +279,9 @@ try {
   await h
     .getByLabel("City or service area", { exact: true })
     .fill("Austin, TX");
+  await h
+    .getByLabel("Matching state or province", { exact: true })
+    .selectOption("TX");
   await h.getByLabel("How many people do you need?").fill("4");
   await h.getByLabel("Duration quantity", { exact: true }).fill("4");
   await h.getByLabel("Duration unit", { exact: true }).selectOption("weeks");
@@ -349,8 +352,9 @@ try {
   await h.screenshot({ path: path.join(out, "post-with-preview.png") });
   await h.getByRole("button", { name: "Review job", exact: true }).click();
   await h.getByRole("button", { name: "Publish job", exact: true }).click();
-  await h.waitForURL(/\/jobs\/[0-9a-f-]{36}$/);
-  const route = new URL(h.url()).pathname;
+  await h.waitForURL(/\/jobs\/[0-9a-f-]{36}\/matches$/);
+  const route = `/jobs/${new URL(h.url()).pathname.split("/")[2]}`;
+  await h.getByRole("link", { name: "Open job", exact: true }).click();
   await h
     .getByRole("heading", { name: "About the work", exact: true })
     .waitFor();
@@ -650,6 +654,9 @@ try {
     .getByRole("button", { name: "Continue to details", exact: true })
     .click();
   await h.getByLabel("Type of work", { exact: true }).selectOption("design");
+  await h
+    .getByLabel("Service or product to match", { exact: true })
+    .selectOption("");
   await h.getByRole("radio", { name: /^Remote$/ }).check();
   assert.equal(
     await h.getByLabel("City or service area", { exact: true }).count(),

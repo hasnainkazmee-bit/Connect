@@ -619,3 +619,23 @@
 .social-directory .cd-search-form>.cd-button { width:auto; min-width:96px; flex:initial; }
 .social-directory .company-extra-filters select { min-height:44px; }
 .social-company-editor .profile-workspace-sidebar { display:block; }
+
+/* Real directory evidence uses known capabilities until there is a work record. */
+.social-directory .company-evidence-real { grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr); grid-auto-flow:row; gap:16px; }
+.social-directory .company-evidence-real>a { display:flex; align-items:flex-start; gap:9px; color:inherit; text-decoration:none; font-size:12px; line-height:1.5; }
+.social-directory .company-evidence-real>a:first-child { flex-direction:column; gap:3px; }
+.social-directory .company-evidence-real>a+a { border-left:1px solid var(--company-line); padding-left:16px; }
+.social-directory .company-evidence-real>a svg { flex:none; margin-top:2px; }
+.social-directory .company-evidence-real small { display:block; font-size:11px; color:var(--company-muted); }
+.social-directory .company-evidence-real:has(>a:only-child) { grid-template-columns:1fr; }
+.social-profile .company-availability-edit { display:flex!important; margin-bottom:12px; }
+.social-profile .pp-tabs { overflow-x:auto; flex-wrap:nowrap; }
+.social-profile .pp-tabs>a { white-space:nowrap; flex:none; }
+.social-profile .provider-service-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 20px; }
+.social-profile .provider-service-list>div { display:flex; gap:9px; align-items:flex-start; padding:11px 0; border-bottom:1px solid var(--company-line); }
+.social-profile .provider-service-list>div>span { color:#7a8388; font-size:11px; padding-top:3px; }
+.social-profile .provider-service-list h3 { font-size:14px; line-height:1.5; font-weight:650; margin:0; }
+.social-profile .provider-project-types { border-top:1px solid var(--company-line); margin-top:24px; padding-top:20px; }
+.social-profile .provider-project-types>span { font-size:14px; font-weight:750; }
+.social-profile .provider-project-types>p { font-size:13px; color:var(--company-muted); line-height:1.7; }
+@media(max-width:650px){.social-profile .provider-service-list { grid-template-columns:1fr; }.social-profile .pp-tabs { gap:25px; }.social-directory .company-evidence-real { grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr); gap:12px; }.social-profile .company-profile-actions .company-unclaimed-note { max-width:100%; width:100%; }}

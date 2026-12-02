@@ -170,7 +170,7 @@ test("Old company message and request URLs retain their destination in the new i
   await expect(sender.page).toHaveURL(/\/inbox\/companies$/);
 });
 
-test("Directory and maintained company pages expose the same message destination without crowding their actions", async ({
+test("Directory cards lead to company messaging and maintained pages share its destination", async ({
   browser,
   baseURL,
 }, testInfo) => {
@@ -189,22 +189,37 @@ test("Directory and maintained company pages expose the same message destination
         exact: true,
       }),
     });
-    const directoryMessage = card.getByRole("link", {
-      name: `Message ${recipient.company.name}`,
+    const viewCompany = card.getByRole("link", {
+      name: "View company",
       exact: true,
     });
-    await expect(directoryMessage).toHaveAttribute(
+    await expect(viewCompany).toHaveAttribute(
       "href",
-      inbox(recipient.company.id),
+      `/${recipient.company.username || recipient.company.slug}`,
     );
-    await directoryMessage.scrollIntoViewIfNeeded();
-    await expect(directoryMessage).toBeVisible();
+    await viewCompany.scrollIntoViewIfNeeded();
+    await expect(viewCompany).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
     await card.screenshot({
       path: testInfo.outputPath(`directory-entry-${width}.png`),
     });
+    await viewCompany.click();
+    const profileMessage = page
+      .locator(".company-profile-header")
+      .getByRole("link", {
+        name: `Message ${recipient.company.name}`,
+        exact: true,
+      });
+    await expect(profileMessage).toHaveAttribute(
+      "href",
+      inbox(recipient.company.id),
+    );
+    await profileMessage.click();
+    await expect(page).toHaveURL(
+      new RegExp(`/inbox/companies\\?company=${recipient.company.id}$`),
+    );
     await ready(page, `/network/companies/${recipient.company.id}`);
     const header = page.locator(".nw-company-header");
     await expect(

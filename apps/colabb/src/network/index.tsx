@@ -705,7 +705,7 @@ function CompanyPosts({
       </header>
       <div className="nw-tabs">
         <span aria-current="page">Posts</span>
-        <Link to={companyPath(company)}>
+        <Link to={companyPath(company) + "#overview"}>
           Overview, services & reviews
           <ArrowRight size={14} />
         </Link>

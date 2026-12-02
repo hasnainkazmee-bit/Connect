@@ -322,14 +322,37 @@ test("SPA navigation replaces canonical and structured data, and removes public 
   );
 });
 
-test('company-directory pagination uses clean paths and resetting filters returns to page one',async({page,baseURL})=>{
- await page.goto('/providers');
- await expect(page.locator('.cd-company').first()).toBeVisible();
- await page.getByRole('navigation',{name:'Company pages'}).getByRole('link',{name:'Next',exact:true}).click();
- await expect(page).toHaveURL(baseURL+'/providers/page/2');
- await expect(page.getByRole('navigation',{name:'Company pages'})).toContainText('Page 2');
- await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',baseURL+'/providers/page/2');
- await page.getByRole('button',{name:'Reset',exact:true}).click();
- await expect(page).toHaveURL(baseURL+'/providers');
- await expect(page.getByRole('navigation',{name:'Company pages'})).toContainText('Page 1');
+test("company-directory pagination uses clean paths and resetting filters returns to page one", async ({
+  page,
+  baseURL,
+}) => {
+  await page.goto("/providers");
+  await expect(page.locator(".cd-company").first()).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Company pages" })
+    .getByRole("link", { name: "Next", exact: true })
+    .click();
+  await expect(page).toHaveURL(baseURL + "/providers/page/2");
+  await expect(
+    page.getByRole("navigation", { name: "Company pages" }),
+  ).toContainText("Page 2");
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+    "href",
+    baseURL + "/providers/page/2",
+  );
+  await page
+    .getByRole("combobox", { name: "Filter by service", exact: true })
+    .selectOption("Installation");
+  await expect(page).toHaveURL(baseURL + "/providers?trade=Installation");
+  await expect(page.locator(".cd-company").first()).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Company pages" }),
+  ).toContainText("Page 1");
+  await page
+    .getByRole("button", { name: "Clear filters", exact: true })
+    .click();
+  await expect(page).toHaveURL(baseURL + "/providers");
+  await expect(
+    page.getByRole("navigation", { name: "Company pages" }),
+  ).toContainText("Page 1");
 });

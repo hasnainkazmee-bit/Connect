@@ -270,15 +270,19 @@ test("single and group invitations persist, skip previous invites, then lead to 
   await first
     .getByRole("button", { name: "Invite to Quote", exact: true })
     .click();
-  await expect(first.locator(".match-invited")).toHaveText("Invited to quote");
+  await expect(
+    first.getByText("Invited to Quote", { exact: true }),
+  ).toBeVisible();
   await expect(
     first.getByRole("link", { name: "Message", exact: true }),
   ).toBeVisible();
   await page.reload();
-  await expect(first.locator(".match-invited")).toBeVisible();
+  await expect(
+    first.getByText("Invited to Quote", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Invite matched companies/ }),
-  ).toHaveText("Invite matched companies2");
+  ).toHaveText(/Invite matched companies\s*2/);
   await page.getByRole("button", { name: /Invite matched companies/ }).click();
   await expect(
     page.getByRole("button", { name: "Companies invited", exact: true }),
@@ -353,7 +357,9 @@ test("failed invitation keeps the company card and allows a safe retry", async (
   await card
     .getByRole("button", { name: "Invite to Quote", exact: true })
     .click();
-  await expect(card.locator(".match-invited")).toBeVisible();
+  await expect(
+    card.getByText("Invited to Quote", { exact: true }),
+  ).toBeVisible();
   await expect(card.getByRole("alert")).toHaveCount(0);
 });
 

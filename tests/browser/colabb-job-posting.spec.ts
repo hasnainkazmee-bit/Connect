@@ -110,6 +110,9 @@ for (const width of [1440, 390]) {
       .getByLabel("City or service area", { exact: true })
       .fill("Cleveland, OH");
     await page
+      .getByLabel("Matching state or province", { exact: true })
+      .selectOption("OH");
+    await page
       .getByLabel("How many people do you need?", { exact: true })
       .fill("4");
     await page.getByLabel("Duration quantity", { exact: true }).fill("4");
@@ -154,10 +157,9 @@ for (const width of [1440, 390]) {
     await page
       .getByRole("button", { name: "Publish job", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/jobs\/[a-f0-9-]{36}$/);
-    const response = await page.request.get(
-      "/api" + new URL(page.url()).pathname,
-    );
+    await expect(page).toHaveURL(/\/jobs\/[a-f0-9-]{36}\/matches$/);
+    const jobId = new URL(page.url()).pathname.split("/")[2];
+    const response = await page.request.get(`/api/jobs/${jobId}`);
     expect(response.ok()).toBeTruthy();
     const detail = await response.json();
     expect(detail.job).toMatchObject({
@@ -172,6 +174,7 @@ for (const width of [1440, 390]) {
     expect(detail.job.work_checklist).toHaveLength(1);
     expect(detail.files).toHaveLength(1);
     expect(detail.files[0].original_name).toBe("rooftop-plan.jpg");
+    await page.getByRole("link", { name: "Open job", exact: true }).click();
     await expect(page.locator(".job-response-caption")).toContainText(
       "Invite companies to quote",
     );

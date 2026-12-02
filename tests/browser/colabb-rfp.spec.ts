@@ -103,13 +103,9 @@ test("RFP scope follows the reference field groups and persists a real draft and
   await company(request, baseURL!, "RFP project owner");
   await page.context().addCookies((await request.storageState()).cookies);
   await open(page, "/network");
-  expect(
-    await page
-      .locator(".nw-sidebar > nav > button")
-      .evaluateAll((nodes) =>
-        nodes.slice(0, 2).map((node) => node.textContent?.trim()),
-      ),
-  ).toEqual(["Feed", "RFPs"]);
+  const networkNavigation = page.locator(".nw-sidebar > nav > button");
+  await expect(networkNavigation.nth(0)).toHaveText("Feed");
+  await expect(networkNavigation.nth(1)).toHaveText("RFPs");
   await page
     .locator(".nw-sidebar")
     .getByRole("button", { name: "RFPs", exact: true })
@@ -336,16 +332,16 @@ test("An invitation leads to a private proposal draft, submitted proposal and de
         "$150,000 fixed price, excluding utility upgrades. Payment milestones to be agreed.",
     };
     await providerPage
-      .getByLabel("Technical approach", { exact: true })
+      .getByRole("textbox", { name: "Technical approach", exact: true })
       .fill(response.approach);
     await providerPage
-      .getByLabel("Team and experience", { exact: true })
+      .getByRole("textbox", { name: "Team and experience", exact: true })
       .fill(response.team);
     await providerPage
-      .getByLabel("Delivery schedule", { exact: true })
+      .getByRole("textbox", { name: "Delivery schedule", exact: true })
       .fill(response.schedule);
     await providerPage
-      .getByLabel(/^Commercial proposal/)
+      .getByRole("textbox", { name: /^Commercial proposal/ })
       .fill(response.commercial);
     const proposalUploadRequested = deferred(),
       releaseProposalUpload = deferred();
@@ -400,8 +396,29 @@ test("An invitation leads to a private proposal draft, submitted proposal and de
       .getByRole("button", { name: "Continue proposal", exact: true })
       .click();
     await expect(
-      providerPage.getByLabel("Technical approach", { exact: true }),
+      providerPage.getByRole("textbox", {
+        name: "Technical approach",
+        exact: true,
+      }),
     ).toHaveValue(response.approach);
+    await expect(
+      providerPage.getByRole("textbox", {
+        name: "Team and experience",
+        exact: true,
+      }),
+    ).toHaveValue(response.team);
+    await expect(
+      providerPage.getByRole("textbox", {
+        name: "Delivery schedule",
+        exact: true,
+      }),
+    ).toHaveValue(response.schedule);
+    await expect(
+      providerPage.getByRole("textbox", { name: /^Commercial proposal/ }),
+    ).toHaveValue(response.commercial);
+    await expect(
+      providerPage.getByText("delivery-plan.pdf", { exact: true }),
+    ).toBeVisible();
     await providerPage
       .getByRole("button", { name: "Submit proposal", exact: true })
       .click();

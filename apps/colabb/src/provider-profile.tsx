@@ -38,6 +38,7 @@ import {
   ShieldCheck,
   ExternalLink,
   MapPin,
+  Phone,
   Pencil,
   Star,
   Wrench,
@@ -193,11 +194,8 @@ export function ProviderProfilePage() {
     const hash = location.hash.slice(1);
     const aliases: Record<string, string> = {
       about: "overview",
-      services: "overview",
-      products: "overview",
-      coverage: "overview",
-      credentials: "overview",
-      team: "overview",
+      products: "services",
+      coverage: "services",
       projects: "recent-work",
       reviews: "company-reviews",
     };
@@ -206,7 +204,15 @@ export function ProviderProfilePage() {
       hash ||
       (params.get("tab") === "reviews" ? "company-reviews" : "");
     setActiveSection(
-      ["posts", "overview", "recent-work", "company-reviews"].includes(section)
+      [
+        "posts",
+        "overview",
+        "services",
+        "recent-work",
+        "credentials",
+        "company-reviews",
+        "team",
+      ].includes(section)
         ? section
         : session.user && provider?.on_colabb
           ? "posts"
@@ -360,7 +366,9 @@ export function ProviderProfilePage() {
     credentials.length ||
     profile.events?.length ||
     profile.licenses?.length ||
-    profile.insurance?.length
+    profile.insurance?.length ||
+    c.license_details ||
+    c.insurance_details
   );
   const credentialLabel = {
     certification: "Certification",
@@ -469,13 +477,25 @@ export function ProviderProfilePage() {
                 />
               </>
             ) : c.listing_status === "unclaimed" ? (
-              <div className="company-unclaimed-note">
-                Public company listing
-                <br />
-                <Link to={"/claim/" + (c.username || c.slug)}>
-                  Is this your company?
-                </Link>
-              </div>
+              <>
+                {c.website && (
+                  <a
+                    className="pd-btn"
+                    href={c.website}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Visit website <ArrowUpRight size={16} />
+                  </a>
+                )}
+                <div className="company-unclaimed-note">
+                  Public company listing
+                  <br />
+                  <Link to={"/claim/" + (c.username || c.slug)}>
+                    Is this your company?
+                  </Link>
+                </div>
+              </>
             ) : null}
             <button
               className="company-share"
@@ -487,8 +507,25 @@ export function ProviderProfilePage() {
             </button>
           </div>
         </header>
-        {(hasWorkRecord || c.availability) && (
+        {(hasWorkRecord ||
+          c.availability ||
+          services.length > 0 ||
+          c.service_areas.length > 0) && (
           <div className="company-profile-evidence">
+            {!hasWorkRecord && services.length > 0 && (
+              <a href="#services" onClick={() => setActiveSection("services")}>
+                <strong>{services.length}</strong> services & offerings
+              </a>
+            )}
+            {!hasWorkRecord && c.service_areas.length > 0 && (
+              <a href="#coverage" onClick={() => setActiveSection("services")}>
+                <MapPin size={15} />
+                {c.service_areas.slice(0, 3).join(" · ")}
+                {c.service_areas.length > 3
+                  ? ` +${c.service_areas.length - 3} more`
+                  : ""}
+              </a>
+            )}
             {!!stats?.completedJobs && (
               <span>
                 <strong>{stats.completedJobs}</strong> jobs completed
@@ -520,15 +557,18 @@ export function ProviderProfilePage() {
         <nav className="pd-tabs pp-tabs" aria-label="Company profile sections">
           {[
             ["posts", "Posts"],
+            ["overview", "About"],
+            ["services", "Services"],
             [
               "recent-work",
               `Projects${profile.projects.length ? ` (${profile.projects.length})` : ""}`,
             ],
+            ["credentials", "Credentials"],
             [
               "company-reviews",
               `Reviews${stats?.reviewCount ? ` (${stats.reviewCount})` : ""}`,
             ],
-            ["overview", "About"],
+            ["team", "Team"],
           ].map(([section, label]) => (
             <a
               key={section}
@@ -685,6 +725,12 @@ export function ProviderProfilePage() {
               </p>
             )}
             <dl className="company-about-facts">
+              {c.location && (
+                <div>
+                  <dt>Based in</dt>
+                  <dd>{c.location}</dd>
+                </div>
+              )}
               {c.type?.trim() && (
                 <div>
                   <dt>Business type</dt>
@@ -709,6 +755,17 @@ export function ProviderProfilePage() {
                   <dd>{c.established}</dd>
                 </div>
               )}
+              {c.phone && (
+                <div>
+                  <dt>Phone</dt>
+                  <dd>
+                    <a href={"tel:" + c.phone.replace(/[^+\d]/g, "")}>
+                      <Phone size={14} />
+                      {c.phone}
+                    </a>
+                  </dd>
+                </div>
+              )}
               {c.website && (
                 <div>
                   <dt>Website</dt>
@@ -724,15 +781,16 @@ export function ProviderProfilePage() {
             {c.capabilities && <ProviderSources data={c.capabilities} />}
           </section>
           {c.capabilities?.services.length ||
-          (!c.capabilities && services.length) ? (
+          services.length ||
+          c.project_types.length ? (
             <section
               className="profile-editorial-section"
               id="services"
-              hidden={activeSection !== "overview"}
+              hidden={activeSection !== "services"}
               data-profile-section
             >
               <h2>Services</h2>
-              {c.capabilities ? (
+              {c.capabilities?.services.length ? (
                 <ProviderServices data={c.capabilities} />
               ) : (
                 services.length > 0 && (
@@ -754,11 +812,12 @@ export function ProviderProfilePage() {
               )}
             </section>
           ) : null}
-          {activeSection === "overview" &&
+          {activeSection === "services" &&
             !(
               c.capabilities?.services.length ||
               services.length ||
-              c.capabilities?.products.length
+              c.capabilities?.products.length ||
+              c.project_types.length
             ) && (
               <section className="profile-editorial-section pp-tab-empty">
                 <h2>Services</h2>
@@ -774,14 +833,14 @@ export function ProviderProfilePage() {
                 )}
               </section>
             )}
-          {c.capabilities && activeSection === "overview" && (
+          {c.capabilities && activeSection === "services" && (
             <ProviderProducts data={c.capabilities} />
           )}
           {c.capabilities?.coverage.length || c.service_areas.length ? (
             <section
               className="profile-editorial-section"
               id="coverage"
-              hidden={activeSection !== "overview"}
+              hidden={activeSection !== "services"}
               data-profile-section
             >
               <h2>
@@ -903,7 +962,7 @@ export function ProviderProfilePage() {
               </div>
             </section>
           )}
-          {activeSection === "overview" &&
+          {activeSection === "credentials" &&
             !(
               profile.licenses?.length ||
               profile.insurance?.length ||
@@ -933,7 +992,7 @@ export function ProviderProfilePage() {
             <section
               className="profile-editorial-section"
               id="credentials"
-              hidden={activeSection !== "overview"}
+              hidden={activeSection !== "credentials"}
               data-profile-section
             >
               <span className="editorial-label">
@@ -1071,8 +1130,8 @@ export function ProviderProfilePage() {
               )}
             </section>
           )}
-          {activeSection === "overview" && (
-            <section className="profile-editorial-section">
+          {activeSection === "team" && (
+            <section className="profile-editorial-section" id="team">
               <p className="pd-eyebrow">THE PEOPLE BEHIND THE WORK</p>
               <h2>Company team</h2>
               {profile.team.length ? (
@@ -1218,11 +1277,20 @@ export function ProviderProfilePage() {
               </p>
             )}
             {c.capacity && <p className="company-muted-copy">{c.capacity}</p>}
+            {owner && (
+              <Link
+                className="pd-quiet company-availability-edit"
+                to="/settings/profile/coverage"
+              >
+                <CalendarDays size={14} />
+                Update availability
+              </Link>
+            )}
             {(services.length > 0 || c.service_areas.length > 0) && (
               <a
                 href="#services"
                 className="pd-quiet"
-                onClick={() => setActiveSection("overview")}
+                onClick={() => setActiveSection("services")}
               >
                 See services & service area
                 <ArrowRight size={14} />
@@ -1308,6 +1376,12 @@ export function ProviderProfilePage() {
                     profile.insurance?.length
                       ? `${profile.insurance.length} insurance ${profile.insurance.length === 1 ? "record" : "records"}`
                       : "",
+                    c.license_details && !profile.licenses?.length
+                      ? "License details available"
+                      : "",
+                    c.insurance_details && !profile.insurance?.length
+                      ? "Insurance details available"
+                      : "",
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -1315,11 +1389,13 @@ export function ProviderProfilePage() {
               )}
               {(credentials.length > 0 ||
                 !!profile.licenses?.length ||
-                !!profile.insurance?.length) && (
+                !!profile.insurance?.length ||
+                c.license_details ||
+                c.insurance_details) && (
                 <a
                   className="pd-quiet"
                   href="#credentials"
-                  onClick={() => setActiveSection("overview")}
+                  onClick={() => setActiveSection("credentials")}
                 >
                   View all qualifications
                   <ArrowRight size={14} />
