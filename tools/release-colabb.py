@@ -20,6 +20,9 @@ CONTAINERS = {'app': 'connect-production-app-1', 'jobs': 'connect-production-job
 NETWORK_MIGRATION = '043_network_post_types.sql'
 COMPANY_TYPES_MIGRATION = '044_company_business_types.sql'
 EVENTS_MIGRATION = '045_company_events.sql'
+RFP_MIGRATION = '046_rfps.sql'
+RFP_TABLES = ('rfps', 'rfp_versions', 'rfp_invitations', 'rfp_saved', 'rfp_proposals', 'rfp_proposal_versions', 'rfp_files')
+RFP_FUNCTIONS = ('rfp_can_read(uuid,uuid)',)
 NETWORK_TABLES = (
     'network_administrators', 'network_communities', 'network_members', 'network_invitations',
     'network_posts', 'network_files', 'network_post_files', 'network_drafts',
@@ -102,6 +105,57 @@ def check_network_http():
     return {'networkGuestStatus': 401, 'networkAsset': network_asset}
 
 
+
+def check_rfp_schema():
+    tables = ','.join("'" + name + "'" for name in RFP_TABLES)
+    functions = ','.join("'" + name + "'" for name in RFP_FUNCTIONS)
+    query = f"""SELECT json_build_object(
+        'migrationApplied', EXISTS(SELECT 1 FROM public.schema_migrations WHERE name='{RFP_MIGRATION}'),
+        'missingTables', ARRAY(SELECT name FROM unnest(ARRAY[{tables}]) AS name WHERE to_regclass('public.' || name) IS NULL),
+        'missingFunctions', ARRAY(SELECT name FROM unnest(ARRAY[{functions}]) AS name WHERE to_regprocedure('public.' || name) IS NULL),
+        'selectionConstraint', EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.rfps') AND conname='rfp_selected_proposal_same_rfp' AND contype='f' AND condeferrable)
+    )"""
+    schema = json.loads(output(['docker', 'exec', DB, 'psql', '-X', '-U', 'connect', '-d', 'connect',
+                                '-v', 'ON_ERROR_STOP=1', '-Atc', query]))
+    if schema.get('migrationApplied') is not True:
+        raise RuntimeError('Required RFP migration ' + RFP_MIGRATION + ' has not been applied.')
+    if schema.get('missingTables') != [] or schema.get('missingFunctions') != [] or schema.get('selectionConstraint') is not True:
+        raise RuntimeError('RFP schema is incomplete: ' + json.dumps(schema, sort_keys=True))
+    return {'rfpMigration': RFP_MIGRATION, 'rfpSchema': 'complete'}
+
+
+def check_rfp_http():
+    status = output(['curl', '--silent', '--show-error', '--max-time', '20', '--output', '/dev/null',
+                     '--write-out', '%{http_code}', 'http://127.0.0.1:14100/api/rfps'])
+    if status != '401':
+        raise RuntimeError('Guest RFP directory must return 401; received ' + status + '.')
+    page = request('/network/rfps')
+    assets = re.findall(r'(?:src|href)="(/assets/[^" ]+\.(?:js|css))"', page)
+    if 'Colabb' not in page or not any(asset.endswith('.js') for asset in assets):
+        raise RuntimeError('Colabb RFP entry page is unavailable.')
+    pending, visited, rfp_asset = list(assets), set(), None
+    while pending:
+        asset = pending.pop()
+        if asset in visited:
+            continue
+        visited.add(asset)
+        body = request(asset)
+        if not body.strip() or re.match(r'\s*<(?:!doctype\s+html|html)\b', body, re.I):
+            raise RuntimeError('RFP static asset is missing or returned HTML: ' + asset)
+        if asset.endswith('.js'):
+            # A navigation link alone must not pass this gate. Require the real
+            # RFP proposal submission contract in a reachable application chunk.
+            if '/rfps/' in body and '/proposal/submit' in body:
+                rfp_asset = asset
+            for child in re.findall(r"\b(?:from\s*|import\s*(?:\(\s*)?)[\"']((?:\./|/assets/)[^\"']+\.(?:js|css))[\"']", body):
+                child = '/assets/' + child[2:] if child.startswith('./') else child
+                if re.fullmatch(r'/assets/[A-Za-z0-9_.-]+\.(?:js|css)', child):
+                    pending.append(child)
+    if rfp_asset is None:
+        raise RuntimeError('The served Colabb assets do not include the RFP proposal flow.')
+    return {'rfpGuestStatus': 401, 'rfpAsset': rfp_asset}
+
+
 def check_company_type_schema():
     query = f"""SELECT json_build_object(
         'migrationApplied', EXISTS(SELECT 1 FROM public.schema_migrations WHERE name='{COMPANY_TYPES_MIGRATION}'),
@@ -119,7 +173,7 @@ def backup_metadata(previous, next_sha):
     return {
         'previous': previous,
         'next': next_sha,
-        'database': 'migrations through ' + EVENTS_MIGRATION + '; existing company data is retained; event participation imports are explicit and separately audited',
+        'database': 'migrations through ' + RFP_MIGRATION + '; existing company and job data is retained; RFP tables are additive; event participation imports are explicit and separately audited',
         'backupScope': 'This Connect Postgres database and protected app configuration on this host only',
         'excludedFromBackup': 'Uploaded attachment bytes and off-host copies; the existing upload volume is preserved, not backed up by this script',
     }
@@ -174,7 +228,7 @@ def smoke():
     for asset in re.findall(r'(?:src|href)="(/assets/[^" ]+\.(?:js|css))"', home):
         request(asset)
     return {'providerCount': providers.get('total'), 'certificationChoices': len(taxonomy['directoryCredentials']),
-            **check_network_http()}
+            **check_network_http(), **check_rfp_http()}
 
 
 def main():
@@ -238,7 +292,7 @@ console.log('Both frontends, migrations and API dependencies are readable by the
             run(['git', '-C', str(BASE), 'checkout', '--detach', args.sha])
             changed = True
             composition(args.sha, 'run', '--rm', '--no-deps', 'app', 'node', 'apps/api/dist/migrate.js')
-            schema = {**check_network_schema(), **check_company_type_schema()}
+            schema = {**check_network_schema(), **check_company_type_schema(), **check_rfp_schema()}
             event_schema = output(['docker', 'exec', DB, 'psql', '-X', '-U', 'connect', '-d', 'connect',
                 '-v', 'ON_ERROR_STOP=1', '-Atc',
                 "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE name='" + EVENTS_MIGRATION + "') AND to_regclass('public.company_public_events') IS NOT NULL AND to_regclass('public.company_event_imports') IS NOT NULL"])

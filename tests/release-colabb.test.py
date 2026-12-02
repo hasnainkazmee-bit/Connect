@@ -44,6 +44,50 @@ class NetworkReleaseChecks(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, message):
                     release.check_network_schema()
 
+    def test_rfp_schema_requires_migration_tables_acl_and_award_integrity(self):
+        state = {'migrationApplied': True, 'missingTables': [], 'missingFunctions': [], 'selectionConstraint': True}
+        with patch.object(release, 'output', return_value=json.dumps(state)) as output:
+            self.assertEqual(release.check_rfp_schema()['rfpMigration'], '046_rfps.sql')
+        query = output.call_args.args[0][-1]
+        for name in ('046_rfps.sql', *release.RFP_TABLES, *release.RFP_FUNCTIONS, 'rfp_selected_proposal_same_rfp'):
+            self.assertIn(name, query)
+        for invalid, message in [
+            ({**state, 'migrationApplied': False}, 'has not been applied'),
+            ({**state, 'missingTables': ['rfp_files']}, 'rfp_files'),
+            ({**state, 'missingFunctions': ['rfp_can_read(uuid,uuid)']}, 'rfp_can_read'),
+            ({**state, 'selectionConstraint': False}, 'incomplete'),
+            ({'migrationApplied': True}, 'incomplete'),
+        ]:
+            with self.subTest(invalid=invalid), patch.object(release, 'output', return_value=json.dumps(invalid)):
+                with self.assertRaisesRegex(RuntimeError, message):
+                    release.check_rfp_schema()
+
+    def rfp_assets(self):
+        return {
+            '/network/rfps': '<html><title>Colabb</title><script src="/assets/main.js"></script><link href="/assets/main.css"></html>',
+            '/assets/main.js': 'const page=()=>import("./rfp.js");',
+            '/assets/main.css': '.rfp-root{display:block}',
+            '/assets/rfp.js': 'const api="/rfps/"+id+"/proposal/submit";import"./rfp.css";',
+            '/assets/rfp.css': '.rfp-detail{display:grid}',
+        }
+
+    def test_rfp_guest_gate_and_real_proposal_chunk_are_required(self):
+        assets = self.rfp_assets()
+        with patch.object(release, 'output', return_value='401') as output, patch.object(release, 'request', side_effect=assets.__getitem__) as request:
+            self.assertEqual(release.check_rfp_http(), {'rfpGuestStatus': 401, 'rfpAsset': '/assets/rfp.js'})
+        self.assertEqual(output.call_args.args[0][-1], 'http://127.0.0.1:14100/api/rfps')
+        for asset in assets:
+            self.assertEqual([c.args[0] for c in request.call_args_list].count(asset), 1)
+        for status in ['200', '404', '500', '502']:
+            with self.subTest(status=status), patch.object(release, 'output', return_value=status), patch.object(release, 'request') as request:
+                with self.assertRaisesRegex(RuntimeError, 'must return 401'):
+                    release.check_rfp_http()
+                request.assert_not_called()
+        for replacement, message in [('', 'static asset'), ('<!doctype html><html>fallback</html>', 'returned HTML'), ('const link="/network/rfps/";', 'do not include')]:
+            with self.subTest(replacement=replacement), patch.object(release, 'output', return_value='401'), patch.object(release, 'request', side_effect={**assets, '/assets/rfp.js': replacement}.__getitem__):
+                with self.assertRaisesRegex(RuntimeError, message):
+                    release.check_rfp_http()
+
     def network_assets(self):
         return {
             '/network': '<html><title>Colabb</title><script src="/assets/main.js"></script><link href="/assets/main.css"></html>',
@@ -122,6 +166,9 @@ class NetworkReleaseChecks(unittest.TestCase):
         with patch.object(release, 'request', side_effect=response), patch.object(release, 'check_network_http', side_effect=RuntimeError('Network unavailable')):
             with self.assertRaisesRegex(RuntimeError, 'Network unavailable'):
                 release.smoke()
+        with patch.object(release, 'request', side_effect=response), patch.object(release, 'check_network_http', return_value={}), patch.object(release, 'check_rfp_http', side_effect=RuntimeError('RFP unavailable')):
+            with self.assertRaisesRegex(RuntimeError, 'RFP unavailable'):
+                release.smoke()
         for invalid in [None, {}, 'RE+ 2026']:
             def old_contract(path, cookie=None):
                 if path == '/api/jobs/providers':
@@ -132,45 +179,49 @@ class NetworkReleaseChecks(unittest.TestCase):
                     release.smoke()
 
     def test_schema_failure_prevents_new_service_start_and_records_backup_boundary(self):
-        previous, next_sha = 'a' * 40, 'b' * 40
-        with tempfile.TemporaryDirectory() as directory:
-            base, releases = Path(directory) / 'connect', Path(directory) / 'releases'
-            base.mkdir()
-            releases.mkdir()
-            env = f'CONNECT_RELEASE={previous}\nCONNECT_WEB_UI=colabb\n'
-            (base / '.env.production').write_text(env)
-            (releases / f'colabb-{next_sha}.prepared.json').write_text(json.dumps({
-                'sha': next_sha, 'previous': previous, 'app': 'app-image', 'jobs': 'jobs-image',
-            }))
-            def image_output(command):
-                return 'app-image' if command[-1].startswith('connect-app:') else 'jobs-image'
-            with contextlib.ExitStack() as stack:
-                stack.enter_context(patch.object(release, 'BASE', base))
-                stack.enter_context(patch.object(release, 'RELEASES', releases))
-                stack.enter_context(patch.object(release, 'check_current'))
-                stack.enter_context(patch.object(release, 'output', side_effect=image_output))
-                stack.enter_context(patch.object(release, 'run'))
-                composition = stack.enter_context(patch.object(release, 'composition'))
-                stack.enter_context(patch.object(release, 'await_ready'))
-                smoke = stack.enter_context(patch.object(release, 'smoke'))
-                stack.enter_context(patch.object(release, 'check_network_schema', side_effect=RuntimeError('Network schema is incomplete')))
-                stack.enter_context(patch.object(release.os, 'umask'))
-                stack.enter_context(patch('sys.argv', ['release-colabb.py', 'deploy', next_sha, '--expected', previous]))
-                stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
-                with self.assertRaisesRegex(RuntimeError, 'schema is incomplete'):
-                    release.main()
-            operations = [call.args for call in composition.call_args_list]
-            self.assertEqual(operations[0], (next_sha, 'run', '--rm', '--no-deps', 'app', 'node', 'apps/api/dist/migrate.js'))
-            self.assertNotIn((next_sha, 'up', '-d', '--no-deps', 'jobs', 'app'), operations)
-            self.assertIn((previous, 'up', '-d', '--no-deps', 'jobs', 'app'), operations)
-            smoke.assert_not_called()
-            self.assertEqual((base / '.env.production').read_text(), env)
-            metadata = json.loads(next(releases.glob('colabb-backup-*/release.json')).read_text())
-            self.assertIn('045_company_events.sql', metadata['database'])
-            self.assertNotIn('041', metadata['database'])
-            self.assertIn('Uploaded attachment bytes', metadata['excludedFromBackup'])
-            self.assertIn('not backed up', metadata['excludedFromBackup'])
-            self.assertIn('host only', metadata['backupScope'])
+        for failed_check in ['check_network_schema', 'check_rfp_schema']:
+            previous, next_sha = 'a' * 40, 'b' * 40
+            with tempfile.TemporaryDirectory() as directory:
+                base, releases = Path(directory) / 'connect', Path(directory) / 'releases'
+                base.mkdir()
+                releases.mkdir()
+                env = f'CONNECT_RELEASE={previous}\nCONNECT_WEB_UI=colabb\n'
+                (base / '.env.production').write_text(env)
+                (releases / f'colabb-{next_sha}.prepared.json').write_text(json.dumps({
+                    'sha': next_sha, 'previous': previous, 'app': 'app-image', 'jobs': 'jobs-image',
+                }))
+                def image_output(command):
+                    return 'app-image' if command[-1].startswith('connect-app:') else 'jobs-image'
+                with contextlib.ExitStack() as stack:
+                    stack.enter_context(patch.object(release, 'BASE', base))
+                    stack.enter_context(patch.object(release, 'RELEASES', releases))
+                    stack.enter_context(patch.object(release, 'check_current'))
+                    stack.enter_context(patch.object(release, 'output', side_effect=image_output))
+                    stack.enter_context(patch.object(release, 'run'))
+                    composition = stack.enter_context(patch.object(release, 'composition'))
+                    stack.enter_context(patch.object(release, 'await_ready'))
+                    smoke = stack.enter_context(patch.object(release, 'smoke'))
+                    stack.enter_context(patch.object(release, 'check_network_schema', return_value={}))
+                    stack.enter_context(patch.object(release, 'check_company_type_schema', return_value={}))
+                    stack.enter_context(patch.object(release, 'check_rfp_schema', return_value={}))
+                    stack.enter_context(patch.object(release, failed_check, side_effect=RuntimeError('Required schema is incomplete')))
+                    stack.enter_context(patch.object(release.os, 'umask'))
+                    stack.enter_context(patch('sys.argv', ['release-colabb.py', 'deploy', next_sha, '--expected', previous]))
+                    stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+                    with self.assertRaisesRegex(RuntimeError, 'schema is incomplete'):
+                        release.main()
+                operations = [call.args for call in composition.call_args_list]
+                self.assertEqual(operations[0], (next_sha, 'run', '--rm', '--no-deps', 'app', 'node', 'apps/api/dist/migrate.js'))
+                self.assertNotIn((next_sha, 'up', '-d', '--no-deps', 'jobs', 'app'), operations)
+                self.assertIn((previous, 'up', '-d', '--no-deps', 'jobs', 'app'), operations)
+                smoke.assert_not_called()
+                self.assertEqual((base / '.env.production').read_text(), env)
+                metadata = json.loads(next(releases.glob('colabb-backup-*/release.json')).read_text())
+                self.assertIn('046_rfps.sql', metadata['database'])
+                self.assertNotIn('041', metadata['database'])
+                self.assertIn('Uploaded attachment bytes', metadata['excludedFromBackup'])
+                self.assertIn('not backed up', metadata['excludedFromBackup'])
+                self.assertIn('host only', metadata['backupScope'])
 
 
 if __name__ == '__main__':

@@ -48,6 +48,7 @@ import {
 import { usePageGuard } from "./page-navigation";
 import { InboxSections } from "./inbox-sections";
 import "./brand/company-inbox.css";
+import "./brand/social-company-workspace.css";
 
 const destination = (id: string) =>
   `/inbox/companies?company=${encodeURIComponent(id)}`;
@@ -69,15 +70,18 @@ const fileSize = (size: number) =>
 
 function CompanyLogo({ company }: { company: Company }) {
   const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [company.logo_url]);
   return (
     <span className="cmi-logo">
       {company.logo_url && !failed ? (
         <img
           src={company.logo_url}
           alt={`${company.name} logo`}
+          decoding="async"
+          referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
         />
-      ) : null}
+      ) : <Building2 size={22} aria-hidden="true" />}
     </span>
   );
 }

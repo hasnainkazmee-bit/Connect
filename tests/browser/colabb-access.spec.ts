@@ -124,37 +124,71 @@ test.describe("Colabb access and interface selection", () => {
     });
     expect(registered.status()).toBe(201);
     const owner = await registered.json();
-    const profileResponse = await request.get("/api/companies/" + owner.activeCompanyId);
+    const profileResponse = await request.get(
+      "/api/companies/" + owner.activeCompanyId,
+    );
     expect(profileResponse.ok()).toBeTruthy();
     const { company } = await profileResponse.json();
     const profilePath = "/" + (company.username || company.slug);
-    const body = "Preserved company announcement for the independent frontend boundary test " + suffix;
+    const body =
+      "Preserved company announcement for the independent frontend boundary test " +
+      suffix;
     const published = await request.post("/api/posts", { multipart: { body } });
     expect(published.status()).toBe(201);
 
     await page.goto("/_interface/connect");
-    await expect(page.getByRole("link", { name: "Connect by Sunhub home", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Connect by Sunhub home", exact: true }),
+    ).toBeVisible();
     await page.goto(profilePath);
-    await expect(page.getByRole("heading", { name: companyName, exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: companyName, exact: true }),
+    ).toBeVisible();
     await expect(page.getByText(body, { exact: true })).toBeVisible();
 
     await page.goto("/_interface/colabb");
-    await expect(page.getByRole("link", { name: "Colabb home", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Colabb home", exact: true }),
+    ).toBeVisible();
     const socialRequests: string[] = [];
     page.on("request", (sent) => {
-      if (/^\/api\/(feed|posts|publications|social)(\/|\?|$)/.test(new URL(sent.url()).pathname + new URL(sent.url()).search)) {
+      if (
+        /^\/api\/(feed|posts|publications|social)(\/|\?|$)/.test(
+          new URL(sent.url()).pathname + new URL(sent.url()).search,
+        )
+      ) {
         socialRequests.push(sent.url());
       }
     });
     await page.goto(profilePath);
-    await expect(page.getByRole("heading", { name: companyName, level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Latest updates.", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Updates", exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: companyName, level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Latest updates.", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Updates", exact: true }),
+    ).toHaveCount(0);
     await expect(page.getByText(body, { exact: true })).toHaveCount(0);
-    await expect(page.getByRole("navigation", { name: "Company profile sections" }).getByRole("link", { name: "Posts", exact: true })).toHaveAttribute("href", "/network/companies/" + company.id);
+    const postsTab = page
+      .getByRole("navigation", { name: "Company profile sections" })
+      .getByRole("link", { name: "Posts", exact: true });
+    await expect(postsTab).toHaveAttribute("href", "#posts");
+    await postsTab.click();
+    await expect(postsTab).toHaveAttribute("aria-current", "page");
+    await expect(
+      page.getByRole("region", { name: `Posts from ${companyName}` }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Sign in to see posts", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(body, { exact: true })).toHaveCount(0);
     expect(socialRequests).toEqual([]);
     // The normal profile data still loads after retiring its social feed.
-    expect((await page.request.get("/api/jobs/providers/" + company.id)).ok()).toBeTruthy();
+    expect(
+      (await page.request.get("/api/jobs/providers/" + company.id)).ok(),
+    ).toBeTruthy();
   });
 
   test("interface switches wait for hydration and persist after reload", async ({

@@ -10,6 +10,7 @@ const windows = [
   { width: 768, height: 1024 },
   { width: 1024, height: 768 },
   { width: 1221, height: 900 },
+  { width: 1366, height: 768 },
   { width: 1440, height: 1000 },
   { width: 1920, height: 1080 },
   { width: 2560, height: 1440 },
@@ -70,7 +71,7 @@ for (const viewport of windows) {
     await page.context().request.get("/_interface/colabb");
     await page.goto("/directory");
     await expect(page).toHaveURL(/\/providers$/);
-    await expect(page.getByRole("heading", { name: "Find a company for the work." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Find your next working connection." })).toBeVisible();
     // Text can already exist behind the startup cover. Wait for its real
     // interactive handoff before fill(), which can write to an inert input.
     await expect(page.locator("#root")).not.toHaveAttribute("inert", "");
@@ -81,8 +82,10 @@ for (const viewport of windows) {
     await expect(cards).toHaveCount(2);
     await expect(cards.filter({ hasText: names[0] }).locator(".cd-identity")).toHaveText("On Colabb");
     await expect(cards.filter({ hasText: names[0] }).locator(".cd-identity svg")).toBeVisible();
+    await expect(cards.filter({ hasText: names[0] }).getByRole("button", { name: "Follow", exact: true })).toHaveAttribute("aria-pressed", "false");
     expect(badgeRequests).toEqual([]);
     await expect(cards.filter({ hasText: names[1] }).locator(".cd-identity")).toHaveText("Public listing");
+    await expect(cards.filter({ hasText: names[1] }).getByRole("button", { name: "Follow", exact: true })).toHaveCount(0);
     await expect(cards.filter({ hasText: names[1] }).getByText("Personnel qualification", { exact: true })).toBeVisible();
     if ([320, 1920].includes(viewport.width)) {
       await page.screenshot({ path: testInfo.outputPath(`companies-${viewport.width}.png`), fullPage: true });
@@ -122,16 +125,14 @@ for (const viewport of windows) {
       expect(control.width, control.selector).toBeGreaterThanOrEqual(100);
     }
     for (const width of geometry.icons) expect(width).toBeLessThanOrEqual(30);
-    const contentFraction = viewport.width > 1200 ? 0.8 : 0.9;
-    expect(geometry.content.width).toBeCloseTo(viewport.width * contentFraction, 0);
-    expect(geometry.header.left).toBeCloseTo(geometry.content.left, 0);
-    if (viewport.width >= 1800) {
-      // Wide-screen cards share a row and align even when their data differs.
-      expect(geometry.cards[0].top).toBeCloseTo(geometry.cards[1].top, 0);
-      expect(geometry.cards[0].height).toBeCloseTo(geometry.cards[1].height, 0);
-    } else {
-      expect(geometry.cards[1].top).toBeGreaterThanOrEqual(geometry.cards[0].bottom);
-    }
+    // The social-first directory keeps readable full-width rows inside a
+    // centered, capped workspace instead of stretching cards on wide screens.
+    expect(geometry.content.width).toBeLessThanOrEqual(1340);
+    expect(geometry.content.width).toBeGreaterThanOrEqual(Math.min(1340, viewport.width * 0.8) - 1);
+    expect(geometry.content.left).toBeCloseTo((viewport.width - geometry.content.width) / 2, 0);
+    expect(geometry.cards[1].top).toBeGreaterThanOrEqual(geometry.cards[0].bottom);
+    expect(geometry.cards[0].left).toBeCloseTo(geometry.cards[1].left, 0);
+    expect(geometry.cards[0].width).toBeCloseTo(geometry.cards[1].width, 0);
 
     // Participation, type and geography all filter the real paginated endpoint.
     await filters.getByRole("button", { name: "On Colabb", exact: true }).click();

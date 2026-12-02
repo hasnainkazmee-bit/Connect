@@ -10,12 +10,15 @@ import { api } from "../api";
 import { companyTypes } from "../../../api/src/shared/company-types";
 import { useApp } from "../context";
 import { CompanyMessageLink } from "../company-message-link";
+import { useCompanyFollowing } from "../company-follow";
+import { Check, Plus } from "lucide-react";
 import { Logo } from "../identity";
 import { CompanyEvents } from "../company-events";
 import type { Company } from "../types";
 import { BrandIcon as Icon } from "./icons";
 import "./companies-reference.css";
 import "./company-cards.css";
+import "./social-company-workspace.css";
 
 type Credential = {
   value: string;
@@ -57,6 +60,7 @@ const services = [
 ];
 export function ColabbCompanies() {
   const { company } = useApp();
+  const follows = useCompanyFollowing();
   const { page: routePage } = useParams();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -136,9 +140,9 @@ export function ColabbCompanies() {
       <header className="cd-heading">
         <div>
           <p className="pd-eyebrow">COMPANIES</p>
-          <h1>Find a company for the work.</h1>
+          <h1>Find your next working connection.</h1>
           <p>
-            Explore services, relevant experience and the places companies work.
+            Discover companies, follow their work and find the expertise your project needs.
           </p>
         </div>
         <div className="cd-start">
@@ -355,7 +359,7 @@ export function ColabbCompanies() {
               <p>
                 {sample
                   ? "Fictional companies for testing"
-                  : "Company profiles, work and experience"}
+                  : "More complete profiles appear first, with companies on Colabb prioritised"}
               </p>
             </div>
           </div>
@@ -387,6 +391,9 @@ export function ColabbCompanies() {
                   key={c.id}
                   company={c}
                   ownCompanyId={company?.id}
+                  following={follows.following.includes(c.id)}
+                  followDisabled={!!follows.busy || follows.loading}
+                  onFollow={() => void follows.toggle(c.id)}
                 />
               ))}
             </div>
@@ -467,9 +474,15 @@ const distinct = (values: string[] = []) => [
 function CompanyCard({
   company: c,
   ownCompanyId,
+  following,
+  followDisabled,
+  onFollow,
 }: {
   company: Provider;
   ownCompanyId?: string;
+  following: boolean;
+  followDisabled: boolean;
+  onFollow: () => void;
 }) {
   const href = profileUrl(c);
   const services = distinct(c.services?.length ? c.services : c.trades);
@@ -653,18 +666,18 @@ function CompanyCard({
         </div>
         <div className="cd-company-actions">
           {c.on_colabb === true && c.id !== ownCompanyId && (
+            <button className="cd-button cd-follow-button" aria-pressed={following} disabled={followDisabled} onClick={onFollow}>
+              {following ? <Check size={16} /> : <Plus size={16} />}
+              {following ? "Following" : "Follow"}
+            </button>
+          )}
+          {c.on_colabb === true && c.id !== ownCompanyId && (
             <CompanyMessageLink company={c} className="cd-button" compact />
           )}
-          <Link className="cd-button" to={href}>
+          <Link className="cd-button cd-view-company" to={href}>
             View company
             <Icon name="arrow-right" size={16} />
           </Link>
-          {c.on_colabb === true && c.id !== ownCompanyId && (
-            <Link className="cd-button cd-primary" to={href + "?action=invite"}>
-              <Icon name="invite" size={16} />
-              Invite to a job
-            </Link>
-          )}
         </div>
       </footer>
     </article>

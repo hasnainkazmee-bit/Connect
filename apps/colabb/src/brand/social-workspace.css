@@ -1,0 +1,249 @@
+/* Social-first application shell. The public marketing composition keeps its own rules. */
+body:has(.jobs-site-header) {
+  --canvas: #f5f5f5;
+  --field: #f3f4f4;
+  --line: #e1e3e4;
+  --ink: #1b2e38;
+  --muted: #697278;
+  background: var(--canvas);
+}
+.jobs-site-header {
+  background: #fff;
+  border-bottom: 1px solid #e1e3e4;
+  box-shadow: none;
+  position: sticky;
+  top: 0;
+  z-index: 70;
+}
+.jobs-header-inner {
+  min-height: 76px;
+  max-width: 1580px;
+  padding: 0 32px;
+  gap: 32px;
+}
+.jobs-site-header .jobs-brand img {
+  width: 174px;
+  height: auto;
+  max-height: 38px;
+}
+.jobs-top-nav {
+  gap: 28px;
+}
+.jobs-top-nav > a {
+  background: transparent !important;
+  border-radius: 0 !important;
+  border-color: transparent !important;
+  min-height: 76px;
+  font-size: 13px;
+  font-weight: 750;
+  padding: 0 2px;
+  position: relative;
+}
+.jobs-top-nav > a.active:after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 0;
+  height: 3px;
+  background: var(--orange);
+  border-radius: 0;
+}
+.jobs-header-actions .header-post-job {
+  border-radius: 8px;
+  min-height: 42px;
+  font-size: 13px;
+  padding: 10px 16px;
+}
+.jobs-header-actions {
+  gap: 14px;
+}
+.jobs-header-actions .jobs-icon-button {
+  width: 42px;
+  height: 42px;
+}
+.jobs-site-header .company-logo {
+  border-color: #e5e7e8;
+  border-radius: 8px;
+}
+.app-main .fw-page {
+  max-width: 1240px;
+  padding-top: 32px;
+}
+.fw-heading h1 {
+  font-size: 32px;
+}
+.fw-results .fw-job {
+  border-radius: 12px;
+  border-color: #e1e3e4;
+  background: #fff;
+  padding: 25px 28px;
+}
+.fw-job .fw-job-copy h2 {
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.fw-job .fw-job-copy p {
+  font-size: 14px;
+  color: #667078;
+}
+.fw-job .fw-budget {
+  background: #f7f7f7;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 14px 18px;
+  min-width: 170px;
+}
+.fw-job .fw-job-top {
+  margin-bottom: 15px;
+}
+.fw-job .fw-category {
+  background: #f4f4f4;
+  border-radius: 5px;
+  padding: 5px 8px;
+}
+.fw-job .fw-facts {
+  border-top: 1px solid #ededed;
+  padding-top: 19px;
+}
+.fw-job .fw-view-job {
+  background: var(--orange);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 11px 15px;
+}
+.fw-search-form {
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+.fw-page .fw-search-form input,
+.fw-page .fw-search-form select {
+  background: #f5f5f5 !important;
+  border-radius: 7px !important;
+}
+.fw-job:hover {
+  border-color: #bcc2c5;
+}
+.jobs-page .jobs-panel {
+  border-radius: 12px;
+  border-color: #e1e3e4;
+}
+.jobs-page .jobs-button,
+.quote-decision-page .jobs-button {
+  border-radius: 8px;
+}
+.jobs-page .job-status {
+  border-radius: 5px;
+  background: #f5f5f5;
+}
+.jobs-page .job-logo {
+  border-radius: 9px;
+}
+.jobs-page .job-back {
+  margin-bottom: 16px;
+}
+.jobs-page .job-progress-top,
+.jobs-page .job-workspace-header {
+  background: #fff;
+}
+.jobs-page input:focus,
+.jobs-page textarea:focus,
+.jobs-page select:focus {
+  outline: 2px solid #bc7745;
+  outline-offset: 2px;
+}
+.jobs-page .jobs-primary {
+  background: #ff6a00;
+  color: #1b2e38;
+}
+.jobs-page .jobs-primary:hover {
+  background: #ef6100;
+}
+@media (max-width: 1200px) {
+  .jobs-header-inner {
+    padding: 0 24px;
+    gap: 20px;
+  }
+  .jobs-top-nav {
+    gap: 20px;
+  }
+  .jobs-site-header .jobs-brand img {
+    width: 156px;
+  }
+  .jobs-header-actions {
+    gap: 9px;
+  }
+}
+@media (max-width: 850px) {
+  .jobs-header-inner {
+    padding: 0 16px;
+    gap: 12px;
+  }
+  .jobs-top-nav {
+    gap: 15px;
+  }
+  .jobs-top-nav > a {
+    font-size: 12px;
+    min-height: 64px;
+  }
+  .jobs-site-header .jobs-brand img {
+    width: 145px;
+  }
+  .jobs-header-inner {
+    min-height: 64px;
+  }
+  .jobs-header-actions .header-post-job {
+    font-size: 11px;
+    padding: 9px 11px;
+  }
+  .fw-results .fw-job {
+    padding: 21px;
+  }
+  .fw-job .fw-job-copy h2 {
+    font-size: 23px;
+  }
+}
+@media (max-width: 600px) {
+  .jobs-top-nav > a {
+    min-height: 44px;
+  }
+  .jobs-top-nav {
+    justify-content: space-around;
+    gap: 8px;
+  }
+  .jobs-header-inner {
+    width: 100%;
+    padding: 10px 14px 0;
+  }
+  .jobs-site-header .jobs-brand img {
+    width: 147px;
+  }
+  .fw-results .fw-job {
+    padding: 18px;
+  }
+  .fw-job .fw-job-copy h2 {
+    font-size: 21px;
+  }
+  .fw-job .fw-budget {
+    padding: 11px 12px;
+  }
+  .jobs-header-actions .header-post-job {
+    min-height: 38px;
+  }
+  .jobs-header-actions .jobs-icon-button {
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (max-width: 389px) {
+  .jobs-header-actions .header-post-job {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 12px;
+    gap: 0;
+    font-size: 0;
+  }
+}

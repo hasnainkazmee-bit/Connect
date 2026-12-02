@@ -3,6 +3,7 @@ import "./brand/foundation.css";
 import "./brand/colabb.css";
 import "./brand/settings.css";
 import "./brand/notices.css";
+import "./brand/social-workspace.css";
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -599,6 +600,14 @@ function App() {
 
             </Link>
             <nav className="jobs-top-nav" aria-label="Main navigation">
+              <NavLink
+                to="/network"
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                <Users size={17} />
+                Network
+              </NavLink>
+
               <Link
                 to="/jobs"
                 className={
@@ -606,8 +615,7 @@ function App() {
                     /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(
                       location.pathname,
                     )) ||
-                  location.pathname === "/jobs" ||
-                  (location.pathname === "/" && !!session.user)
+                  location.pathname === "/jobs"
                     ? "active"
                     : ""
                 }
@@ -616,8 +624,7 @@ function App() {
                     /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(
                       location.pathname,
                     )) ||
-                  location.pathname === "/jobs" ||
-                  (location.pathname === "/" && !!session.user)
+                  location.pathname === "/jobs"
                     ? "page"
                     : undefined
                 }
@@ -656,13 +663,6 @@ function App() {
               >
                 <Building2 size={17} />
                 Companies
-              </NavLink>
-              <NavLink
-                to="/network"
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                <Users size={17} />
-                Network
               </NavLink>
               {session.user ? (
                 <Link
@@ -749,7 +749,7 @@ function App() {
           <React.Suspense fallback={<Loading />}><Routes location={pageNavigation.active?.background || location}>
             <Route
               path="/"
-              element={session.user ? <FindWork /> : <ColabbMarketing />}
+              element={session.user ? <Navigate to="/network" replace /> : <ColabbMarketing />}
             />
             <Route
               path="/directory"

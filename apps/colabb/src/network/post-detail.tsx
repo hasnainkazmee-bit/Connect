@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   CornerDownRight,
-  ArrowUp,
+  Send,
   MessageCircle,
   X,
   LockKeyhole,
@@ -36,9 +36,13 @@ export function PostDetail({
   bootstrap: NetworkBootstrap;
   onBack: () => void;
 }) {
-  const resource = useNetworkResource<{ post: NetworkPost }>(`/posts/${id}`),
+  const resource = useNetworkResource<{ post: NetworkPost }>(
+      `/posts/${id}`,
+      bootstrap.viewer.company?.id || "",
+    ),
     comments = useNetworkResource<NetworkList<NetworkComment>>(
       `/posts/${id}/comments?limit=50`,
+      bootstrap.viewer.company?.id || "",
     );
   const [body, setBody] = useState(""),
     [reply, setReply] = useState<NetworkComment | null>(null),
@@ -52,12 +56,27 @@ export function PostDetail({
     ),
     [newCommentId, setNewCommentId] = useState("");
   const commentsPane = useRef<HTMLDivElement>(null);
+  const [params] = useSearchParams();
+  useEffect(() => {
+    if (!resource.loading && resource.data && params.get("comments") === "1") {
+      document
+        .getElementById("network-comments-heading")
+        ?.scrollIntoView({ block: "start" });
+      document
+        .getElementById("network-comment")
+        ?.focus({ preventScroll: true });
+    }
+  }, [resource.loading, resource.data?.post.id, params]);
   function focusComment() {
     const input = document.getElementById("network-comment");
     if (input) {
       input.focus({ preventScroll: true });
-      if (window.matchMedia("(max-width: 800px)").matches)
-        input.scrollIntoView({ block: "center", behavior: "smooth" });
+      input.scrollIntoView({
+        block: "center",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
     } else {
       document
         .querySelector(".nw-comment-gate")
@@ -72,12 +91,8 @@ export function PostDetail({
     if (!newCommentId) return;
     const element = document.getElementById(`network-comment-${newCommentId}`);
     const pane = commentsPane.current;
-    if (element && pane) {
-      pane.scrollTop +=
-        element.getBoundingClientRect().bottom -
-        pane.getBoundingClientRect().bottom +
-        20;
-    }
+    if (element && pane)
+      element.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [newCommentId]);
   useEffect(() => {
     const input = document.getElementById(
@@ -223,7 +238,11 @@ export function PostDetail({
               <NetworkPostCard
                 post={post}
                 detail
-                actions={{ ...actions, onPost: focusComment }}
+                actions={{
+                  ...actions,
+                  onPost: focusComment,
+                  onComments: focusComment,
+                }}
                 onUpdated={(post) => resource.setData({ post })}
               />
               {post.author_id === bootstrap.viewer.id &&
@@ -411,7 +430,10 @@ export function PostDetail({
                       }
                       disabled={busy || !body.trim()}
                     >
-                      <ArrowUp size={19} />
+                      <Send size={16} />
+                      <span>
+                        {busy ? "Sending…" : reply ? "Reply" : "Comment"}
+                      </span>
                     </button>
                   </div>
                   {error && (

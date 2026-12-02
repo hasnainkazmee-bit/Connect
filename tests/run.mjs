@@ -113,6 +113,7 @@ try {
     "tests/company-message-reads.test.mjs",
     "tests/accounts.test.mjs",
     "tests/company-business-types.test.mjs",
+    "tests/rfp-api.test.mjs",
     "tests/team-invitations.test.mjs",
     "tests/session-persistence.test.mjs",
     "tests/sunhub-sso.test.mjs",
@@ -132,6 +133,7 @@ try {
   ]) {
     env.REQUIRE_EMAIL_VERIFICATION = [
       "tests/accounts.test.mjs",
+      "tests/rfp-api.test.mjs",
       "tests/team-invitations.test.mjs",
     ].includes(suite)
       ? "true"

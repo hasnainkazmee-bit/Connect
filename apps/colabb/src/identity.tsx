@@ -2,10 +2,12 @@ import { useState } from "react";
 import type { Company } from "./types";
 const initials = (s: string) =>
   s
-    .split(" ")
+    .trim()
+    .split(/\s+/)
     .map((x) => x[0])
     .slice(0, 2)
-    .join("");
+    .join("")
+    .toUpperCase();
 export function Logo({
   company: c,
   size = "",
@@ -33,7 +35,7 @@ export function Logo({
             borderRadius: "inherit",
           }}
         />
-      ) : null}
+      ) : <span className="company-logo-initials" aria-hidden="true">{initials(c.name) || "C"}</span>}
     </span>
   );
 }

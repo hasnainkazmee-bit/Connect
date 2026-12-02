@@ -1,0 +1,298 @@
+/* Shared approved RFP components; scoped so marketing and retained Connect remain independent. */
+.rfp-root {
+  --line: #e1e3e4;
+  --muted: #697278;
+  --field: #f3f4f4;
+  min-width: 0;
+  color: var(--ink);
+  font-family: Manrope, Arial, sans-serif;
+}
+.rfp-root h1,
+.rfp-root h2,
+.rfp-root h3 {
+  line-height: 1.25;
+}
+.rfp-root .card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.rfp-root .btn {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  padding: 10px 16px;
+  white-space: nowrap;
+  line-height: 1.4;
+  background: #fff;
+  cursor: pointer;
+}
+.rfp-root .btn.primary {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--ink);
+}
+.rfp-root .btn.quiet {
+  background: transparent;
+  border-color: transparent;
+}
+.rfp-root .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.rfp-root .btn svg {
+  width: 18px;
+  height: 18px;
+}
+.rfp-root .page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+.rfp-root .page-heading h1 {
+  font-size: 32px;
+  margin: 0;
+}
+.rfp-root .page-heading p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.rfp-root .field {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 19px;
+  font-size: 13px;
+}
+.rfp-root .field-label {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-weight: 750;
+}
+.rfp-root .field-label small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.rfp-root input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.rfp-root select,
+.rfp-root textarea {
+  background: var(--field);
+  border: 1px solid #dfe2e3;
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 14px;
+  padding: 10px 12px;
+}
+.rfp-root .field.invalid input,
+.rfp-root .field.invalid textarea {
+  border-color: #b54b2b;
+}
+.rfp-root input[type="checkbox"],
+.rfp-root input[type="radio"] {
+  accent-color: var(--orange);
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.rfp-root .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  background: #f3f4f4;
+  border: 1px solid #e7e8e9;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.rfp-root .identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.rfp-root .identity-name {
+  font-size: 14px;
+  font-weight: 750;
+}
+.rfp-root .identity p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+.rfp-root .company-logo {
+  background: #fff;
+  border-radius: 9px;
+  flex: none;
+}
+.rfp-root .tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.rfp-root .tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 15px 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  min-height: 48px;
+}
+.rfp-root .tabs button.active {
+  color: var(--ink);
+}
+.rfp-root .tabs button.active:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--orange);
+}
+.rfp-root .tabs button span {
+  font-size: 10px;
+  background: #f1f2f3;
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+.rfp-root .empty-state {
+  padding: 50px 24px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.rfp-root .empty-state h2 {
+  margin: 15px 0;
+  font-size: 23px;
+}
+.rfp-root .empty-state p {
+  color: var(--muted);
+  max-width: 480px;
+  margin: 0 auto 22px;
+}
+.rfp-root .eyebrow {
+  font-size: 10px;
+  font-weight: 750;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.rfp-root .rfp-preserve-text,
+.rfp-root .rfp-review-brief > p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rfp-root .rfp-detail-card > .identity {
+  margin-bottom: 18px;
+}
+.rfp-root .rfp-detail-card > h3 {
+  margin-top: 24px;
+}
+.rfp-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 26px;
+}
+.rfp-loading {
+  padding: 40px 24px;
+  color: var(--muted);
+}
+.rfp-root .rfp-invite-list {
+  max-height: 50dvh;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.rfp-root .rfp-file-viewer {
+  z-index: 1500;
+}
+.rfp-root .rfp-date-summary strong {
+  font-size: 15px;
+}
+.rfp-root .rfp-local-note {
+  background: #f7f7f7;
+}
+.rfp-root .rfp-autosaved {
+  display: block;
+  line-height: 1.7;
+}
+.rfp-root .rfp-scope-options label {
+  display: flex;
+}
+.rfp-root .rfp-detail-card {
+  margin-top: 18px;
+}
+.rfp-root .rfp-builder-grid {
+  align-items: start;
+}
+.rfp-root .rfp-file-viewer > header {
+  background: white;
+}
+.rfp-root .rfp-file-viewer > header .btn {
+  flex: none;
+}
+.rfp-root .rfp-file-viewer > img,
+.rfp-root .rfp-file-viewer > iframe {
+  min-height: 0;
+}
+.rfp-root fieldset[disabled] {
+  opacity: 0.8;
+}
+.rfp-root .rfp-file-name {
+  text-align: left;
+}
+@media (max-width: 600px) {
+  .rfp-root .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .rfp-root .page-heading h1 {
+    font-size: 27px;
+  }
+  .rfp-root .tabs {
+    gap: 16px;
+  }
+  .rfp-root .tabs button {
+    font-size: 12px;
+  }
+  .rfp-root .rfp-date-summary strong {
+    font-size: 12px;
+  }
+  .rfp-root .rfp-file-viewer > header > a {
+    font-size: 0;
+    padding: 10px;
+  }
+  .rfp-root .rfp-file-viewer > header > a svg {
+    width: 17px;
+  }
+  .rfp-root .btn {
+    white-space: normal;
+  }
+  .rfp-root .rfp-detail-actions {
+    gap: 12px;
+  }
+  .rfp-root .rfp-submission-preview .badge {
+    max-width: 74px;
+  }
+}

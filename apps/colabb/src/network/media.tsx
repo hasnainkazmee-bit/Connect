@@ -80,19 +80,30 @@ export function NetworkMedia({
                   type="button"
                   key={file.id}
                   className="nw-gallery-slide"
-                  onClick={() => onOpenPost ? onOpenPost() : onOpen(file)}
-                  aria-label={onOpenPost
-                    ? `View post and comments, image ${i + 1} of ${images.length}`
-                    : `Open ${file.name}, image ${i + 1} of ${images.length}`}
+                  onClick={() => (onOpenPost ? onOpenPost() : onOpen(file))}
+                  aria-label={
+                    onOpenPost
+                      ? `View post and comments, image ${i + 1} of ${images.length}`
+                      : `Open ${file.name}, image ${i + 1} of ${images.length}`
+                  }
                 >
                   <img
                     src={fileUrl(file)}
                     alt={file.name}
                     loading="lazy"
+                    decoding="async"
                   />
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              className="nw-gallery-expand"
+              aria-label="Open image full screen"
+              onClick={() => onOpen(images[index] || images[0])}
+            >
+              <Maximize2 size={16} />
+            </button>
             {images.length > 1 && (
               <>
                 <span className="nw-gallery-count">

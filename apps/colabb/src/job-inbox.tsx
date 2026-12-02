@@ -45,6 +45,7 @@ import { ProjectActivity, pendingActivityCount } from "./project-activity";
 import { ChatEmojiPicker } from "./chat-emoji-picker";
 import { BrandIcon } from "./brand/icons";
 import "./brand/inbox.css";
+import "./brand/social-company-workspace.css";
 
 function InboxCompanyLogo({ company }: { company?: Company }) {
   return company?.logo_url ? (
@@ -1393,13 +1394,7 @@ function Conversation({
                 "Company conversation"
               )}
             </h2>
-            <Link
-              className="colabb-inbox-job-title"
-              to={`/jobs/${jobId}`}
-              title={title}
-            >
-              {title}
-            </Link>
+            <span className="colabb-inbox-job-title">Project conversation</span>
           </div>
           <div className="inbox-header-actions">
             <button
@@ -1449,13 +1444,15 @@ function Conversation({
           </div>
         </header>
         <div className="colabb-inbox-job-context">
+          <Link className="colabb-inbox-project-link" to={`/jobs/${jobId}`} title={title}>
+            <BriefcaseBusiness size={16}/><span>{title}</span>
+          </Link>
           <span className="colabb-inbox-job-state">
             <BrandIcon name="work" size={15} />
             {detail ? statusLabels[detail.job.status] : "Loading job…"}
           </span>
-          {detail?.job.location && <span>{detail.job.location}</span>}
-          <Link to={`/jobs/${jobId}`}>
-            Open job <BrandIcon name="arrow-right" size={15} />
+          <Link className="colabb-inbox-open-job" to={`/jobs/${jobId}`} aria-label={`Open job: ${title}`}>
+            <BrandIcon name="arrow-right" size={17} />
           </Link>
         </div>
         {(((pinnedMessages.length > 0 || showPinned) && tab === "messages") ||

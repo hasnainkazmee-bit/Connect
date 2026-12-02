@@ -7,6 +7,7 @@ import { colabbSEO, publicSEOApi } from "./colabb-seo.js";
 import { publicPages } from "./public-pages.js";
 import { webUIRoutes } from "./web-ui.js";
 import { profileRecordRoutes } from "./profile-records.js";
+import { rfpRoutes } from "./rfps.js";
 import { credentialRoutes } from "./credentials.js";
 import { googlePlacesRoutes } from "./google-places.js";
 import {
@@ -77,7 +78,7 @@ if (process.env.TRUST_PROXY_HOPS === "1") app.set("trust proxy", 1);
 app.use((req, res, next) => {
   const jobFilePreview =
     req.method === "GET" &&
-    ((/^\/api\/(?:jobs|network-v2)\/files\/[0-9a-f-]{36}$/.test(req.path) &&
+    ((/^\/api\/(?:jobs|network-v2|rfps)\/files\/[0-9a-f-]{36}$/.test(req.path) &&
       req.query.preview === "1") ||
       (/^\/api\/attachments\/[0-9a-f-]{36}$/.test(req.path) &&
         req.query.inline === "1"));
@@ -287,6 +288,7 @@ app.use("/api", sunhubIntegrationRoutes());
 app.use("/api", profileRoutes());
 app.use("/api", credentialRoutes());
 app.use("/api", profileRecordRoutes());
+app.use("/api/rfps", rfpRoutes());
 app.use("/api", googlePlacesRoutes());
 app.use("/api", googleBusinessRoutes());
 app.use("/api", directoryRoutes());

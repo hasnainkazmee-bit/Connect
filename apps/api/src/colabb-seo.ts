@@ -340,7 +340,12 @@ export async function resolvePublicPage(
     parts[0] === "network" ||
     parts[0] === "posts"
   ) {
-    r.metadata.title = "Your account | Colabb";
+    r.metadata.title =
+      parts[0] === "network" && parts[1] === "rfps"
+        ? "RFPs | Colabb"
+        : parts[0] === "network"
+          ? "Network | Colabb"
+          : "Your account | Colabb";
     r.content =
       '<section class="seo-page"><h1>Continue in Colabb</h1><p>Sign in to access your company and work.</p><a href="/account">Sign in</a></section>';
     return r;

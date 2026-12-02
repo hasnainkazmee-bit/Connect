@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Bookmark,
   Heart,
-  ThumbsUp,
   ImagePlus,
   MessageCircle,
   MoreHorizontal,
@@ -29,11 +28,16 @@ import type {
 } from "./types";
 export type PostActions = {
   onPost: (id: string) => void;
+  onComments?: (id: string) => void;
   onFile: (file: NetworkAttachment) => void;
   onNavigate: (path: string) => void;
   onChanged?: () => void;
   // Optional adapters let public product examples use the real UI without API writes.
-  onState?: (id: string, action: string, value: boolean | string) => Promise<void>;
+  onState?: (
+    id: string,
+    action: string,
+    value: boolean | string,
+  ) => Promise<void>;
   fileUrl?: (file: NetworkAttachment) => string;
 };
 export function NetworkPostCard({
@@ -117,7 +121,7 @@ export function NetworkPostCard({
     );
   return (
     <article
-      className={`nw-post ${detail ? "nw-post-detail" : ""}`}
+      className={`nw-post ${detail ? "nw-post-detail" : ""} ${!post.community_id ? "nw-company-post" : "nw-community-post"}`}
       aria-label={`Post from ${post.company?.name || post.author.name}`}
     >
       <header className="nw-post-author">
@@ -293,14 +297,17 @@ export function NetworkPostCard({
         onOpenPost={detail ? undefined : () => actions.onPost(post.id)}
       />
       <footer className="nw-post-footer">
-        <div className={`nw-reactions${detail && post.community_id ? " nw-community-reactions" : ""}`}>
+        <div
+          className={`nw-reactions${detail && post.community_id ? " nw-community-reactions" : ""}`}
+        >
           <button
             aria-label={post.liked ? "Unlike post" : "Like post"}
             aria-pressed={post.liked}
             disabled={!!busy}
             onClick={() => state("like", !post.liked)}
           >
-            {detail && post.community_id ? <><ThumbsUp size={18} /><span>{post.liked ? "Liked" : "Like"}</span></> : <Heart size={23} />}
+            <Heart size={21} fill={post.liked ? "currentColor" : "none"} />
+            <span className="nw-reaction-total">{post.reaction_count}</span>
           </button>
           <button
             aria-label={
@@ -308,15 +315,14 @@ export function NetworkPostCard({
                 ? `Read ${post.comment_count} ${post.comment_count === 1 ? "comment" : "comments"}`
                 : "Read comments"
             }
-            onClick={() => actions.onPost(post.id)}
+            onClick={() => (actions.onComments || actions.onPost)(post.id)}
           >
-            <MessageCircle size={detail && post.community_id ? 18 : 23} />
-            {detail && post.community_id && <span>Comment</span>}
-            {post.comment_count > 0 && (
+            <MessageCircle size={21} />
+            {
               <span className="nw-comment-total" aria-hidden="true">
                 {post.comment_count}
               </span>
-            )}
+            }
           </button>
           <button
             aria-label={post.saved ? "Unsave post" : "Save post"}
@@ -324,19 +330,13 @@ export function NetworkPostCard({
             disabled={!!busy}
             onClick={() => state("save", !post.saved)}
           >
-            <Bookmark size={detail && post.community_id ? 18 : 23} />
-            {detail && post.community_id && <span>{post.saved ? "Saved" : "Save"}</span>}
+            <Bookmark size={21} fill={post.saved ? "currentColor" : "none"} />
           </button>
         </div>
-        {post.reaction_count > 0 && (
-          <strong className="nw-reaction-count">
-            {post.reaction_count} {post.reaction_count === 1 ? "like" : "likes"}
-          </strong>
-        )}
         {!detail && (
           <button
             className="nw-comment-count"
-            onClick={() => actions.onPost(post.id)}
+            onClick={() => (actions.onComments || actions.onPost)(post.id)}
           >
             {post.comment_count
               ? `View ${post.comment_count === 1 ? "1 comment" : `all ${post.comment_count} comments`}`
@@ -369,6 +369,7 @@ export function NetworkFeed({
   actions: PostActions;
   onCompose: () => void;
 }) {
+  const [feedTab, setFeedTab] = useState<"discover" | "following">("discover");
   const [posts, setPosts] = useState<Post[]>([]),
     [cursor, setCursor] = useState<string | null>(null),
     [loading, setLoading] = useState(true),
@@ -378,6 +379,9 @@ export function NetworkFeed({
     limit: "20",
     ...(mode === "saved" ? { saved: "true" } : {}),
     ...(companyId ? { company_id: companyId } : {}),
+    ...(!companyId && mode === "all" && feedTab === "following"
+      ? { following: "true" }
+      : {}),
   }).toString();
   const load = async (append = false, signal?: AbortSignal) => {
     append ? setMore(true) : setLoading(true);
@@ -406,7 +410,7 @@ export function NetworkFeed({
     const c = new AbortController();
     void load(false, c.signal);
     return () => c.abort();
-  }, [query, revision]);
+  }, [query, revision, bootstrap.viewer.company?.id]);
   return (
     <div className="nw-feed-stream">
       {mode !== "saved" &&
@@ -426,6 +430,25 @@ export function NetworkFeed({
             </button>
           </div>
         )}
+      {mode === "all" && !companyId && (
+        <div className="nw-feed-tabs">
+          <nav className="nw-tabs" aria-label="Company posts">
+            <button
+              aria-current={feedTab === "discover" ? "page" : undefined}
+              onClick={() => setFeedTab("discover")}
+            >
+              Discover
+            </button>
+            <button
+              aria-current={feedTab === "following" ? "page" : undefined}
+              onClick={() => setFeedTab("following")}
+            >
+              Following
+            </button>
+          </nav>
+          <span>Work, ideas and people in solar</span>
+        </div>
+      )}
       {mode === "saved" && (
         <div className="nw-section-heading">
           <h1>Saved posts</h1>
@@ -439,17 +462,25 @@ export function NetworkFeed({
       ) : !posts.length ? (
         <NetworkState
           title={
-            mode === "saved"
-              ? "Keep something worth coming back to"
-              : "Your network starts here"
+            companyId
+              ? "No company posts yet"
+              : mode === "saved"
+                ? "Keep something worth coming back to"
+                : feedTab === "following"
+                  ? "See the companies you follow here"
+                  : "Your network starts here"
           }
         >
           <p>
-            {mode === "saved"
-              ? "Save a post using its bookmark. It’ll be here when you need it."
-              : "Follow companies to see their news, work and ideas. Join a community to start a conversation."}
+            {companyId
+              ? bootstrap.viewer.company?.id === companyId
+                ? "Share your work, news or a useful idea. Your first post will appear here and in Network."
+                : "This company has not shared a post yet. Follow it to see future work, news and ideas."
+              : mode === "saved"
+                ? "Save a post using its bookmark. It’ll be here when you need it."
+                : "Follow companies to see their news, work and ideas. Join a community to start a conversation."}
           </p>
-          {mode !== "saved" && (
+          {mode !== "saved" && !companyId && (
             <button
               className="nw-button"
               onClick={() => actions.onNavigate("/communities")}

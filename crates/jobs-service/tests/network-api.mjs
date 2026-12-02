@@ -120,6 +120,21 @@ try {
   assert.equal((await call("/bootstrap", member)).viewer.can_publish, false);
   assert.equal((await call("/bootstrap", h)).viewer.can_host, true);
   checks += 2;
+  // Follow is a personal feed preference within the active company. Members
+  // can follow without permission to publish on behalf of the company.
+  await call(`/companies/${h.company}/follow`, null, "POST", { following: true }, 401);
+  for (const a of [unverified, individual])
+    await call(`/companies/${h.company}/follow`, a, "POST", { following: true }, 403);
+  await call(`/companies/${p.company}/follow`, member, "POST", { following: true }, 400);
+  await call(`/companies/${demo.company}/follow`, member, "POST", { following: true }, 400);
+  await call(`/companies/${h.company}/follow`, member, "POST", { following: true });
+  await call(`/companies/${h.company}/follow`, member, "POST", { following: true });
+  assert.equal((await call("/bootstrap", member)).following_company_ids.filter(id => id === h.company).length, 1);
+  assert.equal((await call("/bootstrap", teammate)).following_company_ids.includes(h.company), false);
+  checks += 2;
+  await call(`/companies/${h.company}/follow`, member, "POST", { following: false });
+  assert.equal((await call("/bootstrap", member)).following_company_ids.includes(h.company), false);
+  checks++;
   for (const a of [member, unverified, individual])
     await call(
       "/posts",

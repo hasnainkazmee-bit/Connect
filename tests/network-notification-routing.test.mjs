@@ -34,6 +34,7 @@ const id = "11111111-1111-4111-8111-111111111111";
 test("Network notification destinations retain exact post/community and reject unrelated paths", () => {
   for (const route of [
     `/network/posts/${id}`,
+    `/network/rfps/${id}`,
     `/network/communities/${id}`,
     `/network/companies/${id}`,
     "/network/notifications",
@@ -49,6 +50,7 @@ test("Network notification destinations retain exact post/community and reject u
     "/network/../../account/private",
     "/network/invitations/secret",
     "/network/posts/not-a-uuid",
+    "/network/rfps/not-a-uuid",
     "/network/settings/delete-all",
   ]) {
     assert.equal(app.exports.notificationDestination(route), null, route);

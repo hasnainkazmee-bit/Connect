@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -7,6 +9,8 @@ import {
 } from "react";
 import {
   Link,
+  Route,
+  Routes,
   useLocation,
   useNavigate,
   useSearchParams,
@@ -19,6 +23,7 @@ import {
   Check,
   Compass,
   FilePenLine,
+  FileText,
   Flag,
   MessageSquare,
   Plus,
@@ -53,6 +58,17 @@ import type {
   NetworkCompany,
 } from "./types";
 import "./styles.css";
+import "./social-first.css";
+
+const RfpDirectory = lazy(() =>
+  import("../rfp").then((module) => ({ default: module.RfpDirectory })),
+);
+const RfpBuilder = lazy(() =>
+  import("../rfp").then((module) => ({ default: module.RfpBuilder })),
+);
+const RfpDetail = lazy(() =>
+  import("../rfp").then((module) => ({ default: module.RfpDetail })),
+);
 
 export function NetworkPage() {
   const { session, signIn } = useApp(),
@@ -130,6 +146,7 @@ export function NetworkPage() {
   const actions: PostActions = {
     onNavigate: go,
     onPost: (id) => go(`/posts/${id}`),
+    onComments: (id) => go(`/posts/${id}?comments=1`),
     onFile,
     onChanged: refresh,
   };
@@ -192,8 +209,13 @@ export function NetworkPage() {
   const data = bootstrap.data,
     parts = path.split("/").filter(Boolean),
     communityArea = parts[0] === "communities" || parts[0] === "invitations",
+    rfpArea = parts[0] === "rfps",
+    rfpBuilder = rfpArea && (parts[1] === "new" || parts[2] === "edit"),
     task =
-      communityIsTask(path) || ["compose", "posts", "files"].includes(parts[0]);
+      communityIsTask(path) ||
+      rfpBuilder ||
+      ["compose", "files"].includes(parts[0]) ||
+      (parts[0] === "posts" && !!parts[2]);
   const communityProps: CommunityProps = {
     path,
     onNavigate: go,
@@ -203,7 +225,27 @@ export function NetworkPage() {
     revision,
   };
   let main: ReactNode;
-  if (parts[0] === "files") main = <NetworkFileViewer id={parts[1]} />;
+  if (rfpArea)
+    main = (
+      <Suspense fallback={<NetworkState loading />}>
+        <Routes>
+          <Route path="rfps" element={<RfpDirectory />} />
+          <Route
+            path="rfps/new"
+            element={<RfpBuilder key={`${path}:${session.activeCompanyId}`} />}
+          />
+          <Route
+            path="rfps/:id/edit"
+            element={<RfpBuilder key={`${path}:${session.activeCompanyId}`} />}
+          />
+          <Route
+            path="rfps/:id"
+            element={<RfpDetail key={`${path}:${session.activeCompanyId}`} />}
+          />
+        </Routes>
+      </Suspense>
+    );
+  else if (parts[0] === "files") main = <NetworkFileViewer id={parts[1]} />;
   else if (parts[0] === "compose")
     main = (
       <NetworkComposer
@@ -304,7 +346,8 @@ export function NetworkPage() {
     );
   const navItems = [
     { to: "/", label: "Feed", icon: MessageSquare },
-    { to: "/communities", label: "Discover communities", icon: Compass },
+    { to: "/rfps", label: "RFPs", icon: FileText },
+    { to: "/communities", label: "Communities", icon: Compass },
     { to: "/saved", label: "Saved posts", icon: Bookmark },
     {
       to: "/drafts",
@@ -345,9 +388,23 @@ export function NetworkPage() {
   const isFeed = path === "/" || parts[0] === "saved";
   return (
     <div className="nw-root">
-      <div className={`nw-workspace ${isFeed ? "nw-feed-workspace" : ""}`}>
+      <div
+        className={`nw-workspace ${isFeed ? "nw-feed-workspace" : ""} ${rfpArea ? "nw-rfp-workspace" : ""}`}
+      >
         <aside className="nw-sidebar nw-panel">
-          <h2>Network</h2>
+          {data.viewer.company && (
+            <Link
+              className="nw-sidebar-identity"
+              to={companyPath(data.viewer.company)}
+            >
+              <CompanyLogo company={data.viewer.company} size={38} />
+              <span>
+                <strong>{data.viewer.company.name}</strong>
+                <small>Your working network</small>
+              </span>
+            </Link>
+          )}
+          <h2 className="nw-sr">Network</h2>
           <nav aria-label="Network">
             {navItems.map(({ to, label, icon: Icon, count }) => (
               <button
@@ -421,6 +478,19 @@ export function NetworkPage() {
           </div>
         </aside>
         <div className="nw-main">
+          <nav className="nw-mobile-tabs" aria-label="Network sections">
+            {navItems.map(({ to, label, icon: Icon, count }) => (
+              <button
+                key={to}
+                aria-current={active(to) ? "page" : undefined}
+                onClick={() => go(to)}
+              >
+                <Icon size={16} />
+                {label}
+                {!!count && <small>{count}</small>}
+              </button>
+            ))}
+          </nav>
           <div className="nw-mobile-nav">
             <label className="nw-sr" htmlFor="network-section">
               Network section
@@ -470,25 +540,27 @@ export function NetworkPage() {
             >
               {main}
             </main>
-            <aside className="nw-context">
-              {communityArea ? (
-                <CommunityAside {...communityProps} />
-              ) : parts[0] === "companies" && companyContext ? (
-                <CompanyContext company={companyContext} />
-              ) : (
-                <>
-                  {isFeed && (
-                    <div className="nw-regular-suggestions">
-                      <CompanySuggestions
-                        bootstrap={data}
-                        onRefresh={sidebarRefresh}
-                      />
-                    </div>
-                  )}
-                  {defaultContext}
-                </>
-              )}
-            </aside>
+            {!rfpArea && (
+              <aside className="nw-context">
+                {communityArea ? (
+                  <CommunityAside {...communityProps} />
+                ) : parts[0] === "companies" && companyContext ? (
+                  <CompanyContext company={companyContext} />
+                ) : (
+                  <>
+                    {isFeed && (
+                      <div className="nw-regular-suggestions">
+                        <CompanySuggestions
+                          bootstrap={data}
+                          onRefresh={sidebarRefresh}
+                        />
+                      </div>
+                    )}
+                    {defaultContext}
+                  </>
+                )}
+              </aside>
+            )}
           </div>
         </div>
       </div>
@@ -573,13 +645,17 @@ function CompanyPosts({
     [busy, setBusy] = useState(false);
   useEffect(() => {
     const c = new AbortController();
-    api<{ company: NetworkCompany; team: { id: string }[] }>(`/companies/${encodeURIComponent(id)}`, {
-      signal: c.signal,
-    })
+    api<{ company: NetworkCompany; team: { id: string }[] }>(
+      `/companies/${encodeURIComponent(id)}`,
+      {
+        signal: c.signal,
+      },
+    )
       .then((r) => {
         const maintained = {
           ...r.company,
-          on_colabb: r.company.listing_status === "managed" && r.team.length > 0,
+          on_colabb:
+            r.company.listing_status === "managed" && r.team.length > 0,
         };
         setCompany(maintained);
         onCompany(maintained);

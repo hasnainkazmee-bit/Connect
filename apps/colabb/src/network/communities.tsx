@@ -70,8 +70,19 @@ function CompanyMark({
           src={company.logo_url}
           alt=""
           loading="lazy"
+          decoding="async"
           onError={() => setFailed(company.logo_url || "")}
         />
+      )}
+      {(!company.logo_url || failed === company.logo_url) && (
+        <span className="nw-logo-initials">
+          {company.name
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0])
+            .join("")
+            .toUpperCase()}
+        </span>
       )}
     </span>
   );
@@ -609,34 +620,38 @@ function DiscoverCommunities(props: CommunityProps) {
     </div>
   );
 }
-export function CommunityHeader({ community: c, action, headingLevel = 1 }: {
+export function CommunityHeader({
+  community: c,
+  action,
+  headingLevel = 1,
+}: {
   community: Community;
   action?: ReactNode;
   headingLevel?: 1 | 3;
 }) {
   const Heading = headingLevel === 1 ? "h1" : "h3";
   return (
-      <header className="nc-community-header">
-        <div className="nc-community-heading">
-          <CompanyMark company={c.company} size={54} />
-          <div>
-            <Heading>{c.name}</Heading>
-            <p className="nc-hosted">
-              Hosted by <CompanyLink company={c.company} />
-            </p>
-            <AccessLabel community={c} />
-          </div>
+    <header className="nc-community-header">
+      <div className="nc-community-heading">
+        <CompanyMark company={c.company} size={54} />
+        <div>
+          <Heading>{c.name}</Heading>
+          <p className="nc-hosted">
+            Hosted by <CompanyLink company={c.company} />
+          </p>
+          <AccessLabel community={c} />
         </div>
-        {action}
-        {c.cover_url && (
-          <img
-            className="nc-header-cover"
-            src={c.cover_url}
-            alt={`${c.name} cover`}
-          />
-        )}
-        <p className="nc-community-purpose">{c.description}</p>
-      </header>
+      </div>
+      {action}
+      {c.cover_url && (
+        <img
+          className="nc-header-cover"
+          src={c.cover_url}
+          alt={`${c.name} cover`}
+        />
+      )}
+      <p className="nc-community-purpose">{c.description}</p>
+    </header>
   );
 }
 
@@ -707,7 +722,16 @@ function CommunityDetail({
   const posts = items;
   return (
     <div className="nc-detail nc-panel">
-      <CommunityHeader community={c} action={<MembershipButton community={c} refresh={props.onRefresh} navigate={props.onNavigate} />} />
+      <CommunityHeader
+        community={c}
+        action={
+          <MembershipButton
+            community={c}
+            refresh={props.onRefresh}
+            navigate={props.onNavigate}
+          />
+        }
+      />
       <details className="nc-mobile-about">
         <summary>
           About, topics & community rules <ChevronDown size={16} />

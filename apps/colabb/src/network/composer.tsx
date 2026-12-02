@@ -33,6 +33,7 @@ import {
   networkReadDraft,
 } from "./client";
 import { MentionInput } from "./mentions";
+import { NetworkPostCard } from "./feed";
 import { NetworkMedia, networkFileUrl } from "./media";
 import type {
   NetworkAttachment,
@@ -557,448 +558,514 @@ export function NetworkComposer({
           {error && <p className="nw-error">{error}</p>}
         </NetworkState>
       ) : (
-        <form
-          className="nw-compose-card"
-          onSubmit={publish}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            if (!editId) void addFiles(e.dataTransfer.files);
-          }}
-          onPaste={(e) => {
-            if (!editId && e.clipboardData.files.length) {
+        <div className="nw-compose-grid">
+          <form
+            className="nw-compose-card"
+            onSubmit={publish}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
               e.preventDefault();
-              void addFiles(e.clipboardData.files);
-            }
-          }}
-        >
-          <header className="nw-compose-identity">
-            <CompanyLogo company={bootstrap.viewer.company} size={46} />
-            <div>
-              <strong>{bootstrap.viewer.company?.name}</strong>
-              <small>
-                {bootstrap.viewer.name} ·{" "}
-                {community?.visibility === "private"
-                  ? "Members only"
-                  : "Public"}
-              </small>
-            </div>
-            {!editId && (
-              <label>
-                Posting to
-                <select
-                  value={input.community_id || ""}
-                  disabled={files.length > 0 || uploads.length > 0}
-                  onChange={(e) => {
-                    update({
-                      community_id: e.target.value || undefined,
-                      kind: "post",
-                      post_type_id: undefined,
-                      post_type_version: undefined,
-                      topic_id: undefined,
-                      topic_version: undefined,
-                      answers: [],
-                    });
-                  }}
-                >
-                  {bootstrap.viewer.can_publish && (
-                    <option value="">Company profile</option>
-                  )}
-                  {bootstrap.communities
-                    .filter((c) => c.can_post)
-                    .map((c) => (
-                      <option value={c.id} key={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-            )}
-          </header>
-          <div className="nw-compose-write">
-            {input.community_id && (
-              <label className="nw-field">
-                <span className="nw-sr">Discussion title</span>
-                <input
-                  required
-                  maxLength={140}
-                  placeholder="Give your discussion a title"
-                  value={input.title}
-                  onChange={(e) => update({ title: e.target.value })}
-                />
-              </label>
-            )}
-            <label className="nw-sr" htmlFor="network-compose-body">
-              {input.community_id ? "Discussion details" : "Post caption"}
-            </label>
-            <MentionInput
-              id="network-compose-body"
-              value={input.body}
-              onChange={(body) => update({ body })}
-              onMention={(id, kind) =>
-                update(
-                  kind === "user"
-                    ? {
-                        mention_user_ids: [
-                          ...new Set([...(input.mention_user_ids || []), id]),
-                        ],
-                      }
-                    : {
-                        mention_company_ids: [
-                          ...new Set([
-                            ...(input.mention_company_ids || []),
-                            id,
-                          ]),
-                        ],
-                      },
-                )
+              if (!editId) void addFiles(e.dataTransfer.files);
+            }}
+            onPaste={(e) => {
+              if (!editId && e.clipboardData.files.length) {
+                e.preventDefault();
+                void addFiles(e.clipboardData.files);
               }
-              communityId={input.community_id}
-              placeholder={
-                input.community_id
-                  ? "Ask a question, share a need or start a conversation…"
-                  : "What would you like to share?"
-              }
-              rows={5}
-              required
-              maxLength={10000}
-            />
-          </div>
-          {files.length > 0 && (
-            <div className="nw-compose-media">
-              <NetworkMedia
-                files={files}
-                format={input.media_format}
-                onOpen={(file) => {
-                  if (editId) {
-                    onFile(file);
-                    return;
-                  }
-                  void save(inputRef.current)
-                    .then(() => {
-                      flushSync(() => setLeaving(true));
-                      onFile(file);
-                    })
-                    .catch(() => {});
-                }}
-              />
-              {!editId && (
-                <>
-                  <div className="nw-format-control">
-                    <label>
-                      Photo format
-                      <select
-                        value={input.media_format}
-                        onChange={(e) =>
-                          update({
-                            media_format: e.target
-                              .value as NetworkPostInput["media_format"],
-                          })
-                        }
-                      >
-                        <option value="4:5">Portrait · 4:5</option>
-                        <option value="1:1">Square · 1:1</option>
-                        <option value="1.91:1">Landscape · 1.91:1</option>
-                        <option value="3:4">Tall portrait · 3:4</option>
-                      </select>
-                    </label>
-                  </div>
-                  <div className="nw-attachment-manager">
-                    {files.map((file) => (
-                      <div key={file.id}>
-                        <span>
-                          {file.name}
-                          <small>{networkFileSize(file.size_bytes)}</small>
-                        </span>
-                        {file.mime_type.startsWith("image/") && (
-                          <button
-                            type="button"
-                            className="nw-text"
-                            onClick={() => {
-                              adjustAttempt.current = crypto.randomUUID();
-                              setAdjust(file);
-                            }}
-                          >
-                            <Pencil size={14} />
-                            Adjust
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="nw-icon"
-                          onClick={() => removeFile(file)}
-                          aria-label={`Remove ${file.name}`}
-                        >
-                          <X size={16} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-          {uploads.map((upload) => (
-            <div className="nw-upload-state" key={upload.id}>
-              {upload.state === "uploading" ? (
-                <LoaderCircle size={18} className="nw-spin" />
-              ) : (
-                <Info size={18} />
-              )}
-              <span>
-                {upload.file.name}
+            }}
+          >
+            <header className="nw-compose-identity">
+              <CompanyLogo company={bootstrap.viewer.company} size={46} />
+              <div>
+                <strong>{bootstrap.viewer.company?.name}</strong>
                 <small>
-                  {upload.state === "uploading" ? "Uploading…" : upload.error}
+                  {bootstrap.viewer.name} ·{" "}
+                  {community?.visibility === "private"
+                    ? "Members only"
+                    : "Public"}
                 </small>
-              </span>
-              {upload.state === "error" && (
-                <>
-                  <button
-                    type="button"
-                    className="nw-text"
-                    onClick={() =>
-                      uploadFile(upload.file, upload.id, upload.replaces)
-                    }
-                  >
-                    Retry
-                  </button>
-                  <button
-                    type="button"
-                    className="nw-icon"
-                    aria-label="Remove failed upload"
-                    onClick={() =>
-                      setUploads((p) => p.filter((u) => u.id !== upload.id))
-                    }
-                  >
-                    <X size={16} />
-                  </button>
-                </>
-              )}
-            </div>
-          ))}
-          {!editId ? (
-            <div className="nw-compose-add">
-              <label className="nw-upload">
-                <ImagePlus size={20} />
-                <span>Add photos or documents</span>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp,application/pdf"
-                  onChange={(e) => {
-                    void addFiles(e.target.files);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              <details>
-                <summary>
-                  <Info size={15} />
-                  Image guide
-                </summary>
-                <p>
-                  Portrait: 1080 × 1350 px. Square: 1080 × 1080 px. Landscape:
-                  1080 × 566 px. Tall portrait: 1080 × 1440 px.
-                </p>
-                <p>
-                  Choose one frame for your album. Adjust each photo before
-                  posting. JPG, PNG, WebP or PDF · 12 MB per file · Up to 10
-                  files.
-                </p>
-              </details>
-            </div>
-          ) : (
-            <p className="nw-edit-boundary">
-              Your attached files stay unchanged when editing this post.
-            </p>
-          )}
-          {community && (
-            <div className="nw-compose-topic">
-              <div className="nw-field-grid">
-                {(postTypes.length > 0 ||
-                  input.post_type_id ||
-                  originalPostTypeLabel) && (
-                  <label className="nw-field">
-                    Post type (optional)
-                    <select
-                      disabled={!!editId}
-                      value={input.post_type_id || ""}
-                      onChange={(e) => {
-                        const selected = postTypes.find(
-                          (t) => t.id === e.target.value,
-                        );
-                        update({
-                          post_type_id: selected?.id,
-                          post_type_version: selected?.version,
-                          kind: selected?.kind || "post",
-                        });
-                      }}
-                      aria-invalid={missingPostType || undefined}
-                      aria-describedby={
-                        missingPostType
-                          ? "network-post-type-unavailable"
-                          : undefined
-                      }
-                    >
-                      <option value="">
-                        {editId && originalPostTypeLabel
-                          ? originalPostTypeLabel
-                          : "No post type"}
-                      </option>
-                      {input.post_type_id && (editId || !postType) && (
-                        <option value={input.post_type_id}>
-                          {originalPostTypeLabel ||
-                            "Post type no longer available"}
-                        </option>
-                      )}
-                      {postTypes
-                        .filter((t) => !editId || t.id !== input.post_type_id)
-                        .map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.label}
-                          </option>
-                        ))}
-                    </select>
-                    {missingPostType && (
-                      <small
-                        className="nw-error"
-                        id="network-post-type-unavailable"
-                      >
-                        The host removed this post type. Choose another type or
-                        select “No post type”.
-                      </small>
-                    )}
-                  </label>
-                )}
-                <label className="nw-field">
-                  Topic {community.require_topic ? "" : "(optional)"}
+              </div>
+              {!editId && (
+                <label>
+                  Posting to
                   <select
-                    disabled={!!editId}
-                    required={community.require_topic}
-                    value={input.topic_id || ""}
+                    value={input.community_id || ""}
+                    disabled={files.length > 0 || uploads.length > 0}
                     onChange={(e) => {
-                      if (input.topic_id)
-                        topicDrafts.current[input.topic_id] = input.answers;
-                      const t = community.topics.find(
-                        (t) => t.id === e.target.value,
-                      );
                       update({
-                        topic_id: t?.id,
-                        topic_version: t?.version,
-                        answers: t ? topicDrafts.current[t.id] || [] : [],
+                        community_id: e.target.value || undefined,
+                        kind: "post",
+                        post_type_id: undefined,
+                        post_type_version: undefined,
+                        topic_id: undefined,
+                        topic_version: undefined,
+                        answers: [],
                       });
                     }}
                   >
-                    <option value="">Choose a topic</option>
-                    {editId && input.topic_id && !topic && (
-                      <option value={input.topic_id}>
-                        {originalTopicLabel || "Original topic"}
-                      </option>
+                    {bootstrap.viewer.can_publish && (
+                      <option value="">Company profile</option>
                     )}
-                    {community.topics.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
+                    {bootstrap.communities
+                      .filter((c) => c.can_post)
+                      .map((c) => (
+                        <option value={c.id} key={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
                   </select>
                 </label>
-              </div>
-              {fields.length > 0 && (
-                <section className="nw-topic-fields">
-                  <header>
-                    <h2>
-                      {editId
-                        ? originalTopicLabel || topic?.label
-                        : topic?.label}{" "}
-                      details
-                    </h2>
-                    <small>
-                      Help people respond with the right information.
-                    </small>
-                  </header>
-                  <div className="nw-field-grid">
-                    {fields.map((field) => (
-                      <TopicInput
-                        key={field.id}
-                        field={field}
-                        value={
-                          input.answers.find((a) => a.field_id === field.id)
-                            ?.value || ""
-                        }
-                        onChange={(value) =>
-                          update({
-                            answers: [
-                              ...input.answers.filter(
-                                (a) => a.field_id !== field.id,
-                              ),
-                              {
-                                ...input.answers.find(
-                                  (a) => a.field_id === field.id,
-                                ),
-                                field_id: field.id,
-                                value,
-                              },
-                            ],
-                          })
-                        }
-                      />
-                    ))}
-                  </div>
-                </section>
               )}
-            </div>
-          )}
-          {error && (
-            <p role="alert" className="nw-error">
-              {error}
-            </p>
-          )}
-          <footer className="nw-compose-footer">
-            <div>
-              <span>
-                {community?.visibility === "private" ? (
-                  <LockKeyhole size={15} />
-                ) : (
-                  <Globe2 size={15} />
-                )}{" "}
-                {community
-                  ? `In ${community.name}`
-                  : "On your company profile and in Network"}
-              </span>
-              <small>
-                {editId
-                  ? "Your changes update the existing post."
-                  : saving
-                    ? "Saving draft…"
-                    : saved
-                      ? "Draft saved"
-                      : "Your draft saves as you write."}
-              </small>
-            </div>
-            <div className="nw-actions">
-              <button
-                type="button"
-                className="nw-button nw-quiet"
-                disabled={busy || saving}
-                onClick={close}
+            </header>
+            <div className="nw-compose-write">
+              {input.community_id && (
+                <label className="nw-field">
+                  <span>Discussion title</span>
+                  <input
+                    required
+                    maxLength={140}
+                    placeholder="Give your discussion a title"
+                    value={input.title}
+                    onChange={(e) => update({ title: e.target.value })}
+                  />
+                </label>
+              )}
+              <label
+                className="nw-compose-label"
+                htmlFor="network-compose-body"
               >
-                Close
-              </button>
-              <button
-                className="nw-button nw-primary"
-                disabled={
-                  busy ||
-                  uploads.length > 0 ||
-                  missingPostType ||
-                  !input.body.trim() ||
-                  (!!input.community_id && !input.title.trim())
+                {input.community_id ? "Discussion details" : "Post caption"}
+              </label>
+              <MentionInput
+                id="network-compose-body"
+                value={input.body}
+                onChange={(body) => update({ body })}
+                onMention={(id, kind) =>
+                  update(
+                    kind === "user"
+                      ? {
+                          mention_user_ids: [
+                            ...new Set([...(input.mention_user_ids || []), id]),
+                          ],
+                        }
+                      : {
+                          mention_company_ids: [
+                            ...new Set([
+                              ...(input.mention_company_ids || []),
+                              id,
+                            ]),
+                          ],
+                        },
+                  )
                 }
-              >
-                {busy ? "Posting…" : editId ? "Save changes" : "Post"}
-              </button>
+                communityId={input.community_id}
+                placeholder={
+                  input.community_id
+                    ? "Ask a question, share a need or start a conversation…"
+                    : "What would you like to share?"
+                }
+                rows={5}
+                required
+                maxLength={10000}
+              />
             </div>
-          </footer>
-        </form>
+            {files.length > 0 && (
+              <div className="nw-compose-media">
+                <NetworkMedia
+                  files={files}
+                  format={input.media_format}
+                  onOpen={(file) => {
+                    if (editId) {
+                      onFile(file);
+                      return;
+                    }
+                    void save(inputRef.current)
+                      .then(() => {
+                        flushSync(() => setLeaving(true));
+                        onFile(file);
+                      })
+                      .catch(() => {});
+                  }}
+                />
+                {!editId && (
+                  <>
+                    <div className="nw-format-control">
+                      <label>
+                        Photo format
+                        <select
+                          value={input.media_format}
+                          onChange={(e) =>
+                            update({
+                              media_format: e.target
+                                .value as NetworkPostInput["media_format"],
+                            })
+                          }
+                        >
+                          <option value="4:5">Portrait · 4:5</option>
+                          <option value="1:1">Square · 1:1</option>
+                          <option value="1.91:1">Landscape · 1.91:1</option>
+                          <option value="3:4">Tall portrait · 3:4</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div className="nw-attachment-manager">
+                      {files.map((file) => (
+                        <div key={file.id}>
+                          <span>
+                            {file.name}
+                            <small>{networkFileSize(file.size_bytes)}</small>
+                          </span>
+                          {file.mime_type.startsWith("image/") && (
+                            <button
+                              type="button"
+                              className="nw-text"
+                              onClick={() => {
+                                adjustAttempt.current = crypto.randomUUID();
+                                setAdjust(file);
+                              }}
+                            >
+                              <Pencil size={14} />
+                              Adjust
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="nw-icon"
+                            onClick={() => removeFile(file)}
+                            aria-label={`Remove ${file.name}`}
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+            {uploads.map((upload) => (
+              <div className="nw-upload-state" key={upload.id}>
+                {upload.state === "uploading" ? (
+                  <LoaderCircle size={18} className="nw-spin" />
+                ) : (
+                  <Info size={18} />
+                )}
+                <span>
+                  {upload.file.name}
+                  <small>
+                    {upload.state === "uploading" ? "Uploading…" : upload.error}
+                  </small>
+                </span>
+                {upload.state === "error" && (
+                  <>
+                    <button
+                      type="button"
+                      className="nw-text"
+                      onClick={() =>
+                        uploadFile(upload.file, upload.id, upload.replaces)
+                      }
+                    >
+                      Retry
+                    </button>
+                    <button
+                      type="button"
+                      className="nw-icon"
+                      aria-label="Remove failed upload"
+                      onClick={() =>
+                        setUploads((p) => p.filter((u) => u.id !== upload.id))
+                      }
+                    >
+                      <X size={16} />
+                    </button>
+                  </>
+                )}
+              </div>
+            ))}
+            {!editId ? (
+              <div className="nw-compose-add">
+                <label className="nw-upload">
+                  <ImagePlus size={20} />
+                  <span>Add photos or documents</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    onChange={(e) => {
+                      void addFiles(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <details>
+                  <summary>
+                    <Info size={15} />
+                    Image guide
+                  </summary>
+                  <p>
+                    Portrait: 1080 × 1350 px. Square: 1080 × 1080 px. Landscape:
+                    1080 × 566 px. Tall portrait: 1080 × 1440 px.
+                  </p>
+                  <p>
+                    Choose one frame for your album. Adjust each photo before
+                    posting. JPG, PNG, WebP or PDF · 12 MB per file · Up to 10
+                    files.
+                  </p>
+                </details>
+              </div>
+            ) : (
+              <p className="nw-edit-boundary">
+                Your attached files stay unchanged when editing this post.
+              </p>
+            )}
+            {community && (
+              <div className="nw-compose-topic">
+                <div className="nw-field-grid">
+                  {(postTypes.length > 0 ||
+                    input.post_type_id ||
+                    originalPostTypeLabel) && (
+                    <label className="nw-field">
+                      Post type (optional)
+                      <select
+                        disabled={!!editId}
+                        value={input.post_type_id || ""}
+                        onChange={(e) => {
+                          const selected = postTypes.find(
+                            (t) => t.id === e.target.value,
+                          );
+                          update({
+                            post_type_id: selected?.id,
+                            post_type_version: selected?.version,
+                            kind: selected?.kind || "post",
+                          });
+                        }}
+                        aria-invalid={missingPostType || undefined}
+                        aria-describedby={
+                          missingPostType
+                            ? "network-post-type-unavailable"
+                            : undefined
+                        }
+                      >
+                        <option value="">
+                          {editId && originalPostTypeLabel
+                            ? originalPostTypeLabel
+                            : "No post type"}
+                        </option>
+                        {input.post_type_id && (editId || !postType) && (
+                          <option value={input.post_type_id}>
+                            {originalPostTypeLabel ||
+                              "Post type no longer available"}
+                          </option>
+                        )}
+                        {postTypes
+                          .filter((t) => !editId || t.id !== input.post_type_id)
+                          .map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.label}
+                            </option>
+                          ))}
+                      </select>
+                      {missingPostType && (
+                        <small
+                          className="nw-error"
+                          id="network-post-type-unavailable"
+                        >
+                          The host removed this post type. Choose another type
+                          or select “No post type”.
+                        </small>
+                      )}
+                    </label>
+                  )}
+                  <label className="nw-field">
+                    Topic {community.require_topic ? "" : "(optional)"}
+                    <select
+                      disabled={!!editId}
+                      required={community.require_topic}
+                      value={input.topic_id || ""}
+                      onChange={(e) => {
+                        if (input.topic_id)
+                          topicDrafts.current[input.topic_id] = input.answers;
+                        const t = community.topics.find(
+                          (t) => t.id === e.target.value,
+                        );
+                        update({
+                          topic_id: t?.id,
+                          topic_version: t?.version,
+                          answers: t ? topicDrafts.current[t.id] || [] : [],
+                        });
+                      }}
+                    >
+                      <option value="">Choose a topic</option>
+                      {editId && input.topic_id && !topic && (
+                        <option value={input.topic_id}>
+                          {originalTopicLabel || "Original topic"}
+                        </option>
+                      )}
+                      {community.topics.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {fields.length > 0 && (
+                  <section className="nw-topic-fields">
+                    <header>
+                      <h2>
+                        {editId
+                          ? originalTopicLabel || topic?.label
+                          : topic?.label}{" "}
+                        details
+                      </h2>
+                      <small>
+                        Help people respond with the right information.
+                      </small>
+                    </header>
+                    <div className="nw-field-grid">
+                      {fields.map((field) => (
+                        <TopicInput
+                          key={field.id}
+                          field={field}
+                          value={
+                            input.answers.find((a) => a.field_id === field.id)
+                              ?.value || ""
+                          }
+                          onChange={(value) =>
+                            update({
+                              answers: [
+                                ...input.answers.filter(
+                                  (a) => a.field_id !== field.id,
+                                ),
+                                {
+                                  ...input.answers.find(
+                                    (a) => a.field_id === field.id,
+                                  ),
+                                  field_id: field.id,
+                                  value,
+                                },
+                              ],
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
+            {error && (
+              <p role="alert" className="nw-error">
+                {error}
+              </p>
+            )}
+            <footer className="nw-compose-footer">
+              <div>
+                <span>
+                  {community?.visibility === "private" ? (
+                    <LockKeyhole size={15} />
+                  ) : (
+                    <Globe2 size={15} />
+                  )}{" "}
+                  {community
+                    ? `In ${community.name}`
+                    : "On your company profile and in Network"}
+                </span>
+                <small>
+                  {editId
+                    ? "Your changes update the existing post."
+                    : saving
+                      ? "Saving draft…"
+                      : saved
+                        ? "Draft saved"
+                        : "Your draft saves as you write."}
+                </small>
+              </div>
+              <div className="nw-actions">
+                <button
+                  type="button"
+                  className="nw-button nw-quiet"
+                  disabled={busy || saving}
+                  onClick={close}
+                >
+                  Close
+                </button>
+                <button
+                  className="nw-button nw-primary"
+                  disabled={
+                    busy ||
+                    uploads.length > 0 ||
+                    missingPostType ||
+                    !input.body.trim() ||
+                    (!!input.community_id && !input.title.trim())
+                  }
+                >
+                  {busy ? "Posting…" : editId ? "Save changes" : "Post"}
+                </button>
+              </div>
+            </footer>
+          </form>
+          <aside className="nw-live-preview">
+            <header>
+              <strong>Post preview</strong>
+              <span>This is how your post will appear.</span>
+            </header>
+            <div inert>
+              <NetworkPostCard
+                detail={false}
+                post={{
+                  id: input.client_id,
+                  version: 1,
+                  kind: input.kind,
+                  company_id: bootstrap.viewer.company?.id || "",
+                  company: bootstrap.viewer.company!,
+                  author: {
+                    id: bootstrap.viewer.id,
+                    name: bootstrap.viewer.name,
+                  },
+                  author_id: bootstrap.viewer.id,
+                  community_id: input.community_id,
+                  community_name: community?.name,
+                  topic_label: topic?.label,
+                  post_type_label: postType?.label,
+                  title: input.title,
+                  body:
+                    input.body || "Your message will appear here as you write.",
+                  files,
+                  answers: input.answers.map((answer) => ({
+                    ...answer,
+                    label:
+                      topic?.fields.find(
+                        (field) => field.id === answer.field_id,
+                      )?.label || answer.label,
+                    unit: topic?.fields.find(
+                      (field) => field.id === answer.field_id,
+                    )?.unit,
+                  })),
+                  created_at: new Date().toISOString(),
+                  comments_open: input.comments_open,
+                  sourcing_status: "open",
+                  reaction_count: 0,
+                  comment_count: 0,
+                  liked: false,
+                  saved: false,
+                  can_edit: false,
+                  can_delete: false,
+                  can_comment: false,
+                  media_format: input.media_format,
+                }}
+                actions={{
+                  onPost: () => {},
+                  onFile: () => {},
+                  onNavigate: () => {},
+                }}
+              />
+            </div>
+            <p>
+              Photos, details and attachments update as you add them. Only you
+              can see this draft.
+            </p>
+          </aside>
+        </div>
       )}
     </div>
   );

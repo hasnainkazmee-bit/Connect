@@ -48,7 +48,22 @@ export function CompanyLogo({
           src={company.logo_url}
           alt={`${company.name} logo`}
           onError={() => setBroken(true)}
+          loading="lazy"
+          decoding="async"
         />
+      )}
+      {(!company?.logo_url || broken) && (
+        <span
+          className="nw-logo-initials"
+          aria-label={company?.name || "Company"}
+        >
+          {(company?.name || "Company")
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0])
+            .join("")
+            .toUpperCase()}
+        </span>
       )}
     </span>
   );

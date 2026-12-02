@@ -90,7 +90,12 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
   }
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  for (const width of [1882, 1440]) {
+  await openReady(page, "/");
+  await expect(page).toHaveURL(/\/network$/);
+  await expect(
+    page.getByRole("main", { name: "Network content", exact: true }),
+  ).toBeVisible();
+  for (const width of [1882, 1366]) {
     await page.setViewportSize({ width, height: 900 });
     let anchors: { x: number; y: number; width: number }[] | undefined;
     for (const path of [
@@ -102,6 +107,13 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
     ]) {
       await openReady(page, path);
       await expect(page.locator(".nw-workspace")).toBeVisible();
+      expect(
+        await page
+          .locator(".nw-sidebar > nav > button")
+          .evaluateAll((nodes) =>
+            nodes.slice(0, 2).map((node) => node.textContent?.trim()),
+          ),
+      ).toEqual(["Feed", "RFPs"]);
       await expect(page.locator(".nw-content [role=alert]")).toHaveCount(0);
       const current = await page
         .locator(".nw-sidebar, .nw-context")
@@ -127,7 +139,7 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
   }
   await page.setViewportSize({ width: 1882, height: 900 });
   await openReady(page, "/network");
-  const suggestions = page.locator(".nw-wide-suggestions .nw-suggestion");
+  const suggestions = page.locator(".nw-regular-suggestions .nw-suggestion");
   await expect(suggestions).toHaveCount(3);
   const names = await suggestions.locator("strong").allTextContents();
   await suggestions
@@ -145,22 +157,68 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
   await expect(
     suggestions.locator("strong").filter({ hasText: names[0] }),
   ).toHaveCount(0);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await openReady(page, "/network");
+    const header = page.locator(".jobs-site-header");
+    await expect(
+      header.getByRole("link", { name: "Colabb home", exact: true }),
+    ).toBeVisible();
+    await expect(
+      header.getByRole("link", { name: "Post a job", exact: true }),
+    ).toBeVisible();
+    const controls = await header
+      .locator(
+        ".jobs-brand, .jobs-header-actions > a, .jobs-header-actions > details > summary",
+      )
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            left: rect.left,
+            right: rect.right,
+            width: rect.width,
+            height: rect.height,
+          };
+        }),
+      );
+    // Logo, post action, notifications and company menu share one mobile row.
+    // Check their actual boundaries, not only the document's scroll width.
+    expect(controls).toHaveLength(4);
+    for (const [index, control] of controls.entries()) {
+      expect(control.left).toBeGreaterThanOrEqual(0);
+      expect(control.right).toBeLessThanOrEqual(width);
+      expect(control.width).toBeGreaterThan(0);
+      expect(control.height).toBeGreaterThan(0);
+      if (index)
+        expect(controls[index - 1].right).toBeLessThanOrEqual(
+          control.left + 0.5,
+        );
+    }
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await openReady(page, "/network");
   await expect(page.locator(".nw-workspace")).toBeVisible();
-  await expect(page.getByLabel("Network section")).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Network sections", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".nw-mobile-tabs button")).toHaveText([
+    "Feed",
+    "RFPs",
+    "Communities",
+    "Saved posts",
+    "Drafts",
+    "Notifications",
+  ]);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
-  for (const label of ["Jobs", "My jobs", "Companies", "Network", "Inbox"])
-    await expect(
-      page
-        .locator(".jobs-top-nav")
-        .getByRole("link", { name: label, exact: true }),
-    ).toBeInViewport();
-  await page.getByLabel("Network section").selectOption("/communities");
+  await page
+    .getByRole("navigation", { name: "Network sections", exact: true })
+    .getByRole("button", { name: "Communities", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Find your people in solar." }),
   ).toBeVisible();
@@ -461,13 +519,28 @@ test("Composer attachment controls never publish and edited posts warn before le
   });
   // Parallel uploads can leave the scroll-snap gallery on either photo. Start
   // from a known image before checking navigation; neither control may publish.
-  await page.getByRole("button", { name: "Show image 1", exact: true }).click();
-  await expect(page.locator(".nw-gallery-count")).toHaveText("1 / 2");
-  await page.getByRole("button", { name: "Next image", exact: true }).click();
-  await expect(page.locator(".nw-gallery-count")).toHaveText("2 / 2");
-  await page.getByRole("button", { name: "Show image 1", exact: true }).click();
-  await expect(page.locator(".nw-gallery-count")).toHaveText("1 / 2");
-  await page.locator(".nw-gallery-slide").first().click();
+  await page
+    .locator(".nw-compose-card")
+    .getByRole("button", { name: "Show image 1", exact: true })
+    .click();
+  await expect(page.locator(".nw-compose-card .nw-gallery-count")).toHaveText(
+    "1 / 2",
+  );
+  await page
+    .locator(".nw-compose-card")
+    .getByRole("button", { name: "Next image", exact: true })
+    .click();
+  await expect(page.locator(".nw-compose-card .nw-gallery-count")).toHaveText(
+    "2 / 2",
+  );
+  await page
+    .locator(".nw-compose-card")
+    .getByRole("button", { name: "Show image 1", exact: true })
+    .click();
+  await expect(page.locator(".nw-compose-card .nw-gallery-count")).toHaveText(
+    "1 / 2",
+  );
+  await page.locator(".nw-compose-card .nw-gallery-slide").first().click();
   await expect(page.locator(".nw-file-viewer")).toBeVisible();
   expect(publishes).toEqual([]);
   await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -475,7 +548,7 @@ test("Composer attachment controls never publish and edited posts warn before le
   await expect(page.getByLabel("Post caption", { exact: true })).toHaveValue(
     "A draft that must stay private while previewing its photos.",
   );
-  await page.locator(".nw-documents .nw-file").click();
+  await page.locator(".nw-compose-card .nw-documents .nw-file").click();
   await expect(page.locator(".nw-file-viewer iframe")).toBeVisible();
   expect(publishes).toEqual([]);
   await page.getByRole("button", { name: "Back", exact: true }).click();
