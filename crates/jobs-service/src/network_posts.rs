@@ -26,7 +26,7 @@ async fn decorate(app: &App, mut p: Value, c: &Context) -> Result<Value> {
 pub(super) async fn access(app: &App, id: &str, c: &Context) -> Result<Value> {
     checked_id(id)?;
     let raw: Option<String> = sqlx::query_scalar(&format!(
-        "SELECT {} {} WHERE p.id=$1::uuid AND network_can_read_post(p.id,$2::uuid,$4)",
+        "SELECT {} {} WHERE p.id=$1::uuid AND (co.profile_archived_at IS NULL OR p.company_id=$3::uuid) AND network_can_read_post(p.id,$2::uuid,$4)",
         selection(),
         joins()
     ))
@@ -55,7 +55,7 @@ async fn list(
             return Err(forbidden());
         }
     }
-    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} {} WHERE p.sequence<$1 AND network_can_read_post(p.id,$2::uuid,$4) AND NOT COALESCE(st.hidden,false) AND ($5::uuid IS NULL OR p.company_id=$5::uuid) AND (($6::uuid IS NOT NULL AND p.community_id=$6::uuid) OR ($6::uuid IS NULL AND ($7 OR p.community_id IS NULL))) AND (NOT $7 OR COALESCE(st.saved,false)) AND (NOT $8 OR p.company_id=$3::uuid OR EXISTS(SELECT 1 FROM network_follows f WHERE f.user_id=$2::uuid AND f.company_id=$3::uuid AND f.followed_company_id=p.company_id)) AND (p.body ILIKE $9 OR p.title ILIKE $9) AND ($10::uuid IS NULL OR p.topic_id=$10::uuid) ORDER BY p.sequence DESC LIMIT $11",selection(),joins()))
+    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} {} WHERE p.sequence<$1 AND co.profile_archived_at IS NULL AND network_can_read_post(p.id,$2::uuid,$4) AND NOT COALESCE(st.hidden,false) AND ($5::uuid IS NULL OR p.company_id=$5::uuid) AND (($6::uuid IS NOT NULL AND p.community_id=$6::uuid) OR ($6::uuid IS NULL AND ($7 OR p.community_id IS NULL))) AND (NOT $7 OR COALESCE(st.saved,false)) AND (NOT $8 OR p.company_id=$3::uuid OR EXISTS(SELECT 1 FROM network_follows f WHERE f.user_id=$2::uuid AND f.company_id=$3::uuid AND f.followed_company_id=p.company_id)) AND (p.body ILIKE $9 OR p.title ILIKE $9) AND ($10::uuid IS NULL OR p.topic_id=$10::uuid) ORDER BY p.sequence DESC LIMIT $11",selection(),joins()))
  .bind(s.cursor()).bind(&c.actor.user).bind(c.actor.company.as_deref()).bind(c.is_demo).bind(s.company_id.as_deref()).bind(s.community_id.as_deref()).bind(s.saved.unwrap_or(false)).bind(s.following.unwrap_or(false)).bind(s.query()?).bind(s.topic_id.as_deref()).bind(s.limit()).fetch_all(&app.db).await?;
     let mut items = Vec::new();
     for raw in rows {

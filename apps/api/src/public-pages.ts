@@ -44,7 +44,7 @@ export function publicPages() {
   router.get("/sitemap.xml", async (req, res) => {
     const companies = (
       await pool.query(
-        "SELECT username FROM companies WHERE NOT is_demo AND username IS NOT NULL ORDER BY username LIMIT 45000",
+        "SELECT username FROM companies WHERE NOT is_demo AND profile_archived_at IS NULL AND username IS NOT NULL ORDER BY username LIMIT 45000",
       )
     ).rows;
     const urls = [
@@ -111,7 +111,7 @@ export function publicPages() {
         FROM companies c
         LEFT JOIN provider_directory_pins pin ON pin.company_id=c.id
         LEFT JOIN provider_directory_completeness completeness ON completeness.company_id=c.id
-        WHERE NOT c.is_demo
+        WHERE NOT c.is_demo AND c.profile_archived_at IS NULL
         ORDER BY pin.position ASC NULLS LAST,completeness.score DESC,c.name,c.id LIMIT 24`);
       title = "Solar service providers | Connect by Sunhub";
       description =
@@ -141,7 +141,7 @@ export function publicPages() {
       const key = decodeURIComponent(segments.at(-1)!).toLowerCase();
       const c = (
         await pool.query(
-          "SELECT * FROM companies WHERE username=$1 OR slug=$1 OR id::text=$1 OR id=(SELECT company_id FROM company_username_history WHERE username=$1) LIMIT 1",
+          "SELECT * FROM companies WHERE profile_archived_at IS NULL AND (username=$1 OR slug=$1 OR id::text=$1 OR id=(SELECT company_id FROM company_username_history WHERE username=$1)) LIMIT 1",
           [key],
         )
       ).rows[0];

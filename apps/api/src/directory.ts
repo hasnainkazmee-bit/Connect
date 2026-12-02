@@ -163,7 +163,7 @@ export async function directorySearch(input: Record<string, unknown>) {
       LEFT JOIN listed ON listed.company_id=c.id
       LEFT JOIN google_business_connections gb ON gb.company_id=c.id AND gb.location_name IS NOT NULL
       LEFT JOIN LATERAL (SELECT round(avg(rating),1)::float AS rating_average,count(*)::int AS review_count FROM company_reviews r WHERE r.company_id=c.id AND NOT EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id AND m.user_id=r.user_id)) r ON true
-      WHERE NOT c.is_demo
+      WHERE NOT c.is_demo AND c.profile_archived_at IS NULL
       AND ($1='' OR ($10<>'' AND c.name_key LIKE '%'||$10||'%') OR concat_ws(' ',c.name,c.tagline,c.description,c.location,array_to_string(c.services,' '),array_to_string(c.service_areas,' ')) ILIKE '%'||$1||'%')
       AND ($2='' OR c.type=$2) AND ($3='' OR $3=ANY(c.services))
       AND ($4::text[]='{}' OR EXISTS(SELECT 1 FROM unnest(c.service_areas) a,unnest($4::text[]) t WHERE lower(a)=t OR split_part(lower(a),',',1)=t) OR (c.type='Manufacturer' AND (($8 AND 'United States'=ANY(c.service_areas)) OR ($9 AND 'Worldwide'=ANY(c.service_areas)))))
@@ -183,9 +183,9 @@ export async function directorySearch(input: Record<string, unknown>) {
     SELECT COALESCE((SELECT json_agg(to_jsonb(paged)-'has_logo'-'profile_score'-'on_connect'
       ORDER BY on_connect DESC,(certification_count>0) DESC,has_logo DESC,profile_score DESC,name,id) FROM paged),'[]') AS companies,
     (SELECT count(*)::int FROM filtered) AS total,
-    ARRAY(SELECT DISTINCT unnest(services) AS value FROM companies WHERE NOT is_demo ORDER BY value) AS services,
-    ARRAY(SELECT DISTINCT unnest(service_areas) AS value FROM companies WHERE NOT is_demo ORDER BY value) AS areas,
-    (SELECT json_object_agg(type,total) FROM (SELECT type,count(*)::int AS total FROM companies WHERE NOT is_demo GROUP BY type) counts) AS types,
+    ARRAY(SELECT DISTINCT unnest(services) AS value FROM companies WHERE NOT is_demo AND profile_archived_at IS NULL ORDER BY value) AS services,
+    ARRAY(SELECT DISTINCT unnest(service_areas) AS value FROM companies WHERE NOT is_demo AND profile_archived_at IS NULL ORDER BY value) AS areas,
+    (SELECT json_object_agg(type,total) FROM (SELECT type,count(*)::int AS total FROM companies WHERE NOT is_demo AND profile_archived_at IS NULL GROUP BY type) counts) AS types,
     (SELECT COALESCE(json_agg(json_build_object('value',value,'label',label,'organization',organization,'count',total)
       ORDER BY organization,total DESC,label),'[]'::json) FROM (
         SELECT lower(btrim(credential.title)) AS value,
@@ -193,7 +193,7 @@ export async function directorySearch(input: Record<string, unknown>) {
           min(credential.organization) AS organization,
           count(DISTINCT credential.company_id)::int AS total
         FROM company_credentials credential
-        JOIN companies company ON company.id=credential.company_id AND NOT company.is_demo
+        JOIN companies company ON company.id=credential.company_id AND NOT company.is_demo AND company.profile_archived_at IS NULL
         WHERE credential.category IN ('certification','qualification')
           AND (credential.valid_until IS NULL OR credential.valid_until>=CURRENT_DATE)
         GROUP BY lower(btrim(credential.title))

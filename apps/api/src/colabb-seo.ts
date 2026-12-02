@@ -390,7 +390,7 @@ export async function resolvePublicPage(
     }
     const c = (
       await pool.query(
-        `SELECT c.*,COALESCE(p.project_types,'{}') AS project_types FROM companies c LEFT JOIN provider_profiles p ON p.company_id=c.id WHERE c.username=$1 OR c.slug=$1 OR c.id::text=$1 OR c.id=(SELECT company_id FROM company_username_history WHERE username=$1) LIMIT 1`,
+        `SELECT c.*,COALESCE(p.project_types,'{}') AS project_types FROM companies c LEFT JOIN provider_profiles p ON p.company_id=c.id WHERE c.profile_archived_at IS NULL AND (c.username=$1 OR c.slug=$1 OR c.id::text=$1 OR c.id=(SELECT company_id FROM company_username_history WHERE username=$1)) LIMIT 1`,
         [key],
       )
     ).rows[0] as PublicCompany | undefined;

@@ -176,8 +176,8 @@ pub(super) async fn taxonomy(
 ) -> Result<Json<Value>> {
     let rows: Vec<String>=sqlx::query_scalar("SELECT json_build_object('kind',kind,'id',id,'label',label)::text FROM provider_taxonomy ORDER BY kind,label")
         .fetch_all(&app.db).await?;
-    let credentials:Vec<String> = sqlx::query_scalar("SELECT jsonb_build_object('title',min(cc.title),'scope',cc.scope)::text FROM company_credentials cc JOIN companies c ON c.id=cc.company_id WHERE NOT c.is_demo AND cc.category IN ('certification','qualification') AND (cc.valid_until IS NULL OR cc.valid_until>=current_date) GROUP BY lower(trim(cc.title)),cc.scope ORDER BY min(cc.title),cc.scope").fetch_all(&app.db).await?;
-    let directory_credentials: Vec<String> = sqlx::query_scalar("SELECT jsonb_build_object('value','title:'||md5(lower(trim(cc.title)))||':'||cc.scope,'label',min(cc.title),'organization',min(cc.organization),'scope',cc.scope,'count',count(DISTINCT cc.company_id))::text FROM company_credentials cc JOIN companies c ON c.id=cc.company_id WHERE c.is_demo=$1 AND cc.category IN ('certification','qualification') AND (cc.valid_until IS NULL OR cc.valid_until>=current_date) GROUP BY lower(trim(cc.title)),cc.scope ORDER BY min(cc.organization),min(cc.title),cc.scope")
+    let credentials:Vec<String> = sqlx::query_scalar("SELECT jsonb_build_object('title',min(cc.title),'scope',cc.scope)::text FROM company_credentials cc JOIN companies c ON c.id=cc.company_id WHERE NOT c.is_demo AND c.profile_archived_at IS NULL AND cc.category IN ('certification','qualification') AND (cc.valid_until IS NULL OR cc.valid_until>=current_date) GROUP BY lower(trim(cc.title)),cc.scope ORDER BY min(cc.title),cc.scope").fetch_all(&app.db).await?;
+    let directory_credentials: Vec<String> = sqlx::query_scalar("SELECT jsonb_build_object('value','title:'||md5(lower(trim(cc.title)))||':'||cc.scope,'label',min(cc.title),'organization',min(cc.organization),'scope',cc.scope,'count',count(DISTINCT cc.company_id))::text FROM company_credentials cc JOIN companies c ON c.id=cc.company_id WHERE c.is_demo=$1 AND c.profile_archived_at IS NULL AND cc.category IN ('certification','qualification') AND (cc.valid_until IS NULL OR cc.valid_until>=current_date) GROUP BY lower(trim(cc.title)),cc.scope ORDER BY min(cc.organization),min(cc.title),cc.scope")
         .bind(query.sample.unwrap_or(false)).fetch_all(&app.db).await?;
     Ok(Json(
         json!({"directoryCredentials":directory_credentials.into_iter().map(parse_json).collect::<Result<Vec<_>>>()?,"credentials":credentials.into_iter().map(parse_json).collect::<Result<Vec<_>>>()?,"version":1,"categories":rows.into_iter().map(parse_json).collect::<Result<Vec<_>>>()?,"sectors":SECTORS,"systemTypes":SYSTEMS,"deliveryMethods":DELIVERIES}),
@@ -325,7 +325,7 @@ async fn search(
        FROM provider_current_candidates o JOIN companies c ON c.id=o.company_id
        LEFT JOIN provider_profiles p ON p.company_id=c.id
        LEFT JOIN provider_service_availability av ON av.company_id=o.company_id AND av.category_id=o.category_id AND o.kind='service'
-       WHERE ($13 OR o.match_state='reviewed') AND o.kind=$1 AND o.category_id=$2 AND ($3='' OR cardinality(o.sectors)=0 OR $3=ANY(o.sectors))
+       WHERE c.profile_archived_at IS NULL AND ($13 OR o.match_state='reviewed') AND o.kind=$1 AND o.category_id=$2 AND ($3='' OR cardinality(o.sectors)=0 OR $3=ANY(o.sectors))
          AND ($11='' OR cardinality(o.system_types)=0 OR $11=ANY(o.system_types))
          AND ($4='' OR o.delivery=$4 OR ($13 AND o.delivery='unknown')) AND ($5='' OR o.product_role=$5) AND c.id<>$9::uuid
        ORDER BY c.name,c.id,o.id"
@@ -649,7 +649,7 @@ pub(super) async fn for_job(
     .fetch_all(&app.db)
     .await?;
     let pool: i64 =
-        sqlx::query_scalar("SELECT count(DISTINCT company_id) FROM provider_current_candidates")
+        sqlx::query_scalar("SELECT count(DISTINCT o.company_id) FROM provider_current_candidates o JOIN companies c ON c.id=o.company_id WHERE c.profile_archived_at IS NULL")
             .fetch_one(&app.db)
             .await?;
     for group in ["matches", "needsConfirmation"] {

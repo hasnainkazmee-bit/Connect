@@ -218,7 +218,7 @@ async function messageRecipient(
   allowExistingConnection = false,
 ) {
   const { rows } = await db.query(
-    `SELECT target.listing_status,
+    `SELECT target.listing_status,target.profile_archived_at,
       EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=target.id) AS has_team,
       mine.is_demo=target.is_demo AS same_demo,
       EXISTS(SELECT 1 FROM connections n WHERE n.company_a=LEAST(mine.id,target.id)
@@ -232,7 +232,7 @@ async function messageRecipient(
     (!target.same_demo && !(allowExistingConnection && target.connected))
   )
     throw new HttpError(404, "This company is not available for messaging.");
-  if (target.listing_status !== "managed" || !target.has_team)
+  if ((target.profile_archived_at && !(allowExistingConnection && target.connected)) || target.listing_status !== "managed" || !target.has_team)
     throw new HttpError(409, "This company hasn’t joined Colabb yet.");
 }
 async function conversation(db: PoolClient, id: string, actor: string) {
@@ -324,7 +324,7 @@ app.get("/api/companies", async (req, res) => {
 app.get("/api/companies/:id", async (req, res) => {
   const company = (
     await pool.query(
-      "SELECT * FROM companies WHERE id::text=$1 OR slug=$1 OR username=$1 OR id=(SELECT company_id FROM company_username_history WHERE username=$1) ORDER BY (username=$1) DESC NULLS LAST LIMIT 1",
+      "SELECT * FROM companies WHERE profile_archived_at IS NULL AND (id::text=$1 OR slug=$1 OR username=$1 OR id=(SELECT company_id FROM company_username_history WHERE username=$1)) ORDER BY (username=$1) DESC NULLS LAST LIMIT 1",
       [req.params.id.toLowerCase()],
     )
   ).rows[0];
@@ -712,7 +712,7 @@ app.get("/api/messaging/companies", requireCompany, async (req, res) => {
       LEFT JOIN connections n ON n.company_a=LEAST(c.id,$1::uuid) AND n.company_b=GREATEST(c.id,$1::uuid)
       LEFT JOIN connection_requests r ON r.status='pending' AND LEAST(r.from_id,r.to_id)=LEAST(c.id,$1::uuid) AND GREATEST(r.from_id,r.to_id)=GREATEST(c.id,$1::uuid)
       LEFT JOIN LATERAL (SELECT max(created_at) AS last_message_at FROM messages WHERE connection_id=n.id) m ON true
-      WHERE c.id<>$1 AND c.listing_status='managed'
+      WHERE c.id<>$1 AND c.listing_status='managed' AND c.profile_archived_at IS NULL
       AND c.is_demo=(SELECT is_demo FROM companies WHERE id=$1)
       AND EXISTS(SELECT 1 FROM memberships reachable WHERE reachable.company_id=c.id)
       AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=$1 AND b.blocked_id=c.id) OR (b.blocker_id=c.id AND b.blocked_id=$1))

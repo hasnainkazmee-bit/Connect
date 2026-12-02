@@ -13,21 +13,26 @@ pub(super) struct Context {
     pub actor: Actor,
     pub is_demo: bool,
     pub is_admin: bool,
+    pub profile_archived: bool,
 }
 pub(super) async fn context(app: &App, headers: &HeaderMap) -> Result<Context> {
     let actor = actor(app, headers).await?.ok_or(Error(
         StatusCode::UNAUTHORIZED,
         "Please sign in to use Network.",
     ))?;
-    let row=sqlx::query("SELECT COALESCE((SELECT is_demo FROM companies WHERE id=$1::uuid),false) AS demo,EXISTS(SELECT 1 FROM network_administrators WHERE user_id=$2::uuid) AS admin")
+    let row=sqlx::query("SELECT COALESCE((SELECT is_demo FROM companies WHERE id=$1::uuid),false) AS demo,COALESCE((SELECT profile_archived_at IS NOT NULL FROM companies WHERE id=$1::uuid),false) AS archived,EXISTS(SELECT 1 FROM network_administrators WHERE user_id=$2::uuid) AS admin")
         .bind(actor.company.as_deref()).bind(&actor.user).fetch_one(&app.db).await?;
     Ok(Context {
         actor,
         is_demo: row.get("demo"),
         is_admin: row.get("admin"),
+        profile_archived: row.get("archived"),
     })
 }
 fn writer(ctx: &Context, publisher: bool) -> Result<&str> {
+    if ctx.profile_archived {
+        return Err(forbidden());
+    }
     if !ctx.actor.verified {
         return Err(Error(
             StatusCode::FORBIDDEN,
@@ -180,7 +185,7 @@ async fn notify_mentions(
     let prior = post["mentions"].as_array();
     let mut snapshots = Vec::new();
     for id in users {
-        let rows:Vec<(String,String,String)>=sqlx::query_as("SELECT DISTINCT u.id::text,m.company_id::text,u.name FROM users u JOIN memberships m ON m.user_id=u.id JOIN companies co ON co.id=m.company_id WHERE u.id=$1::uuid AND u.email_verified_at IS NOT NULL AND co.is_demo=$2 AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM network_members nm WHERE nm.user_id=u.id AND nm.community_id=$3::uuid AND nm.company_id=m.company_id AND nm.status='joined'))")
+        let rows:Vec<(String,String,String)>=sqlx::query_as("SELECT DISTINCT u.id::text,m.company_id::text,u.name FROM users u JOIN memberships m ON m.user_id=u.id JOIN companies co ON co.id=m.company_id WHERE u.id=$1::uuid AND u.email_verified_at IS NOT NULL AND co.is_demo=$2 AND co.profile_archived_at IS NULL AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM network_members nm WHERE nm.user_id=u.id AND nm.community_id=$3::uuid AND nm.company_id=m.company_id AND nm.status='joined'))")
             .bind(&id).bind(ctx.is_demo).bind(post["community_id"].as_str()).fetch_all(&mut **tx).await?;
         let Some((_, _, name)) = rows.first() else {
             continue;
@@ -209,7 +214,7 @@ async fn notify_mentions(
         }
     }
     for id in companies {
-        let name:Option<String>=sqlx::query_scalar("SELECT name FROM companies co WHERE id=$1::uuid AND is_demo=$2 AND listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=co.id)").bind(&id).bind(ctx.is_demo).fetch_optional(&mut **tx).await?;
+        let name:Option<String>=sqlx::query_scalar("SELECT name FROM companies co WHERE id=$1::uuid AND is_demo=$2 AND profile_archived_at IS NULL AND listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=co.id)").bind(&id).bind(ctx.is_demo).fetch_optional(&mut **tx).await?;
         let Some(name) = name else { continue };
         if !body.contains(&format!("@{}", name.to_lowercase())) {
             continue;
@@ -292,7 +297,7 @@ async fn companies_query(app: &App, c: &Context, s: &Search) -> Result<Value> {
     // Only maintained company pages can publish/follow Network content.
     let cursor = s.cursor.unwrap_or(0).max(0);
     let limit = s.limit();
-    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT ({}||jsonb_build_object('following',EXISTS(SELECT 1 FROM network_follows f WHERE f.followed_company_id=co.id AND f.user_id=$2::uuid AND f.company_id=$3::uuid),'sequence',row_number))::text FROM (SELECT co.*,row_number() OVER(ORDER BY co.name,co.id) AS row_number FROM companies co WHERE co.is_demo=$1 AND co.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=co.id) AND co.name ILIKE $4) co WHERE row_number>$5 AND co.id IS DISTINCT FROM $3::uuid AND (NOT $7 OR NOT EXISTS(SELECT 1 FROM network_follows f WHERE f.followed_company_id=co.id AND f.user_id=$2::uuid AND f.company_id=$3::uuid)) ORDER BY row_number LIMIT $6",company_sql("co")))
+    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT ({}||jsonb_build_object('following',EXISTS(SELECT 1 FROM network_follows f WHERE f.followed_company_id=co.id AND f.user_id=$2::uuid AND f.company_id=$3::uuid),'sequence',row_number))::text FROM (SELECT co.*,row_number() OVER(ORDER BY co.name,co.id) AS row_number FROM companies co WHERE co.is_demo=$1 AND co.profile_archived_at IS NULL AND co.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=co.id) AND co.name ILIKE $4) co WHERE row_number>$5 AND co.id IS DISTINCT FROM $3::uuid AND (NOT $7 OR NOT EXISTS(SELECT 1 FROM network_follows f WHERE f.followed_company_id=co.id AND f.user_id=$2::uuid AND f.company_id=$3::uuid)) ORDER BY row_number LIMIT $6",company_sql("co")))
         .bind(c.is_demo).bind(&c.actor.user).bind(c.actor.company.as_deref()).bind(s.query()?).bind(cursor).bind(limit).bind(s.suggested.unwrap_or(false)).fetch_all(&app.db).await?;
     Ok(page(json_rows(rows)?, limit))
 }
@@ -313,7 +318,7 @@ async fn follow(
     let c = context(&app, &headers).await?;
     let company = writer(&c, false)?;
     checked_id(&id)?;
-    let valid:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM companies co WHERE id=$1::uuid AND is_demo=$2 AND listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=co.id))").bind(&id).bind(c.is_demo).fetch_one(&app.db).await?;
+    let valid:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM companies co WHERE id=$1::uuid AND is_demo=$2 AND profile_archived_at IS NULL AND listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=co.id))").bind(&id).bind(c.is_demo).fetch_one(&app.db).await?;
     if !valid || id == company {
         return Err(bad("Choose another company on Colabb."));
     }
@@ -339,7 +344,7 @@ async fn mentions(
             return Err(forbidden());
         }
     }
-    let rows:Vec<String>=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'name',name,'kind',kind)::text FROM (SELECT co.id,co.name,'company' AS kind FROM companies co WHERE co.is_demo=$1 AND co.listing_status='managed' AND co.name ILIKE $2 UNION ALL SELECT u.id,u.name,'user' FROM users u WHERE u.name ILIKE $2 AND u.email_verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM memberships m JOIN companies co ON co.id=m.company_id WHERE m.user_id=u.id AND co.is_demo=$1) AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM network_members nm WHERE nm.community_id=$3::uuid AND nm.user_id=u.id AND nm.status='joined'))) x ORDER BY name LIMIT 15")
+    let rows:Vec<String>=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'name',name,'kind',kind)::text FROM (SELECT co.id,co.name,'company' AS kind FROM companies co WHERE co.is_demo=$1 AND co.profile_archived_at IS NULL AND co.listing_status='managed' AND co.name ILIKE $2 UNION ALL SELECT u.id,u.name,'user' FROM users u WHERE u.name ILIKE $2 AND u.email_verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM memberships m JOIN companies co ON co.id=m.company_id WHERE m.user_id=u.id AND co.is_demo=$1 AND co.profile_archived_at IS NULL) AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM network_members nm WHERE nm.community_id=$3::uuid AND nm.user_id=u.id AND nm.status='joined'))) x ORDER BY name LIMIT 15")
         .bind(c.is_demo).bind(s.query()?).bind(s.community_id.as_deref()).fetch_all(&app.db).await?;
     Ok(Json(json!({"items":json_rows(rows)?})))
 }

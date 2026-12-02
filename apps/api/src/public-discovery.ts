@@ -61,7 +61,7 @@ export async function discoverySnapshot(): Promise<Snapshot> {
        FROM companies c LEFT JOIN provider_profiles p ON p.company_id=c.id
        LEFT JOIN provider_directory_pins pin ON pin.company_id=c.id
        LEFT JOIN provider_directory_completeness quality ON quality.company_id=c.id
-       WHERE NOT c.is_demo AND COALESCE(c.username,c.slug) IS NOT NULL
+       WHERE NOT c.is_demo AND c.profile_archived_at IS NULL AND COALESCE(c.username,c.slug) IS NOT NULL
        ORDER BY pin.position ASC NULLS LAST, (c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id)) DESC,quality.score DESC NULLS LAST,c.name,c.id`),
       pool.query(`SELECT o.company_id,o.id,o.category_id,o.title,o.detail,o.sectors,
        COALESCE((SELECT jsonb_agg(jsonb_build_object('kind',a.kind,'label',a.label,'country',a.country_code,'state',a.state_code,'city',a.city_key,'states',a.included_state_codes))

@@ -313,7 +313,7 @@ async fn list_providers(
          FROM companies c LEFT JOIN provider_profiles p ON p.company_id=c.id
          LEFT JOIN provider_directory_pins pin ON pin.company_id=c.id
          LEFT JOIN provider_directory_completeness completeness ON completeness.company_id=c.id
-         WHERE c.is_demo=$1
+         WHERE c.is_demo=$1 AND c.profile_archived_at IS NULL
            AND ($2='' OR c.name ILIKE '%'||$2||'%' OR c.slug ILIKE '%'||$2||'%' OR c.description ILIKE '%'||$2||'%' OR
              EXISTS(SELECT 1 FROM unnest(c.services) s WHERE s ILIKE '%'||$2||'%'))
            AND ($3='' OR $3=ANY(COALESCE(p.trades,'{}'::text[])) OR
@@ -331,7 +331,7 @@ async fn list_providers(
      .bind(&location).bind((page-1)*24).bind(&kind).bind(&participation).bind(&credentials).fetch_all(&app.db).await?;
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM companies c LEFT JOIN provider_profiles p ON p.company_id=c.id
-         WHERE c.is_demo=$1
+         WHERE c.is_demo=$1 AND c.profile_archived_at IS NULL
            AND ($2='' OR c.name ILIKE '%'||$2||'%' OR c.slug ILIKE '%'||$2||'%' OR c.description ILIKE '%'||$2||'%' OR
              EXISTS(SELECT 1 FROM unnest(c.services) s WHERE s ILIKE '%'||$2||'%'))
            AND ($3='' OR $3=ANY(COALESCE(p.trades,'{}'::text[])) OR
@@ -368,7 +368,7 @@ async fn provider_detail(
          'capabilities',CASE WHEN p.updated_at<=e.updated_at THEN e.research-'reviewNotes'-'identityNote'-'confirmationNeeded' ELSE NULL END))::text
          FROM companies c LEFT JOIN provider_profiles p ON p.company_id=c.id
          LEFT JOIN provider_capabilities e ON e.company_id=c.id
-         WHERE c.slug=$1 OR c.username=$1 OR c.id::text=$1 LIMIT 1"
+         WHERE c.profile_archived_at IS NULL AND (c.slug=$1 OR c.username=$1 OR c.id::text=$1) LIMIT 1"
     ).bind(slug).fetch_optional(&app.db).await?;
     let mut provider = parse_json(raw.ok_or_else(not_found)?)?;
     if let Some(sources) = provider
@@ -1037,7 +1037,7 @@ async fn invite_companies(
         if provider == actor.company.as_deref().unwrap() {
             continue;
         }
-        let result = sqlx::query("INSERT INTO job_invitations(job_id,provider_company_id,invited_by) SELECT $1::uuid,p.id,$3::uuid FROM companies p WHERE p.id=$2::uuid AND p.listing_status='managed' ON CONFLICT DO NOTHING")
+        let result = sqlx::query("INSERT INTO job_invitations(job_id,provider_company_id,invited_by) SELECT $1::uuid,p.id,$3::uuid FROM companies p WHERE p.id=$2::uuid AND p.listing_status='managed' AND p.profile_archived_at IS NULL ON CONFLICT DO NOTHING")
             .bind(&id).bind(provider).bind(&actor.user).execute(&app.db).await?;
         if result.rows_affected() == 0 {
             continue;
@@ -1227,7 +1227,7 @@ async fn message_provider(
                     "Start a conversation before sending this message.",
                 ));
             }
-            let managed: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM companies WHERE id=$1::uuid AND listing_status='managed')")
+            let managed: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM companies WHERE id=$1::uuid AND listing_status='managed' AND profile_archived_at IS NULL)")
                 .bind(provider).fetch_one(&app.db).await?;
             if !managed {
                 return Err(conflict(

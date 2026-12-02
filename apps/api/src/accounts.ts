@@ -477,14 +477,14 @@ export function accountRoutes() {
           if (id === req.auth!.companyId) continue;
           await lockPair(db, req.auth!.companyId, id);
           await db.query(
-            "INSERT INTO company_follows(follower_id,followed_id) SELECT $1,id FROM companies c WHERE id=$2 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1)) ON CONFLICT DO NOTHING",
+            "INSERT INTO company_follows(follower_id,followed_id) SELECT $1,id FROM companies c WHERE id=$2 AND c.profile_archived_at IS NULL AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1)) ON CONFLICT DO NOTHING",
             [req.auth!.companyId, id],
           );
         }
       } else if (!req.auth!.companyId) {
         for (const id of [...new Set(b.followIds)])
           await db.query(
-            "INSERT INTO individual_follows(user_id,company_id) SELECT $1,id FROM companies WHERE id=$2 ON CONFLICT DO NOTHING",
+            "INSERT INTO individual_follows(user_id,company_id) SELECT $1,id FROM companies WHERE id=$2 AND profile_archived_at IS NULL ON CONFLICT DO NOTHING",
             [req.auth!.userId, id],
           );
       }

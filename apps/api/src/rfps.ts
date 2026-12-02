@@ -208,7 +208,7 @@ function open(r: any) {
 }
 async function eligible(db: DB, rfp: any, company: string) {
   const result = await db.query(
-    `SELECT 1 FROM companies c WHERE c.id=$1 AND c.id<>$2 AND c.is_demo=$3 AND c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=c.id AND m.role IN ('owner','admin') AND u.email_verified_at IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=c.id AND b.blocked_id=$2) OR (b.blocker_id=$2 AND b.blocked_id=c.id))`,
+    `SELECT 1 FROM companies c WHERE c.id=$1 AND c.id<>$2 AND c.is_demo=$3 AND c.listing_status='managed' AND c.profile_archived_at IS NULL AND EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=c.id AND m.role IN ('owner','admin') AND u.email_verified_at IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=c.id AND b.blocked_id=$2) OR (b.blocker_id=$2 AND b.blocked_id=c.id))`,
     [company, rfp.company_id, rfp.is_demo],
   );
   if (!result.rowCount)
@@ -249,7 +249,7 @@ async function presentRfp(db: DB, r: any, req: Request): Promise<RfpRecord> {
   const {
     rows: [counts],
   } = await db.query(
-    `SELECT (SELECT count(*)::int FROM rfp_invitations WHERE rfp_id=$1) AS invitations,(SELECT count(*)::int FROM rfp_proposals WHERE rfp_id=$1 AND submitted IS NOT NULL) AS proposals,EXISTS(SELECT 1 FROM rfp_invitations WHERE rfp_id=$1 AND company_id=$2) AS invited,EXISTS(SELECT 1 FROM rfp_saved WHERE rfp_id=$1 AND user_id=$3) AS saved,EXISTS(SELECT 1 FROM companies c WHERE c.id=$2 AND c.id<>$4 AND c.is_demo=$5 AND c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=c.id AND m.role IN ('owner','admin') AND u.email_verified_at IS NOT NULL)) AS eligible`,
+    `SELECT (SELECT count(*)::int FROM rfp_invitations WHERE rfp_id=$1) AS invitations,(SELECT count(*)::int FROM rfp_proposals WHERE rfp_id=$1 AND submitted IS NOT NULL) AS proposals,EXISTS(SELECT 1 FROM rfp_invitations WHERE rfp_id=$1 AND company_id=$2) AS invited,EXISTS(SELECT 1 FROM rfp_saved WHERE rfp_id=$1 AND user_id=$3) AS saved,EXISTS(SELECT 1 FROM companies c WHERE c.id=$2 AND c.id<>$4 AND c.is_demo=$5 AND c.listing_status='managed' AND c.profile_archived_at IS NULL AND EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=c.id AND m.role IN ('owner','admin') AND u.email_verified_at IS NOT NULL)) AS eligible`,
     [r.id, company, req.auth!.userId, r.company_id, r.is_demo],
   );
   return {
@@ -585,7 +585,7 @@ export function rfpRoutes() {
     owner(r, actor(req));
     const q = text(200).parse(req.query.q);
     const { rows } = await pool.query(
-      `SELECT ${companyFields},EXISTS(SELECT 1 FROM rfp_invitations i WHERE i.rfp_id=$1 AND i.company_id=c.id) AS invited FROM companies c WHERE c.id<>$2 AND c.is_demo=$3 AND c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=c.id AND m.role IN ('owner','admin') AND u.email_verified_at IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=c.id AND b.blocked_id=$2) OR (b.blocker_id=$2 AND b.blocked_id=c.id)) AND ($4='' OR c.name ILIKE '%'||$4||'%') ORDER BY c.name,c.id LIMIT 100`,
+      `SELECT ${companyFields},EXISTS(SELECT 1 FROM rfp_invitations i WHERE i.rfp_id=$1 AND i.company_id=c.id) AS invited FROM companies c WHERE c.id<>$2 AND c.is_demo=$3 AND c.listing_status='managed' AND c.profile_archived_at IS NULL AND EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=c.id AND m.role IN ('owner','admin') AND u.email_verified_at IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=c.id AND b.blocked_id=$2) OR (b.blocker_id=$2 AND b.blocked_id=c.id)) AND ($4='' OR c.name ILIKE '%'||$4||'%') ORDER BY c.name,c.id LIMIT 100`,
       [r.id, actor(req), r.is_demo, q],
     );
     res.json({ companies: rows });
