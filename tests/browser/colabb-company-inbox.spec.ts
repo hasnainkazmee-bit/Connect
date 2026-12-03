@@ -105,13 +105,14 @@ async function company(
   await db.query("UPDATE users SET email_verified_at=now() WHERE id=$1", [
     session.user.id,
   ]);
-  expect(
-    (
-      await context.request.post("/api/onboarding/complete", {
-        data: { followIds: [] },
-      })
-    ).ok(),
-  ).toBeTruthy();
+  if (withCompany)
+    expect(
+      (
+        await context.request.post("/api/onboarding/complete", {
+          data: { followIds: [] },
+        })
+      ).ok(),
+    ).toBeTruthy();
   const active = session.companies.find(
     (c: { id: string }) => c.id === session.activeCompanyId,
   );
@@ -562,6 +563,13 @@ test("Members can reply after consent but cannot initiate or accept requests; ow
     ).ok(),
   ).toBeTruthy();
   member.companyId = owner.companyId;
+  expect(
+    (
+      await member.context.request.post("/api/onboarding/complete", {
+        data: { followIds: [] },
+      })
+    ).ok(),
+  ).toBeTruthy();
 
   await openReady(member.page, conversationPath(sender.companyId));
   await expect(
