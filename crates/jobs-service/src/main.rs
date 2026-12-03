@@ -480,7 +480,7 @@ async fn list_jobs(
          AND ($2='' OR j.title ILIKE '%'||$2||'%' OR j.description ILIKE '%'||$2||'%') \
          AND ($3='' OR j.trade=$3) AND ($4='' OR j.location ILIKE '%'||$4||'%') \
          AND c.is_demo=$6 AND (j.quote_deadline IS NULL OR j.quote_deadline>=now()) \
-         AND (j.title !~* '^(DEMO|TEST)([[:space:][:punct:]]|$)' OR EXISTS(SELECT 1 FROM job_invitations i WHERE i.job_id=j.id AND i.provider_company_id=$1::uuid AND i.status='pending')) \
+         AND ($6 OR j.title !~* '^(DEMO|TEST)([[:space:][:punct:]]|$)' OR EXISTS(SELECT 1 FROM job_invitations i WHERE i.job_id=j.id AND i.provider_company_id=$1::uuid AND i.status='pending')) \
          AND ($7='' OR j.work_arrangement=$7) \
          AND ($8='' OR (j.posting_details->>'startMode'='date' AND j.posting_details->>'startDate'<=$8)) \
          ORDER BY {order} LIMIT 25 OFFSET $5", company_json()
