@@ -107,6 +107,7 @@ export function useSunhubPopup({
       intent,
       accountType,
       returnTo: sunhubReturnTo(returnTo),
+      app_origin: window.location.origin,
       display: "popup",
       popup_id: popupId,
     });
@@ -353,6 +354,7 @@ export function SunhubAuthLink({
     intent,
     accountType,
     returnTo: sunhubReturnTo(returnTo),
+    app_origin: window.location.origin,
   });
   const label =
     intent === "login"

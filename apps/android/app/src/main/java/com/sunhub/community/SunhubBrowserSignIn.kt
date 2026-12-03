@@ -50,6 +50,7 @@ internal class SunhubBrowserSignIn(
         return base
             .buildUpon()
             .path("/api/auth/sunhub/start")
+            .appendQueryParameter("app_origin", origin)
             .appendQueryParameter("platform", "android")
             .appendQueryParameter("code_challenge", challenge(verifier))
             .appendQueryParameter("state", state)

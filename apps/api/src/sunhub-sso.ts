@@ -5,7 +5,7 @@ import { z } from "zod";
 import { pool, tx, HttpError } from "./db.js";
 import { createSession, hashToken } from "./auth.js";
 import { sessionPayload } from "./accounts.js";
-import { appOrigin, requestAppOrigin } from "./app-origin.js";
+import { allowedAppOrigins, appOrigin, requestAppOrigin } from "./app-origin.js";
 
 const random = () => randomBytes(32).toString("base64url");
 const challenge = (value: string) =>
@@ -15,8 +15,8 @@ const nativeRedirects = new Set([
   "com.sunhub.community://auth/sunhub",
 ]);
 const origin = () => appOrigin;
-const callback = (req: Request) =>
-  requestAppOrigin(req) + "/api/auth/sunhub/callback";
+const callback = (appOrigin: string) =>
+  appOrigin + "/api/auth/sunhub/callback";
 function issuer() {
   const value = process.env.SUNHUB_SSO_ISSUER;
   if (!value) return null;
@@ -117,6 +117,7 @@ function flowCookie(req: Request, state: string) {
     ?.slice(key.length);
 }
 type Flow = {
+  app_origin: string | null;
   issuer: string;
   verifier: string;
   nonce: string;
@@ -407,8 +408,15 @@ export function sunhubSsoRoutes() {
           .string()
           .regex(/^[A-Za-z0-9_-]{32,128}$/)
           .optional(),
+        app_origin: z.string().optional(),
       })
       .parse(req.query);
+    if (parsed.app_origin && !allowedAppOrigins.has(parsed.app_origin))
+      throw new HttpError(400, "Invalid app origin.");
+    // The new public route can rewrite Host upstream. The browser or native
+    // client sends its own exact allowlisted origin, stored with this flow so
+    // the callback and code exchange use the same redirect URI.
+    const flowOrigin = parsed.app_origin || requestAppOrigin(req);
     if (
       (parsed.display === "popup") !== !!parsed.popup_id ||
       (parsed.platform && parsed.popup_id)
@@ -423,6 +431,7 @@ export function sunhubSsoRoutes() {
     )
       throw new HttpError(400, "Invalid Sunhub app sign-in request.");
     const flow: Flow = {
+      app_origin: flowOrigin,
       issuer: issuer() || "",
       verifier: oidc.randomPKCECodeVerifier(),
       nonce: oidc.randomNonce(),
@@ -446,7 +455,7 @@ export function sunhubSsoRoutes() {
     } catch {
       return finish(res, flow, "unavailable");
     }
-    const callbackUrl = callback(req);
+    const callbackUrl = callback(flowOrigin);
     const state = oidc.randomState(),
       browser = random();
     await pool.query("DELETE FROM oidc_flows WHERE expires_at<=now()");
@@ -454,7 +463,7 @@ export function sunhubSsoRoutes() {
       "DELETE FROM mobile_auth_handoffs WHERE expires_at<=now()",
     );
     await pool.query(
-      `INSERT INTO oidc_flows(state_hash,browser_hash,verifier,nonce,issuer,return_to,account_type,link_user_id,link_session_hash,mobile_redirect,mobile_state,mobile_challenge,popup_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+      `INSERT INTO oidc_flows(state_hash,browser_hash,verifier,nonce,issuer,return_to,account_type,link_user_id,link_session_hash,mobile_redirect,mobile_state,mobile_challenge,popup_id,app_origin) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
       [
         hashToken(state),
         hashToken(browser),
@@ -469,6 +478,7 @@ export function sunhubSsoRoutes() {
         flow.mobile_state,
         flow.mobile_challenge,
         flow.popup_id,
+        flow.app_origin,
       ],
     );
     const url = oidc.buildAuthorizationUrl(config, {
@@ -518,7 +528,7 @@ export function sunhubSsoRoutes() {
         throw new SignInError("expired");
       const tokens = await oidc.authorizationCodeGrant(
         await configuration(),
-        new URL(req.originalUrl, requestAppOrigin(req)),
+        new URL(req.originalUrl, flow.app_origin || requestAppOrigin(req)),
         {
           pkceCodeVerifier: flow.verifier,
           expectedNonce: flow.nonce,

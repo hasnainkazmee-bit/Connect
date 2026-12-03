@@ -96,11 +96,11 @@ const server = http.createServer(async (req, res) => {
   res.statusCode = 404;
   res.end("{}");
 });
-async function request(path, { cookie = "", body } = {}) {
+async function request(path, { cookie = "", body, headers = {} } = {}) {
   const r = await fetch(base + path, {
     redirect: "manual",
     method: body ? "POST" : "GET",
-    headers: { cookie, "Content-Type": "application/json" },
+    headers: { cookie, "Content-Type": "application/json", ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await r.text();
@@ -288,10 +288,10 @@ const sessionCookie = (r) =>
     .filter((x) => x.startsWith("connect_session="))
     .map((x) => x.split(";")[0])
     .join("; ");
-async function start(params = {}, cookie = "") {
+async function start(params = {}, cookie = "", headers = {}) {
   const r = await request(
     "/api/auth/sunhub/start?" + new URLSearchParams(params),
-    { cookie },
+    { cookie, headers },
   );
   assert.equal(r.status, 303, JSON.stringify(r));
   const query = new URL(r.location).searchParams;
@@ -322,6 +322,7 @@ async function callback(flow, identity = {}, options = {}) {
   });
   return request("/api/auth/sunhub/callback?" + query, {
     cookie: options.cookie ?? flow.cookie,
+    headers: options.headers,
   });
 }
 const me = (cookie) => request("/api/session", { cookie });
@@ -353,6 +354,34 @@ test("Sunhub is an optional verified OIDC sign-in, independent of Connect passwo
   const subject = randomUUID(),
     email = randomUUID() + "@gmail.com";
   let userId;
+  await t.test("explicit app origin survives an upstream Host rewrite", async () => {
+    const headers = { Host: "legacy.localhost:4101" };
+    const flow = await start(
+      { app_origin: "http://localhost:4101" },
+      "",
+      headers,
+    );
+    assert.equal(
+      flow.query.get("redirect_uri"),
+      "http://localhost:4101/api/auth/sunhub/callback",
+    );
+    const result = await callback(
+      flow,
+      { email: randomUUID() + "@gmail.com" },
+      { headers },
+    );
+    assert.equal(result.status, 303);
+    assert.ok((await me(sessionCookie(result))).data.user.id);
+    assert.equal(
+      (
+        await request(
+          "/api/auth/sunhub/start?app_origin=https%3A%2F%2Fevil.example",
+          { headers },
+        )
+      ).status,
+      400,
+    );
+  });
   await t.test(
     "public config and signup preserve account type and destination",
     async () => {

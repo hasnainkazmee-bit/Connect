@@ -34,6 +34,7 @@ class SunhubBrowserSignInTest {
         assertEquals("/api/auth/sunhub/start", start.path)
         assertEquals("https", start.scheme)
         assertEquals("colabb.sunhub.com", start.host)
+        assertEquals(origin, start.getQueryParameter("app_origin"))
         assertEquals("signup", start.getQueryParameter("intent"))
         assertEquals("individual", start.getQueryParameter("accountType"))
         assertEquals("android", start.getQueryParameter("platform"))

@@ -141,6 +141,10 @@ try {
       : "false";
     env.SUNHUB_SSO_ISSUER =
       suite === "tests/sunhub-sso.test.mjs" ? "http://127.0.0.1:4103" : "";
+    env.APP_LEGACY_ORIGIN =
+      suite === "tests/sunhub-sso.test.mjs"
+        ? "http://legacy.localhost:4101"
+        : "";
     await startServer();
     await run(process.execPath, ["--test", suite]);
     await stopServer();
