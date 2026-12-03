@@ -1,0 +1,305 @@
+{
+  "checkedAt": "2026-12-03T00:00:00Z",
+  "method": "Manual first-party company, product, and datasheet review. Product certifications and origin statements are model-specific; unverified model origin is clearly stated. Existing unclaimed directory logos are retained.",
+  "companies": [
+    {
+      "type": "Manufacturer",
+      "name": "Bila Solar",
+      "slug": "bila-solar",
+      "website": "https://www.bilasolar.com/",
+      "location": "Indianapolis, IN",
+      "tagline": "Indiana-made bifacial and lightweight solar modules.",
+      "description": "Bila Solar manufactures photovoltaic panels in Indianapolis, Indiana, including bifacial dual-glass modules and lightweight products. Its AA Series is a 530–550 W module family, and the AA550US-6x24GG datasheet specifically states that modules are made in Indiana using U.S.-made cells. The product-level standard claim applies to this documented model, not every panel made by the company.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.bilasolar.com/aa-series/",
+      "products": [
+        {
+          "key": "aa550us-6x24gg",
+          "category": "solar-modules",
+          "name": "AA550US-6x24GG",
+          "detail": "530–550 W bifacial dual-glass monocrystalline PERC module.",
+          "originNote": "The manufacturer datasheet says the cells are made in the USA and this module is made in Indiana.",
+          "sourceUrl": "https://www.bilasolar.com/wp-content/uploads/2025/06/Bila-Solar-AA550US6x24GG_DataSheet_V2.3.pdf",
+          "originSourceUrl": "https://www.bilasolar.com/wp-content/uploads/2025/06/Bila-Solar-AA550US6x24GG_DataSheet_V2.3.pdf"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "aa550us-ul61730",
+          "title": "AA550US-6x24GG — UL 61730",
+          "organization": "UL standard",
+          "scopeDetail": "AA550US-6x24GG module in the cited manufacturer datasheet.",
+          "description": "The manufacturer datasheet states conformity to UL 61730 for this module. Confirm the exact ordered variant and current certificate.",
+          "sourceUrl": "https://www.bilasolar.com/wp-content/uploads/2025/06/Bila-Solar-AA550US6x24GG_DataSheet_V2.3.pdf",
+          "basis": "company"
+        }
+      ]
+    },
+    {
+      "type": "Manufacturer",
+      "name": "Crossroads Solar",
+      "slug": "crossroads-solar",
+      "website": "https://www.crossroads-solar.com/",
+      "location": "South Bend, IN",
+      "tagline": "Indiana-built solar panels with a second-chance workforce.",
+      "description": "Crossroads Solar manufactures monocrystalline photovoltaic panels in South Bend, Indiana. The company uses its panel operation to create employment and training opportunities for people returning from incarceration. Its catalog includes residential and commercial module sizes; the 395 Bifacial product sheet identifies a specific U.S.-made panel and lists product standards, which should not be assumed for an unrelated model.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.crossroads-solar.com/our-panels.html",
+      "products": [
+        {
+          "key": "crossroads-395-bifacial",
+          "category": "solar-modules",
+          "name": "Crossroads 395 Bifacial",
+          "detail": "Bifacial PERC photovoltaic module in the Crossroads panel range.",
+          "originNote": "Crossroads states its panels are built in South Bend, Indiana; confirm the exact unit's component and origin documentation.",
+          "sourceUrl": "https://www.crossroads-solar.com/uploads/1/2/7/3/127301517/395_bifacial.pdf",
+          "originSourceUrl": "https://www.crossroads-solar.com/our-panels.html"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "crossroads-395-ul61730",
+          "title": "Crossroads 395 Bifacial — UL 61730",
+          "organization": "UL standard",
+          "scopeDetail": "Crossroads 395 Bifacial panel shown in the cited product sheet.",
+          "description": "The product sheet states UL 61730 certification for this panel; verify the exact model and listing before purchase.",
+          "sourceUrl": "https://www.crossroads-solar.com/uploads/1/2/7/3/127301517/395_bifacial.pdf",
+          "basis": "company"
+        }
+      ]
+    },
+    {
+      "type": "Manufacturer",
+      "name": "Dynapower",
+      "slug": "dyna-power",
+      "website": "https://dynapower.com/",
+      "location": "South Burlington, VT",
+      "tagline": "Energy-storage inverters and power-conversion systems.",
+      "description": "Dynapower, part of Sensata Technologies, designs and manufactures power-conversion equipment for storage, microgrids and renewable-energy integration. Its MPS-125 inverter is a 125 kW unit for behind-the-meter storage and grid-support applications. The company gives South Burlington, Vermont as its headquarters; a Vermont address does not by itself establish the manufacturing origin of a specific inverter.",
+      "services": [
+        "Inverters",
+        "Power conversion systems",
+        "Storage integration",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://dynapower.com/products/energy-storage/mps-125-energy-storage-inverter/",
+      "products": [
+        {
+          "key": "mps-125",
+          "category": "inverters",
+          "name": "MPS-125",
+          "detail": "125 kW energy-storage inverter for behind-the-meter microgrids and backup power.",
+          "originNote": "Dynapower is based in Vermont; the public MPS-125 product page does not establish the manufacturing country of each unit.",
+          "sourceUrl": "https://dynapower.com/products/energy-storage/mps-125-energy-storage-inverter/",
+          "originSourceUrl": "https://dynapower.com/products/energy-storage/mps-125-energy-storage-inverter/"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "mps-125-ul1741-ed3",
+          "title": "MPS-125 — UL 1741 Ed. 3",
+          "organization": "UL standard",
+          "scopeDetail": "MPS-125 inverter on the cited manufacturer product page.",
+          "description": "Dynapower lists UL 1741 Ed. 3 including SB smart-inverter requirements for MPS-125. Check the exact model's listing.",
+          "sourceUrl": "https://dynapower.com/products/energy-storage/mps-125-energy-storage-inverter/",
+          "basis": "company"
+        }
+      ]
+    },
+    {
+      "type": "Manufacturer",
+      "name": "EMMVEE",
+      "slug": "emmvee",
+      "website": "https://emmvee.com/",
+      "location": "Bengaluru, India",
+      "tagline": "TOPCon solar modules, cells and solar water systems.",
+      "description": "Emmvee is an India-based producer of photovoltaic modules and solar cells, with additional solar water-heating products. Its published download library separates module documentation for U.S. and Indian markets, including the Titanium Duo G12R TOPCon bifacial range. A U.S.-market datasheet does not mean the module was made in the United States; manufacturing origin needs confirmation for the ordered SKU.",
+      "services": [
+        "Solar modules",
+        "Solar cells",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://emmvee.com/downloads/",
+      "products": [
+        {
+          "key": "titanium-duo-g12r",
+          "category": "solar-modules",
+          "name": "Titanium Duo G12R",
+          "detail": "N-type TOPCon bifacial glass-to-glass photovoltaic module family.",
+          "originNote": "Emmvee is headquartered in Bengaluru; the U.S. download listing does not prove U.S. manufacture of a particular G12R unit.",
+          "sourceUrl": "https://emmvee.com/topcon-modules/",
+          "originSourceUrl": "https://emmvee.com/downloads/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "type": "Manufacturer",
+      "name": "Hounen Solar America",
+      "slug": "hounen-solar-america-inc",
+      "website": "https://hounensolar.com",
+      "location": "Orangeburg, SC",
+      "tagline": "U.S.-assembled n-type and PERC solar modules.",
+      "description": "Hounen Solar America operates a photovoltaic module facility in Orangeburg, South Carolina. Its product listing spans n-type bifacial double-glass and p-type module families for rooftop and larger projects. The HNM7-UHLDD108 series is listed at 420–440 W; the company describes U.S. module assembly, while the cell and component origin of a specific order needs separate verification.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://hounensolar.com/product/",
+      "products": [
+        {
+          "key": "hnm7-uhldd108",
+          "category": "solar-modules",
+          "name": "HNM7-UHLDD108",
+          "detail": "420–440 W bifacial double-glass n-type 16-busbar module series.",
+          "originNote": "Hounen reports a module facility in Orangeburg, South Carolina; exact component content and variant origin require order-level confirmation.",
+          "sourceUrl": "https://hounensolar.com/product/",
+          "originSourceUrl": "https://www.hounensolar.com/base/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "type": "Manufacturer",
+      "name": "Illuminate USA",
+      "slug": "illuminateusa",
+      "website": "https://www.illuminateusa.com/",
+      "location": "Pataskala, OH",
+      "tagline": "Ohio-assembled utility-scale solar panels.",
+      "description": "Illuminate USA assembles high-efficiency photovoltaic modules at its Pataskala, Ohio manufacturing site for large solar projects. Its public product page describes module construction, durability, warranties and product-level standards. The modules are assembled in Ohio; that statement does not mean all cells or other components were made domestically, so project-specific domestic-content review remains necessary.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.illuminateusa.com/product/",
+      "products": [
+        {
+          "key": "ohio-utility-modules",
+          "category": "solar-modules",
+          "name": "Illuminate USA utility modules",
+          "detail": "High-efficiency glass-and-aluminum photovoltaic panel family intended for utility projects.",
+          "originNote": "The manufacturer says these modules are assembled in Pataskala, Ohio; component origin may differ.",
+          "sourceUrl": "https://www.illuminateusa.com/product/",
+          "originSourceUrl": "https://www.illuminateusa.com/product/"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "ohio-utility-ul61730",
+          "title": "Illuminate USA modules — UL 61730",
+          "organization": "UL standard",
+          "scopeDetail": "Utility-scale module line described on Illuminate USA's product page.",
+          "description": "The company lists UL 61730 among complete system and product certifications; exact model listing should be checked.",
+          "sourceUrl": "https://www.illuminateusa.com/product/",
+          "basis": "company"
+        }
+      ]
+    },
+    {
+      "type": "Manufacturer",
+      "name": "Invinity Energy Systems",
+      "slug": "invinity-energy-systems",
+      "website": "https://invinity.com",
+      "location": "London, UK",
+      "tagline": "Vanadium-flow battery systems for long-duration storage.",
+      "description": "Invinity Energy Systems develops and supplies vanadium-flow battery modules for long-duration storage in renewable-energy, utility and commercial projects. Its VS3 product has been deployed with solar and other renewable generation, while ENDURIUM is a newer modular platform for larger sites. The company lists operations in the UK and Vancouver; manufacture of an exact VS3 unit is project-specific and should not be inferred from its office location.",
+      "services": [
+        "Battery storage systems",
+        "Grid energy storage",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://invinity.com/introducing-endurium-transforming-grid-scale-energy-storage/",
+      "products": [
+        {
+          "key": "vs3-022",
+          "category": "battery-storage",
+          "name": "VS3-022",
+          "detail": "Vanadium-flow battery module with 230 kWh rated storage capacity in the cited datasheet.",
+          "originNote": "Invinity lists manufacturing and operations in multiple regions; the datasheet does not prove the factory for a specific VS3-022 unit.",
+          "sourceUrl": "https://invinity.com/wp-content/uploads/2023/03/Invinity-VS3-022-Vanadium-Flow-Battery-Data-Sheet-MAR00016-2023-01.pdf",
+          "originSourceUrl": "https://invinity.com/contact-us/"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "vs3-022-ul1973",
+          "title": "VS3 modules — UL 1973",
+          "organization": "UL",
+          "scopeDetail": "VS3 vanadium-flow battery modules in Invinity's certification announcement.",
+          "description": "Invinity reports UL 1973 certification of VS3 battery modules; verify the current model listing before project design.",
+          "sourceUrl": "https://invinity.com/vanadium_flow_battery_ul_certification/",
+          "basis": "company"
+        }
+      ]
+    },
+    {
+      "type": "Manufacturer",
+      "name": "SEG Solar, Inc.",
+      "slug": "seg-solar-inc",
+      "website": "https://www.segsolar.com/",
+      "location": "Houston, TX",
+      "tagline": "U.S. and international solar module manufacturing.",
+      "description": "SEG Solar manufactures photovoltaic modules for residential, commercial and utility projects, with operations in the United States and Indonesia. Its 2026 portfolio includes SIERRA N HJT and the newer TETON residential series. SEG is headquartered in Houston and has Texas manufacturing, but the company also operates overseas, so the origin of a purchased module must be confirmed by its exact model and production batch.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.segsolar.com/about",
+      "products": [
+        {
+          "key": "teton-residential",
+          "category": "solar-modules",
+          "name": "TETON residential series",
+          "detail": "96-cell premium residential module series introduced at RE+ 2026 with announced output up to 480 Wp.",
+          "originNote": "SEG has U.S. and Indonesian manufacturing; the launch announcement does not identify the factory for every TETON unit.",
+          "sourceUrl": "https://www.segsolar.com/press/news/176.html",
+          "originSourceUrl": "https://www.segsolar.com/about"
+        }
+      ],
+      "credentials": [],
+      "logo": "/assets/companies/seg-solar.svg",
+      "logoSource": "https://www.segsolar.com/Public/Uploads/uploadfile/images/20260624/grey.svg"
+    }
+  ]
+}

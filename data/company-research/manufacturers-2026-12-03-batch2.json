@@ -1,0 +1,568 @@
+{
+  "checkedAt": "2026-12-03T00:00:00Z",
+  "method": "Manual first-party product and company-page review. Named product origin and credentials are scoped to documentary evidence; no company-wide installer license, certification, or country-of-origin claim is inferred. Existing unclaimed logos are retained.",
+  "companies": [
+    {
+      "name": "Aptos Solar Technology",
+      "slug": "aptos-solar-technology",
+      "type": "Manufacturer",
+      "website": "https://www.aptossolar.com/",
+      "location": "San Antonio, TX",
+      "tagline": "Solar modules and module-level power electronics.",
+      "description": "Aptos Solar Technology supplies photovoltaic modules for residential and commercial projects, including its DNA monofacial panel lines. Its engineering office is in Santa Clara, California, while the company lists its headquarters and national sales office in San Antonio, Texas. The listed panel specification identifies electrical output, but does not establish country of manufacture for every supplied unit.",
+      "services": [
+        "Solar modules",
+        "Microinverters",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.aptossolar.com/solar-panels/",
+      "products": [
+        {
+          "key": "dna-120-mf10-460w",
+          "category": "solar-modules",
+          "name": "DNA-120-MF10-460W",
+          "detail": "460 W monofacial module in the DNA-120 M10 product line.",
+          "originNote": "Company headquarters are in San Antonio; the datasheet does not establish the unit's country of manufacture.",
+          "sourceUrl": "https://www.aptossolar.com/wp-content/uploads/2025/05/DNA-120-MF10-460W_Datasheet_LRef.121924.pdf",
+          "originSourceUrl": "https://www.aptossolar.com/contact/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Auxin Solar",
+      "slug": "auxin-solar",
+      "type": "Manufacturer",
+      "website": "https://www.auxinsolar.com/",
+      "location": "San Jose, CA",
+      "tagline": "Custom and standard photovoltaic modules.",
+      "description": "Auxin Solar manufactures monofacial and bifacial solar modules and offers custom photovoltaic product development, from circuit design through volume production. Its site lists BIPV, frameless, transparent and integrated-racking applications in addition to standard n-type modules. The company gives a San Jose business address; individual module production origin and certifications need confirmation against the ordered model.",
+      "services": [
+        "Solar modules",
+        "Custom solar products",
+        "BIPV modules",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.auxinsolar.com/products/",
+      "products": [
+        {
+          "key": "n-type-monofacial-435w",
+          "category": "solar-modules",
+          "name": "435 W n-type monofacial module",
+          "detail": "High-efficiency monofacial n-type module listed in the company's product portfolio.",
+          "originNote": "Auxin lists a San Jose office; the public product listing does not establish the origin of this particular module.",
+          "sourceUrl": "https://www.auxinsolar.com/products/",
+          "originSourceUrl": "https://www.auxinsolar.com/products/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Canadian Solar",
+      "slug": "canadian-solar",
+      "type": "Manufacturer",
+      "website": "https://www.canadiansolar.com/",
+      "location": "Guelph, Ontario, Canada",
+      "tagline": "Solar modules and energy-storage products.",
+      "description": "Canadian Solar supplies photovoltaic modules for residential, commercial and utility-scale projects, along with energy-storage products through its wider group. Its North American module catalog includes n-type TOPCon bifacial TOPBiHiKu6 and HJT HiHero lines. Product origin varies by SKU: one documented TOPBiHiKu6 black-frame variant says it is assembled in the United States from local and imported components, which should not be generalized to the whole line.",
+      "services": [
+        "Solar modules",
+        "Battery storage systems",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.canadiansolar.com/na/module/",
+      "products": [
+        {
+          "key": "topbihiku6-cs62-66tb-hr",
+          "category": "solar-modules",
+          "name": "TOPBiHiKu6 CS6.2-66TB-HR",
+          "detail": "Bifacial n-type TOPCon module with black frame in the North American TOPBiHiKu6 range.",
+          "originNote": "The cited CS6.2-66TB-HR datasheet says assembled in the United States from local and imported components; check the ordered variant.",
+          "sourceUrl": "https://www.canadiansolar.com/na/topbihiku6/",
+          "originSourceUrl": "https://www.canadiansolar.com/wp-content/uploads/sites/3/2026/03/CS-Datasheet-TOPBiHiKu6_Black-frame-Transparent_CS6.2-66TB-HR_v1.31_F68_D3_TX.pdf"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "topbihiku6-cs62-66tb-hr-ul61730",
+          "title": "TOPBiHiKu6 CS6.2-66TB-HR — UL 61730",
+          "organization": "UL standard",
+          "scopeDetail": "CS6.2-66TB-HR 600–630 W black-frame family in the cited North American datasheet.",
+          "description": "Canadian Solar lists UL 61730 in the product-certificates section of this variant datasheet. Confirm the ordered wattage and listing.",
+          "sourceUrl": "https://www.canadiansolar.com/wp-content/uploads/sites/3/2026/03/CS-Datasheet-TOPBiHiKu6_Black-frame-Transparent_CS6.2-66TB-HR_v1.31_F68_D3_TX.pdf",
+          "basis": "company"
+        }
+      ]
+    },
+    {
+      "name": "JinkoSolar",
+      "slug": "jinkosolar",
+      "type": "Manufacturer",
+      "website": "https://www.jinkosolar.com/en/",
+      "location": "China",
+      "tagline": "TOPCon solar modules and large-scale energy storage.",
+      "description": "JinkoSolar develops and supplies photovoltaic modules and energy-storage systems for residential, commercial and utility customers. Its 2026 Tiger Neo 5.0 launch includes an all-black 48-cell residential product using TAC cell technology, while its broader portfolio includes utility modules and storage. The product announcement describes technology and power rating but does not identify the manufacturing location of a U.S.-delivered SKU.",
+      "services": [
+        "Solar modules",
+        "Battery storage systems",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.jinkosolar.com/en/site/newsdetail/2924",
+      "products": [
+        {
+          "key": "tiger-neo-5-all-black",
+          "category": "solar-modules",
+          "name": "Tiger Neo 5.0 All-Black",
+          "detail": "48-cell residential module launched in 2026, with announced output up to 510 W.",
+          "originNote": "JinkoSolar is China-based; the cited launch does not establish country of manufacture for a particular delivered module.",
+          "sourceUrl": "https://www.jinkosolar.com/en/site/dwtigerneo_5",
+          "originSourceUrl": "https://www.jinkosolar.com/en/site/dwtigerneo_5"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Mission Solar",
+      "slug": "mission-solar",
+      "type": "Manufacturer",
+      "website": "https://www.missionsolar.com/",
+      "location": "San Antonio, TX",
+      "tagline": "U.S.-built modules for rooftops and commercial solar.",
+      "description": "Mission Solar Energy manufactures crystalline-silicon photovoltaic modules in San Antonio, Texas, for residential, commercial and industrial projects. Its current lineup includes n-type 108HC rooftop panels and commercial bifacial products. Domestic-content eligibility can differ between model variants and bill-of-materials configurations, so procurement decisions should use the exact product documentation rather than a company-wide origin claim.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.missionsolar.com/products/",
+      "products": [
+        {
+          "key": "n-type-108hc-440-450w",
+          "category": "solar-modules",
+          "name": "N-Type 108HC 440–450 W",
+          "detail": "Monofacial n-type rooftop module family with 440–450 W listed power range.",
+          "originNote": "Mission Solar describes this module family as American-built; verify the exact SKU and domestic-content documentation.",
+          "sourceUrl": "https://www.missionsolar.com/products/",
+          "originSourceUrl": "https://www.missionsolar.com/blog/the-updated-440w-n-type-108hc-mission-solars-high-efficiency-american-built-rooftop-module/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "REC Group",
+      "slug": "rec-group",
+      "type": "Manufacturer",
+      "website": "https://www.recgroup.com/en",
+      "location": "Singapore",
+      "tagline": "Heterojunction solar panels for residential and commercial projects.",
+      "description": "REC Group manufactures premium photovoltaic modules, including its Alpha Pure-RX heterojunction series. The company was founded in Norway and has operational headquarters in Singapore. The June 2026 North American datasheet identifies the Alpha Pure-RX product's origin as Singapore and lists specific IEC and UL module standards; these claims apply to the documented family and should be checked against the ordered variant.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.recgroup.com/en/rec-alpha-pure-rx",
+      "products": [
+        {
+          "key": "alpha-pure-rx",
+          "category": "solar-modules",
+          "name": "REC Alpha Pure-RX",
+          "detail": "450–470 W heterojunction module family for rooftop solar.",
+          "originNote": "The June 2026 REC North American datasheet lists origin as Made in Singapore; check the exact ordered variant.",
+          "sourceUrl": "https://www.recgroup.com/en/rec-alpha-pure-rx",
+          "originSourceUrl": "https://www.recgroup.com/sites/default/files/2026-07/DS_Alpha_Pure-RX_UL_V7_June2026_0.pdf"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "alpha-pure-rx-ul61730",
+          "title": "REC Alpha Pure-RX — UL 61730",
+          "organization": "UL standard",
+          "scopeDetail": "REC Alpha Pure-RX family in the June 2026 North American datasheet.",
+          "description": "The manufacturer lists UL 61730 for this module family; this is product-specific, not an installer license.",
+          "sourceUrl": "https://www.recgroup.com/sites/default/files/2026-07/DS_Alpha_Pure-RX_UL_V7_June2026_0.pdf",
+          "basis": "company"
+        }
+      ]
+    },
+    {
+      "name": "Silfab Solar",
+      "slug": "silfab-solar",
+      "type": "Manufacturer",
+      "website": "https://silfabsolar.com/",
+      "location": "Mississauga, Ontario, Canada",
+      "tagline": "North American residential and commercial solar panels.",
+      "description": "Silfab Solar develops and manufactures photovoltaic modules for residential and commercial customers. Its corporate office is in Ontario, Canada, and it lists U.S. manufacturing locations in Washington and South Carolina. The Silfab Elite line is described by the company as manufactured in Washington State; its Prime and Commercial lines have separate specifications and should not inherit an Elite-specific origin statement.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://silfabsolar.com/our-solar-panels/silfab-elite/",
+      "products": [
+        {
+          "key": "silfab-elite",
+          "category": "solar-modules",
+          "name": "Silfab Elite",
+          "detail": "Residential back-contact module family with conductive backsheet technology.",
+          "originNote": "Silfab says its Elite series is manufactured in Washington State, USA; this does not establish origin for other Silfab lines.",
+          "sourceUrl": "https://silfabsolar.com/our-solar-panels/silfab-elite/",
+          "originSourceUrl": "https://silfabsolar.com/our-solar-panels/silfab-elite/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Discover Battery",
+      "slug": "discover-battery",
+      "type": "Manufacturer",
+      "website": "https://discoverbattery.com/",
+      "location": "Memphis, TN",
+      "tagline": "Lithium battery systems for off-grid solar and backup.",
+      "description": "Discover Battery supplies lithium iron phosphate and other battery technologies for renewable-energy and motive-power applications. Its AES solar products are marketed for off-grid installations and whole-home backup, including 48 V battery configurations. The public sell sheet identifies product capacity and chemistry but does not state a factory location for each SKU, so origin remains to be verified before a domestic-content claim.",
+      "services": [
+        "Battery storage systems",
+        "Equipment supply",
+        "Off-grid batteries"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://assets.discoverbattery.com/documents/aes/lit-aes-solar-sell-sheet.pdf",
+      "products": [
+        {
+          "key": "aes-48v-74kwh",
+          "category": "battery-storage",
+          "name": "AES 7.4 kWh 48 V",
+          "detail": "Lithium iron phosphate battery configuration for off-grid solar and home backup.",
+          "originNote": "The product sell sheet does not establish the manufacturing country of the ordered battery.",
+          "sourceUrl": "https://assets.discoverbattery.com/documents/aes/lit-aes-solar-sell-sheet.pdf",
+          "originSourceUrl": "https://assets.discoverbattery.com/documents/aes/lit-aes-solar-sell-sheet.pdf"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Dragonfly Energy",
+      "slug": "dragonfly-energy",
+      "type": "Manufacturer",
+      "website": "https://dragonflyenergy.com/",
+      "location": "Sparks, NV",
+      "tagline": "LiFePO4 batteries and off-grid power systems.",
+      "description": "Dragonfly Energy designs and develops lithium iron phosphate batteries and integrated off-grid power systems; Battle Born Batteries is its consumer brand. The BBGC3 is a 12 V, 270 Ah deep-cycle battery used in mobile and off-grid applications. The company is based in Sparks, Nevada, but the available product catalog does not prove that each BBGC3 unit was manufactured there.",
+      "services": [
+        "Battery storage systems",
+        "Off-grid batteries",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://dragonflyenergy.com/dragonfly-energy-launches-two-new-270-amp-hour-battle-born-batteries-the-bb8d-and-bbgc3/",
+      "products": [
+        {
+          "key": "battle-born-bbgc3",
+          "category": "battery-storage",
+          "name": "Battle Born BBGC3",
+          "detail": "12 V, 270 Ah LiFePO4 deep-cycle battery for off-grid and mobile energy storage.",
+          "originNote": "Dragonfly is based in Nevada; the cited catalog does not verify the manufacturing country of each BBGC3 unit.",
+          "sourceUrl": "https://dragonflyenergy.com/wp-content/uploads/2024/05/2024-Battle-Born-Batteries-Product-Catalog-Standard.pdf",
+          "originSourceUrl": "https://dragonflyenergy.com/wp-content/uploads/2024/05/2024-Battle-Born-Batteries-Product-Catalog-Standard.pdf"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "EnerVenue, Inc.",
+      "slug": "enervenue-inc",
+      "type": "Manufacturer",
+      "website": "https://www.enervenue.com/",
+      "location": "Fremont, CA",
+      "tagline": "Nickel-hydrogen battery cells and grid storage.",
+      "description": "EnerVenue develops aqueous-metal-cell battery technology based on nickel-hydrogen chemistry for commercial, industrial and grid-scale energy storage. Its cell is used in modular rack and container products. The company lists a Fremont, California office and announced high-volume manufacturing in Changzhou, China in September 2026; cell origin should still be confirmed for the specific shipment.",
+      "services": [
+        "Battery storage systems",
+        "Grid energy storage",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.enervenue.com/technology",
+      "products": [
+        {
+          "key": "aqueous-metal-cell",
+          "category": "battery-storage",
+          "name": "Aqueous Metal Cell",
+          "detail": "Sealed nickel-hydrogen cell used as the building block for Energy Rack and larger storage systems.",
+          "originNote": "EnerVenue announced a high-volume Aqueous Metal Cell production line in Changzhou, China in September 2026.",
+          "sourceUrl": "https://www.enervenue.com/product-documentation/amc-datasheet",
+          "originSourceUrl": "https://www.enervenue.com/press/news-enervenue-opens-aqueous-metal-cell-production-line-changzhou"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Eos Energy Enterprises",
+      "slug": "eos-energy-enterprises",
+      "type": "Manufacturer",
+      "website": "https://www.eose.com/",
+      "location": "Pittsburgh, PA",
+      "tagline": "U.S.-made zinc battery modules for long-duration storage.",
+      "description": "Eos Energy Enterprises designs and manufactures zinc-based battery energy storage for utility, commercial and industrial applications. Its Z3 module uses a zinc hybrid cathode with an aqueous electrolyte and forms the basis for longer-duration storage systems. The company describes the Z3 module as U.S.-designed and manufactured; this statement belongs to Z3 and does not certify every third-party system component.",
+      "services": [
+        "Battery storage systems",
+        "Grid energy storage",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.eose.com/technology/",
+      "products": [
+        {
+          "key": "z3-module",
+          "category": "battery-storage",
+          "name": "Eos Z3",
+          "detail": "Zinc hybrid-cathode battery module for intraday and long-duration stationary energy storage.",
+          "originNote": "Eos describes the Z3 module as designed and manufactured in the United States; system components require separate review.",
+          "sourceUrl": "https://www.eose.com/technology/",
+          "originSourceUrl": "https://www.eose.com/technology/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "EPC Power",
+      "slug": "epc-power",
+      "type": "Manufacturer",
+      "website": "https://www.epcpower.com/",
+      "location": "Poway, CA",
+      "tagline": "Power conversion systems for grid-scale storage.",
+      "description": "EPC Power designs and manufactures utility-scale power-conversion systems used in energy-storage and renewable-energy projects. Its CAB1000 platform uses scalable inverter building blocks and controls for battery storage systems. The company lists U.S. manufacturing facilities in Poway, California and Greenville, South Carolina; the product documentation does not by itself assign a factory to each CAB1000 order.",
+      "services": [
+        "Inverters",
+        "Storage integration",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.epcpower.com/resources/technical-documents",
+      "products": [
+        {
+          "key": "cab1000",
+          "category": "inverters",
+          "name": "CAB1000",
+          "detail": "Scalable power-conversion platform with approximately 1.5 MW inverter building blocks for storage projects.",
+          "originNote": "EPC Power manufactures in California and South Carolina; confirm the manufacturing site and content for the ordered CAB1000 configuration.",
+          "sourceUrl": "https://www.epcpower.com/resources/technical-documents",
+          "originSourceUrl": "https://www.epcpower.com/about/company"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Fimer Renewables",
+      "slug": "fimer-renewables",
+      "type": "Manufacturer",
+      "website": "https://www.fimer.com/",
+      "location": "Vimercate, Italy",
+      "tagline": "Solar string and utility inverter platforms.",
+      "description": "FIMER designs and manufactures solar inverters for residential, commercial and utility-scale PV. The company's published portfolio includes the PVS-350-TL multi-MPPT utility string inverter and other centralized and decentralized solutions. FIMER reports operations in Italy and India; production origin for a particular PVS-350-TL unit is not established by the general product page and needs order-level verification.",
+      "services": [
+        "Solar inverters",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.fimer.com/new-utility-era",
+      "products": [
+        {
+          "key": "pvs-350-tl",
+          "category": "inverters",
+          "name": "PVS-350-TL",
+          "detail": "High-power multi-MPPT utility-scale string inverter for decentralized PV architectures.",
+          "originNote": "FIMER reports plants in Italy and India; the product page does not identify the manufacturing country of each PVS-350-TL unit.",
+          "sourceUrl": "https://www.fimer.com/new-utility-era",
+          "originSourceUrl": "https://www.fimer.com/corporate/company-profile"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Fortress Power",
+      "slug": "fortress-power",
+      "type": "Manufacturer",
+      "website": "https://www.fortresspower.com/",
+      "location": "Langhorne, PA",
+      "tagline": "Lithium battery storage for homes and businesses.",
+      "description": "Fortress Power designs and supplies lithium battery and hybrid energy-storage products for residential, off-grid and commercial applications. The eFlex MAX 5.4 kWh battery is a 48 V lithium iron phosphate unit intended for modular backup and solar self-consumption. The company is based in Langhorne, Pennsylvania; its public product page does not establish the country of manufacture for each eFlex MAX unit.",
+      "services": [
+        "Battery storage systems",
+        "Energy management",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.fortresspower.com/products/eflex-max-5-4kwh/",
+      "products": [
+        {
+          "key": "eflex-max-54",
+          "category": "battery-storage",
+          "name": "eFlex MAX 5.4",
+          "detail": "5.4 kWh, 48 V lithium iron phosphate battery with inverter communication for residential and off-grid systems.",
+          "originNote": "Fortress Power is based in Pennsylvania; model-specific manufacturing origin was not confirmed from its product page.",
+          "sourceUrl": "https://www.fortresspower.com/products/eflex-max-5-4kwh/",
+          "originSourceUrl": "https://www.fortresspower.com/products/eflex-max-5-4kwh/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Growatt",
+      "slug": "growatt",
+      "type": "Manufacturer",
+      "website": "https://us.growatt.com/",
+      "location": "Northridge, CA",
+      "tagline": "Solar inverters, batteries and monitoring systems.",
+      "description": "Growatt supplies residential, commercial and off-grid solar inverters, battery systems and monitoring tools through its U.S. business. Its U.S. catalog includes MIN battery-ready residential inverters, SPH hybrid units and WIT commercial products. The MIN TL-XH-US product documentation confirms operating features but does not establish the factory location of each imported unit.",
+      "services": [
+        "Solar inverters",
+        "Battery storage systems",
+        "Energy monitoring",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://us.growatt.com/products.html",
+      "products": [
+        {
+          "key": "min-tl-xh-us",
+          "category": "inverters",
+          "name": "MIN TL-XH-US",
+          "detail": "Single-phase battery-ready inverter family for U.S. residential solar and backup systems.",
+          "originNote": "Growatt's U.S. catalog does not identify the manufacturing country of the ordered MIN TL-XH-US variant.",
+          "sourceUrl": "https://us.growatt.com/products.html",
+          "originSourceUrl": "https://us.growatt.com/products.html"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Solectria",
+      "slug": "solectria",
+      "type": "Manufacturer",
+      "website": "https://solectria.com/",
+      "location": "Lawrence, MA",
+      "tagline": "U.S.-assembled utility-scale solar inverters.",
+      "description": "Yaskawa Solectria Solar designs and supplies utility-scale string inverters, combiners and storage-related equipment. Its XGI 1500 inverter family is designed and engineered in Lawrence, Massachusetts and the company says it is assembled and tested in Buffalo Grove, Illinois with global components. The XGI 1500-250-DCG product page identifies specific configurations for large ground-mounted PV projects.",
+      "services": [
+        "Solar inverters",
+        "PV combiners",
+        "Equipment supply"
+      ],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.solectria.com/products/utility-scale-inverters/xgi-1500-250-dcg/",
+      "products": [
+        {
+          "key": "xgi-1500-250-dcg",
+          "category": "inverters",
+          "name": "XGI 1500-250-DCG",
+          "detail": "Utility-scale string inverter series with SiC technology and DC ground-fault configuration.",
+          "originNote": "The company says XGI 1500 inverters are assembled and tested in Illinois using global components.",
+          "sourceUrl": "https://www.solectria.com/products/utility-scale-inverters/xgi-1500-250-dcg/",
+          "originSourceUrl": "https://www.solectria.com/products/utility-scale-inverters/xgi-1500-250-dcg/"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "xgi-1500-ul1741",
+          "title": "XGI 1500-250-DCG — UL 1741 SB",
+          "organization": "UL standard",
+          "scopeDetail": "The XGI 1500-250-DCG series and listed variants on the cited product page.",
+          "description": "Solectria lists UL 1741 SB for the 250-DCG series; confirm the exact configuration and current listing before ordering.",
+          "sourceUrl": "https://www.solectria.com/products/utility-scale-inverters/xgi-1500-250-dcg/",
+          "basis": "company"
+        }
+      ],
+      "logo": "/assets/companies/solectria.gif",
+      "logoSource": "https://www.solectria.com/site/templates/assets/brand/logo/yaskawa-solectria-renewables-logo.gif"
+    },
+    {
+      "name": "Tigo Energy",
+      "slug": "tigo-energy",
+      "type": "Manufacturer",
+      "website": "https://www.tigoenergy.com/",
+      "location": "Campbell, CA",
+      "tagline": "Module-level electronics and hybrid inverter systems.",
+      "description": "Tigo Energy supplies module-level power electronics for solar optimization, monitoring and rapid shutdown, as well as hybrid inverters and batteries. Its U.S. EI Inverter integrates with the EI Battery and TS4 module electronics for residential solar and storage. Tigo lists multiple inverter power classes, but the public product page does not establish the manufacturing location of each unit.",
+      "services": [
+        "Solar inverters",
+        "Module-level power electronics",
+        "Battery storage systems",
+        "Energy monitoring"
+      ],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.tigoenergy.com/product/ei-inverter",
+      "products": [
+        {
+          "key": "ei-inverter-us",
+          "category": "inverters",
+          "name": "EI Inverter (US)",
+          "detail": "Storage-ready hybrid inverter family offered in 3.8, 7.6 and 11.4 kW U.S. models.",
+          "originNote": "Tigo is headquartered in California; the product page does not establish country of manufacture for a specific EI Inverter.",
+          "sourceUrl": "https://www.tigoenergy.com/product/ei-inverter",
+          "originSourceUrl": "https://www.tigoenergy.com/product/ei-inverter"
+        }
+      ],
+      "credentials": []
+    }
+  ]
+}

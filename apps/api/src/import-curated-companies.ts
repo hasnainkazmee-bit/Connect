@@ -22,12 +22,22 @@ type Company = {
 };
 type Batch = { checkedAt: string; method: string; companies: Company[] };
 
-const apply = process.argv.includes("--apply");
-if (process.argv.some((arg) => arg.startsWith("--") && arg !== "--apply"))
-  throw new Error("Only --apply is supported; default is a dry run.");
-const batch = JSON.parse(await readFile(path.join(root, "data/company-research/manufacturers-developers-2026-12-03.json"), "utf8")) as Batch;
+const args = process.argv.slice(2);
+const apply = args.includes("--apply");
+const fileAt = args.indexOf("--file");
+if (args.some((arg, i) => arg.startsWith("--") && arg !== "--apply" && arg !== "--file") ||
+    (fileAt >= 0 && (!args[fileAt + 1] || args[fileAt + 1].startsWith("--"))) ||
+    args.filter((arg) => arg === "--apply").length > 1 ||
+    args.filter((arg) => arg === "--file").length > 1 ||
+    args.some((arg, i) => !arg.startsWith("--") && i !== fileAt + 1))
+  throw new Error("Use [--file data/company-research/<batch>.json] [--apply]; default is a dry run.");
+const batchPath = fileAt >= 0 ? args[fileAt + 1] : "data/company-research/manufacturers-developers-2026-12-03.json";
+if (!/^data\/company-research\/[a-z0-9][a-z0-9-]*\.json$/.test(batchPath))
+  throw new Error("Batch file must be a JSON file in data/company-research.");
+const batch = JSON.parse(await readFile(path.join(root, batchPath), "utf8")) as Batch;
 const host = (url: string) => new URL(url).hostname.toLowerCase().replace(/^www\./, "");
 const allowed = (url: string, website: string) => {
+  if (typeof url !== "string" || !url.startsWith("https://")) return false;
   const source = host(url);
   const own = host(website);
   return url.startsWith("https://") &&
@@ -36,6 +46,8 @@ const allowed = (url: string, website: string) => {
       (own === "enphase.com" && source === "newsroom.enphase.com") ||
       (own === "fluenceenergy.com" && source === "ir.fluenceenergy.com"));
 };
+if (!batch.checkedAt || !batch.method || !Array.isArray(batch.companies) || !batch.companies.length)
+  throw new Error("Curated batch metadata or companies missing.");
 if (new Set(batch.companies.map((c) => c.slug)).size !== batch.companies.length)
   throw new Error("Duplicate slug in curated batch.");
 for (const c of batch.companies) {
@@ -43,6 +55,12 @@ for (const c of batch.companies) {
     throw new Error(`Invalid company identity: ${c.name}`);
   if (!c.audiences.length || c.audiences.some((value) => !["Residential", "Commercial", "Utility-scale"].includes(value)))
     throw new Error(`Unsupported directory audience: ${c.name}`);
+  if (!Array.isArray(c.products) || !Array.isArray(c.credentials) ||
+      c.products.some((p) => !p.key || !p.name || !p.detail || !p.originNote ||
+        !["solar-modules", "inverters", "battery-storage"].includes(p.category)) ||
+      c.credentials.some((v) => !v.key || !v.title || !v.scopeDetail || !v.description ||
+        !["company", "issuer"].includes(v.basis)))
+    throw new Error(`Invalid product or credential evidence: ${c.name}`);
   if (c.description.length < 120 || c.tagline.length > 200 || !c.services.length ||
       ![c.source, ...(c.logoSource ? [c.logoSource] : []), ...c.products.flatMap((p) => [p.sourceUrl, p.originSourceUrl]), ...c.credentials.map((v) => v.sourceUrl)].every((u) => allowed(u, c.website)))
     throw new Error(`Incomplete or external evidence: ${c.name}`);
@@ -75,10 +93,10 @@ try {
       let id = exact?.id;
       if (id) {
         await db.query(
-          `UPDATE companies SET type=$2,location=$3,tagline=$4,description=$5,services=$6,audiences=$7,
-           source_url=$8,source_checked_at=$9,logo_url=CASE WHEN logo_url='' THEN $10 ELSE logo_url END
+          `UPDATE companies SET name=$2,type=$3,location=$4,tagline=$5,description=$6,services=$7,audiences=$8,
+           source_url=$9,source_checked_at=$10,logo_url=CASE WHEN logo_url='' THEN $11 ELSE logo_url END
            WHERE id=$1 AND listing_status='unclaimed'`,
-          [id, c.type, c.location, c.tagline, c.description, c.services, c.audiences, c.source, batch.checkedAt, c.logo || ""],
+          [id, c.name, c.type, c.location, c.tagline, c.description, c.services, c.audiences, c.source, batch.checkedAt, c.logo || ""],
         );
       } else {
         id = (await db.query<{ id: string }>(
