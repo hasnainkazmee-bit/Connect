@@ -38,14 +38,14 @@ class PushNotificationsTest {
     }
 
     @Test fun routesAreStrictlySameOriginAndAllowlisted() {
-        val origin = "https://connect.sunhubapp.com"
+        val origin = "https://colabb.sunhub.com"
         assertEquals(NotificationDestination("conversation", conversation), NotificationDestination.parse("/messages?conversation=$conversation", origin))
         assertEquals(NotificationDestination("personal", conversation), NotificationDestination.parse("$origin/messages?personal=$conversation", origin))
         assertEquals(NotificationDestination("post", conversation, company), NotificationDestination.parse("/posts/$conversation?comment=$company", origin))
         assertEquals(NotificationDestination("companyChat", company), NotificationDestination.parse("/messages?company=$company", origin))
         assertEquals("updates", NotificationDestination.parse("/account/updates", origin)?.route)
         assertEquals("invite", NotificationDestination.parse("/join/solar-team", origin)?.route)
-        listOf("https://evil.test/messages", "//evil.test/messages", "http://connect.sunhubapp.com/messages", "$origin:8443/messages", "/messages?conversation=$conversation&conversation=$conversation", "/messages?conversation=$conversation&token=secret", "/posts/%2e%2e", "/posts/$conversation#token", "/account/delete", "/messages?personal=wrong", "/messages\\evil", "javascript:alert(1)").forEach { assertNull(it, NotificationDestination.parse(it, origin)) }
+        listOf("https://evil.test/messages", "//evil.test/messages", "http://colabb.sunhub.com/messages", "$origin:8443/messages", "/messages?conversation=$conversation&conversation=$conversation", "/messages?conversation=$conversation&token=secret", "/posts/%2e%2e", "/posts/$conversation#token", "/account/delete", "/messages?personal=wrong", "/messages\\evil", "javascript:alert(1)").forEach { assertNull(it, NotificationDestination.parse(it, origin)) }
     }
 
     @Test fun dataMustMatchCurrentUserAndUnpredictableBinding() {

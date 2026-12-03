@@ -49,7 +49,8 @@ services:
     init: true
     environment:
       DATABASE_URL: postgres://connect:${POSTGRES_PASSWORD}@db:5432/connect
-      APP_ORIGIN: https://connect.sunhubapp.com
+      APP_ORIGIN: ${APP_ORIGIN:-https://colabb.sunhub.com}
+      APP_LEGACY_ORIGIN: ${APP_LEGACY_ORIGIN:-https://connect.sunhubapp.com}
       PORT: 4100
       NODE_ENV: production
       TRUST_PROXY_HOPS: 1
@@ -72,7 +73,7 @@ services:
       MAIL_FROM: ${MAIL_FROM:?Set a verified sender address}
       WEB_PUSH_PUBLIC_KEY: ${WEB_PUSH_PUBLIC_KEY:-}
       WEB_PUSH_PRIVATE_KEY: ${WEB_PUSH_PRIVATE_KEY:-}
-      WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-https://connect.sunhubapp.com}
+      WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-https://colabb.sunhub.com}
       FIREBASE_SERVICE_ACCOUNT_FILE: ${FIREBASE_SERVICE_ACCOUNT_FILE:-}
       GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
       GOOGLE_BUSINESS_CLIENT_ID: ${GOOGLE_BUSINESS_CLIENT_ID:-}

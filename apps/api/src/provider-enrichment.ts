@@ -268,7 +268,7 @@ export const enrichmentBatch = z
   .object({
     version: z.literal(1),
     batchId: key,
-    inventoryOrigin: z.literal("https://connect.sunhubapp.com"),
+    inventoryOrigin: z.enum(["https://colabb.sunhub.com", "https://connect.sunhubapp.com"]),
     cohort: text(200),
     records: z
       .array(

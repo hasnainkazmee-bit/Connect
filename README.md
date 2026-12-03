@@ -154,7 +154,7 @@ Windows builds produce separate x64 and ARM64 Setup installers with Start menu i
 
 ### Optional Sign in with Sunhub
 
-Connect keeps its own email/password registration, verification and sign-in. Setting `SUNHUB_SSO_ISSUER=https://accounts.sunhubapp.com` and `SUNHUB_SSO_CLIENT_ID=sunhub-connect` adds a second sign-in option for a Sunhub account with any email address. The Sunhub identity service is deployed separately from its private repository. Register the exact callback `https://connect.sunhubapp.com/api/auth/sunhub/callback` there.
+Connect keeps its own email/password registration, verification and sign-in. Setting `SUNHUB_SSO_ISSUER=https://accounts.sunhubapp.com` and `SUNHUB_SSO_CLIENT_ID=sunhub-connect` adds a second sign-in option for a Sunhub account with any email address. The Sunhub identity service is deployed separately from its private repository. Register the exact callback `https://colabb.sunhub.com/api/auth/sunhub/callback` there. Keep the former `https://connect.sunhubapp.com/api/auth/sunhub/callback` registered while installed clients still use the older hostname.
 
 On the web, Sunhub authentication opens a compact popup while Connect stays in place. The callback sets the usual HttpOnly session cookie and sends only a completion signal through an origin-checked message and a random per-attempt browser channel. Connect then reads its session from the API; no identity or session tokens pass between windows. Popup cancellation and blocked windows leave the Connect form available.
 

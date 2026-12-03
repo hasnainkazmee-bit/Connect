@@ -12,23 +12,24 @@ struct NavigationPolicyTests {
         func url(_ value: String) -> URL { URL(string: value)! }
 
         let destinations: [(String, NavigationPolicy.Decision, NavigationPolicy.Decision)] = [
-            ("https://connect.sunhubapp.com/", .internalNavigation, .internalNavigation),
-            ("https://connect.sunhubapp.com/directory?location=Austin#companies", .internalNavigation, .internalNavigation),
-            ("https://CONNECT.SUNHUBAPP.COM:443/messages", .internalNavigation, .internalNavigation),
+            ("https://colabb.sunhub.com/", .internalNavigation, .internalNavigation),
+            ("https://colabb.sunhub.com/directory?location=Austin#companies", .internalNavigation, .internalNavigation),
+            ("https://COLABB.SUNHUB.COM:443/messages", .internalNavigation, .internalNavigation),
+            ("https://connect.sunhubapp.com/", .external, .external),
             ("https://accounts.sunhubapp.com/login", .external, .internalNavigation),
             ("https://accounts.sunhubapp.com:443/authorize", .external, .internalNavigation),
-            ("http://connect.sunhubapp.com/", .external, .external),
-            ("https://connect.sunhubapp.com:444/", .external, .external),
+            ("http://colabb.sunhub.com/", .external, .external),
+            ("https://colabb.sunhub.com:444/", .external, .external),
             ("https://accounts.sunhubapp.com:444/", .external, .external),
-            ("https://connect.sunhubapp.com.evil.test/", .external, .external),
-            ("https://connect.sunhubapp.com./", .external, .external),
-            ("https://evil.test/connect.sunhubapp.com", .external, .external),
-            ("https://connect.sunhubapp.com@evil.test/", .blocked, .blocked),
-            ("https://evil.test@connect.sunhubapp.com/", .blocked, .blocked),
+            ("https://colabb.sunhub.com.evil.test/", .external, .external),
+            ("https://colabb.sunhub.com./", .external, .external),
+            ("https://evil.test/colabb.sunhub.com", .external, .external),
+            ("https://colabb.sunhub.com@evil.test/", .blocked, .blocked),
+            ("https://evil.test@colabb.sunhub.com/", .blocked, .blocked),
             ("https://user:password@accounts.sunhubapp.com/", .blocked, .blocked),
-            ("https://%63onnect.sunhubapp.com/", .blocked, .blocked),
+            ("https://%63olabb.sunhub.com/", .blocked, .blocked),
             ("https://connect%2Esunhubapp.com/", .blocked, .blocked),
-            ("https://connect.sunhubapp.com:0/", .blocked, .blocked),
+            ("https://colabb.sunhub.com:0/", .blocked, .blocked),
             ("https://example.org/project", .external, .external),
             ("mailto:hello@example.org?subject=Connect", .external, .external),
             ("tel:+15551234567", .external, .external),
@@ -39,23 +40,23 @@ struct NavigationPolicyTests {
             ("data:text/html,hello", .blocked, .blocked),
             ("connect://profile/solar", .blocked, .blocked),
             ("about:blank", .blocked, .blocked),
-            ("blob:https://connect.sunhubapp.com/1234", .internalNavigation, .internalNavigation),
-            ("blob:https://connect.sunhubapp.com:443/1234", .internalNavigation, .internalNavigation),
-            ("blob:https://connect.sunhubapp.com:444/1234", .blocked, .blocked),
+            ("blob:https://colabb.sunhub.com/1234", .internalNavigation, .internalNavigation),
+            ("blob:https://colabb.sunhub.com:443/1234", .internalNavigation, .internalNavigation),
+            ("blob:https://colabb.sunhub.com:444/1234", .blocked, .blocked),
             ("blob:https://accounts.sunhubapp.com/1234", .blocked, .blocked),
-            ("blob:https://connect.sunhubapp.com.evil.test/1234", .blocked, .blocked),
-            ("blob:https://connect.sunhubapp.com@evil.test/1234", .blocked, .blocked),
-            ("blob:https://%63onnect.sunhubapp.com/1234", .blocked, .blocked),
+            ("blob:https://colabb.sunhub.com.evil.test/1234", .blocked, .blocked),
+            ("blob:https://colabb.sunhub.com@evil.test/1234", .blocked, .blocked),
+            ("blob:https://%63olabb.sunhub.com/1234", .blocked, .blocked),
             ("blob:null/1234", .blocked, .blocked),
-            ("blob:blob:https://connect.sunhubapp.com/1234", .blocked, .blocked),
-            ("blob:https://connect.sunhubapp.com", .blocked, .blocked),
+            ("blob:blob:https://colabb.sunhub.com/1234", .blocked, .blocked),
+            ("blob:https://colabb.sunhub.com", .blocked, .blocked),
         ]
         for (value, main, auth) in destinations {
             check(policy.classify(url(value), inAuthenticationWindow: false) == main, "Main navigation: \(value)")
             check(policy.classify(url(value), inAuthenticationWindow: true) == auth, "Authentication navigation: \(value)")
         }
         for path in ["/", "/directory?type=Installer&search=solar+panels", "/company-name#portfolio", "/messages", "/account", "/posts/123?from=feed"] {
-            let value = url("https://connect.sunhubapp.com" + path)
+            let value = url("https://colabb.sunhub.com" + path)
             check(policy.safeRestorationURL(value) == value, "Restore normal route: \(path)")
         }
         for path in [
@@ -66,9 +67,9 @@ struct NavigationPolicyTests {
             "/?access_token=secret", "/?id_token=secret", "/?refreshToken=secret", "/?session=secret", "/?nonce=secret",
             "/?request=secret", "/?returnTo=%2F%3Fcode%3Dsecret", "/?sunhub_linked=1", "/#access_token=secret", "/#%61ccess_token%3Dsecret",
         ] {
-            check(policy.safeRestorationURL(url("https://connect.sunhubapp.com" + path)) == nil, "Do not persist authentication: \(path)")
+            check(policy.safeRestorationURL(url("https://colabb.sunhub.com" + path)) == nil, "Do not persist authentication: \(path)")
         }
-        for value in ["https://accounts.sunhubapp.com/", "https://evil.test/", "https://user@connect.sunhubapp.com/", "http://connect.sunhubapp.com/", "https://connect.sunhubapp.com:444/", "blob:https://connect.sunhubapp.com/1234", "about:blank"] {
+        for value in ["https://accounts.sunhubapp.com/", "https://evil.test/", "https://user@colabb.sunhub.com/", "http://colabb.sunhub.com/", "https://colabb.sunhub.com:444/", "blob:https://colabb.sunhub.com/1234", "about:blank"] {
             check(policy.safeRestorationURL(url(value)) == nil, "Restore only a normal Connect page: \(value)")
         }
         let relative = URL(string: "/directory", relativeTo: policy.connectOrigin)!

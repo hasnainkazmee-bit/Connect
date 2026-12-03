@@ -15,7 +15,7 @@ struct NavigationPolicy: Sendable {
     private let sso: Origin
 
     init() {
-        connectOrigin = URL(string: "https://connect.sunhubapp.com")!
+        connectOrigin = URL(string: "https://colabb.sunhub.com")!
         ssoOrigin = URL(string: "https://accounts.sunhubapp.com")!
         connect = Origin(url: connectOrigin)!
         sso = Origin(url: ssoOrigin)!

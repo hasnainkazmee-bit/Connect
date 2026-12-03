@@ -1,6 +1,6 @@
 # Connect hiring marketplace
 
-The active web product is at `connect.sunhubapp.com`. This guide supersedes the social-feed layout guidance for web marketplace routes. Native clients and the separate `sunhubapp.com` application are outside this release.
+The active web product is at `colabb.sunhub.com`. This guide supersedes the social-feed layout guidance for web marketplace routes. Native clients and the separate `sunhubapp.com` application are outside this release.
 
 ## Decisions and information
 

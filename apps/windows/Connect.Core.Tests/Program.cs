@@ -9,28 +9,28 @@ void Check(bool condition, string message)
 }
 var policy = new NavigationPolicy();
 foreach (var path in new[] { "/", "/directory", "/messages/123", "/api/auth/sunhub/callback?code=one-use" })
-    Check(policy.Classify(new("https://connect.sunhubapp.com" + path)) == NavigationDecision.Internal, "Connect origin allowed: " + path);
+    Check(policy.Classify(new("https://colabb.sunhub.com" + path)) == NavigationDecision.Internal, "Connect origin allowed: " + path);
 Check(policy.Classify(new("https://accounts.sunhubapp.com/login")) == NavigationDecision.External, "SSO not main navigation");
 Check(policy.Classify(new("https://accounts.sunhubapp.com/login"), true) == NavigationDecision.Internal, "SSO allowed in popup");
-foreach (var value in new[] { "https://connect.sunhubapp.com.evil.test/", "https://evil.test/connect.sunhubapp.com", "https://connect.sunhubapp.com:444/", "http://connect.sunhubapp.com/", "https://sunhubapp.com/" })
+foreach (var value in new[] { "https://colabb.sunhub.com.evil.test/", "https://evil.test/colabb.sunhub.com", "https://colabb.sunhub.com:444/", "http://colabb.sunhub.com/", "https://connect.sunhubapp.com/", "https://sunhubapp.com/" })
 {
     Check(policy.Classify(new(value)) == NavigationDecision.External, "External origin: " + value);
     Check(!policy.IsSafeDownload(new(value)), "External download denied");
 }
-foreach (var value in new[] { "file:///C:/Windows/System32/cmd.exe", "javascript:alert(1)", "data:text/html,Hello", "ms-settings:privacy", "blob:null/123", "blob:https://evil.test/123", "https://user@connect.sunhubapp.com/", "https://connect%2esunhubapp.com/", "mailto:x@example.com%0d%0aBcc:y@example.com" })
+foreach (var value in new[] { "file:///C:/Windows/System32/cmd.exe", "javascript:alert(1)", "data:text/html,Hello", "ms-settings:privacy", "blob:null/123", "blob:https://evil.test/123", "https://user@colabb.sunhub.com/", "https://colabb%2esunhub.com/", "mailto:x@example.com%0d%0aBcc:y@example.com" })
 {
     if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) { checks++; continue; }
     Check(policy.Classify(uri) == NavigationDecision.Blocked, "Untrusted destination rejected: " + value);
 }
-Check(policy.IsSafeDownload(new("blob:https://connect.sunhubapp.com/123")), "Connect blob downloadable");
+Check(policy.IsSafeDownload(new("blob:https://colabb.sunhub.com/123")), "Connect blob downloadable");
 Check(!policy.IsSafeDownload(new("blob:https://accounts.sunhubapp.com/123")), "SSO blob rejected");
 Check(policy.Classify(new("mailto:hello@example.com")) == NavigationDecision.External, "Email link");
 Check(policy.Classify(new("tel:+12025550123")) == NavigationDecision.External, "Phone link");
 Check(policy.Classify(new("/directory", UriKind.Relative)) == NavigationDecision.Blocked, "Relative destination rejected");
 foreach (var path in new[] { "/directory?type=Installer", "/network/connections", "/sunhub-company?tab=updates#projects" })
-    Check(policy.SafeRestorationUrl(new("https://connect.sunhubapp.com" + path)) != null, "Restore ordinary route");
+    Check(policy.SafeRestorationUrl(new("https://colabb.sunhub.com" + path)) != null, "Restore ordinary route");
 foreach (var path in new[] { "/api/session", "/AUTH/login", "/invite/words", "/join/team", "/%2561pi/session", "/safe/%2e%2e/auth/reset", "/?token=a", "/?access_token=a", "/?%2563ode=a", "/?x=1;state=secret", "/?redirect_uri=https://example.com", "/#access_token=a" })
-    Check(policy.SafeRestorationUrl(new("https://connect.sunhubapp.com" + path)) == null, "Private URL never restored: " + path);
+    Check(policy.SafeRestorationUrl(new("https://colabb.sunhub.com" + path)) == null, "Private URL never restored: " + path);
 Check(policy.SafeRestorationUrl(new("https://evil.test/directory")) == null, "External URL never restored");
 var testPolicy = NavigationPolicy.ForTesting(new("http://127.0.0.1:4189"), new("http://localhost:4190"));
 Check(testPolicy.IsConnect(new("http://127.0.0.1:4189/path")), "Loopback fixture origin");

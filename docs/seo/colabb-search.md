@@ -43,8 +43,8 @@ Crawl rules allow the public API resources needed to render company pages and pu
 ## Verification and measurement
 
 - Run `npm run build` and `npm run test:ui`; `colabb-seo.spec.ts` covers no-JavaScript rendering, responsive layout, geography, clean pagination, sparse-page exclusions, schema escaping, aliases, SPA metadata and private/demo exclusions in an isolated test database.
-- Run `node tools/audit-colabb-seo.mjs https://connect.sunhubapp.com` after release.
-- Submit `https://connect.sunhubapp.com/sitemap.xml` in the verified Google Search Console and Bing Webmaster Tools properties. This requires access to those properties; publishing a sitemap is not the same as submitting it.
+- Run `node tools/audit-colabb-seo.mjs https://colabb.sunhub.com` after release.
+- Submit `https://colabb.sunhub.com/sitemap.xml` in the verified Google Search Console and Bing Webmaster Tools properties. This requires access to those properties; publishing a sitemap is not the same as submitting it.
 - Inspect the homepage, a provider, Ohio installation, a city page and page 2 in Search Console URL Inspection. Validate their structured data with Google's Rich Results Test and schema.org validator. Not all valid schema creates a Google rich result.
 - Monitor indexed vs excluded pages, crawl errors, query impressions/clicks by service and location, landing-page job starts, and Core Web Vitals. Compare against a pre-launch baseline and review at 2, 4 and 8 weeks.
 - Recheck low-result/expired pages and enrich missing services/coverage rather than widening geography by inference. Keep unique company content current and obtain relevant industry links through real partnerships and useful resources.

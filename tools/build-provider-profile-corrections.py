@@ -253,7 +253,7 @@ def main():
  for stale in out.glob('*.json'):stale.unlink()
  for i in range(0,len(ready),25):
   batchid='provider-profile-details-2026-11-12-'+str(i//25+1).zfill(3)
-  (out/('provider-source-publication-v2-'+str(i//25+1).zfill(3)+'.json')).write_text(json.dumps({'version':1,'batchId':batchid,'inventoryOrigin':'https://connect.sunhubapp.com','cohort':'Sourced profile overviews, services, project types and category corrections','records':ready[i:i+25]},indent=2)+'\n')
+  (out/('provider-source-publication-v2-'+str(i//25+1).zfill(3)+'.json')).write_text(json.dumps({'version':1,'batchId':batchid,'inventoryOrigin':'https://colabb.sunhub.com','cohort':'Sourced profile overviews, services, project types and category corrections','records':ready[i:i+25]},indent=2)+'\n')
  summary={'companies':len(ready),'statuses':dict(collections.Counter(o['status'] for o in outcomes)),'services':sum(len(r['research']['services']) for r in ready),'products':sum(len(r['research']['products']) for r in ready),'withProjectTypes':sum(bool(r['profile']['projectTypes']) for r in ready),'withDetailedOverview':sum(len(r['profile']['description'])>=400 for r in ready),'categoryChanges':sum(r['profile'].get('type')!=r['expectedProfile'].get('type') for r in ready),'customReviewed':sum(r['companyId'] in custom for r in ready)}
  (STATE/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
  (STATE/'outcomes.json').write_text(json.dumps(outcomes,indent=2)+'\n')

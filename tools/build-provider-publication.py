@@ -183,7 +183,7 @@ def main():
  out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
  for prior in out.glob('provider-source-publication-2026-11-12-*.json'):prior.unlink()
  for i in range(0,len(ready),25):
-  batch={'version':1,'batchId':f'provider-source-publication-2026-11-12-{i//25+1:03d}','inventoryOrigin':'https://connect.sunhubapp.com','cohort':'Additive first-party service and product statements across existing unclaimed profiles. Source-checked; not eligible for automatic matching.','records':ready[i:i+25]}
+  batch={'version':1,'batchId':f'provider-source-publication-2026-11-12-{i//25+1:03d}','inventoryOrigin':'https://colabb.sunhub.com','cohort':'Additive first-party service and product statements across existing unclaimed profiles. Source-checked; not eligible for automatic matching.','records':ready[i:i+25]}
   (out/(batch['batchId']+'.json')).write_text(json.dumps(batch,indent=2,ensure_ascii=False)+'\n')
  summary={'ruleVersion':RULE_VERSION,'inventory':len(outcomes),'realCompanies':sum(not c['is_demo'] for c in inventory['companies']),'statuses':dict(collections.Counter(o['status'] for o in outcomes)),'services':sum(o['services'] for o in outcomes),'products':sum(o['products'] for o in outcomes),'batches':(len(ready)+24)//25,'matchingEligible':False,'inventorySha256':hashlib.sha256((STATE/'inventory.json').read_bytes()).hexdigest()}
  (STATE/'outcomes.json').write_text(json.dumps(outcomes,indent=2)+'\n')

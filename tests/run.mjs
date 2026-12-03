@@ -107,6 +107,7 @@ async function stopServer() {
 }
 try {
   for (const suite of [
+    "tests/app-origin.test.mjs",
     "tests/api.test.mjs",
     "tests/social.test.mjs",
     "tests/message-requests.test.mjs",

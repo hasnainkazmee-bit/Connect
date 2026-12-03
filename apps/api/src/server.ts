@@ -39,6 +39,7 @@ import { publishingRoutes } from "./publishing.js";
 import { personalMessagesRoutes } from "./personal-messages.js";
 import { accountRoutes, sessionPayload as mePayload } from "./accounts.js";
 import { sunhubSsoRoutes } from "./sunhub-sso.js";
+import { allowedAppOrigins } from "./app-origin.js";
 import { sunhubIntegrationRoutes } from "./sunhub-integration.js";
 import { flushMail } from "./mail.js";
 import {
@@ -98,7 +99,7 @@ app.use("/api", (req, res, next) => {
   if (
     !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
     req.headers.origin &&
-    req.headers.origin !== origin
+    !allowedAppOrigins.has(req.headers.origin)
   )
     return next(new HttpError(403, "Request origin is not allowed."));
   next();

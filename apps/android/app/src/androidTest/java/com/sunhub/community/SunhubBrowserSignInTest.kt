@@ -8,7 +8,7 @@ import org.junit.Test
 
 class SunhubBrowserSignInTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val origin = "https://connect.sunhubapp.com"
+    private val origin = "https://colabb.sunhub.com"
     private val broker
         get() = SunhubBrowserSignIn(context, origin)
 
@@ -33,7 +33,7 @@ class SunhubBrowserSignInTest {
         val start = broker.begin("signup", "individual", now)
         assertEquals("/api/auth/sunhub/start", start.path)
         assertEquals("https", start.scheme)
-        assertEquals("connect.sunhubapp.com", start.host)
+        assertEquals("colabb.sunhub.com", start.host)
         assertEquals("signup", start.getQueryParameter("intent"))
         assertEquals("individual", start.getQueryParameter("accountType"))
         assertEquals("android", start.getQueryParameter("platform"))

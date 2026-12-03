@@ -1,6 +1,6 @@
 /** Read-only public release smoke check. Does not request private data. */
 import assert from 'node:assert/strict';
-const origin=new URL(process.argv[2]||'https://connect.sunhubapp.com').origin;
+const origin=new URL(process.argv[2]||'https://colabb.sunhub.com').origin;
 const get=async path=>{const response=await fetch(origin+path,{signal:AbortSignal.timeout(20000)});assert.equal(response.status,200,path);return response;};
 const xml=await(await get('/sitemap.xml')).text();
 const urls=[...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>new URL(m[1]));

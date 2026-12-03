@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / '.research' / 'credentials'
-USER_AGENT = 'ConnectCredentialResearch/1.0 (+https://connect.sunhubapp.com)'
+USER_AGENT = 'ConnectCredentialResearch/1.0 (+https://colabb.sunhub.com)'
 LOCK = threading.Lock()
 HOST_LOCKS = {}
 ROBOTS = {}
@@ -465,7 +465,7 @@ def sitemaps(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command',choices=['inventory','crawl','report','directories','sitemaps','reconcile'])
-    parser.add_argument('--origin',default='https://connect.sunhubapp.com')
+    parser.add_argument('--origin',default='https://colabb.sunhub.com')
     parser.add_argument('--workers',type=int,default=12)
     parser.add_argument('--pages',type=int,default=3)
     parser.add_argument('--limit',type=int)

@@ -7,7 +7,7 @@ Google's Business Profile APIs have no usage fee for approved projects, but appr
 ## Activate
 
 1. Request Google Business Profile API access for a Google Cloud project with a qualifying verified business profile. Google requires that profile to have been active for at least 60 days and have a website. Enable Google My Business API, My Business Account Management API, and My Business Business Information API after approval.
-2. Configure an OAuth web client and consent screen. Register exactly `https://connect.sunhubapp.com/api/google-business/callback` as an authorized redirect URI. The requested scope is `https://www.googleapis.com/auth/business.manage`. Google grants a broad management scope; Connect calls only account/location list and reviews-list endpoints.
+2. Configure an OAuth web client and consent screen. Register exactly `https://colabb.sunhub.com/api/google-business/callback` as an authorized redirect URI. The requested scope is `https://www.googleapis.com/auth/business.manage`. Google grants a broad management scope; Connect calls only account/location list and reviews-list endpoints.
 3. Generate a 32-byte random key, base64-encoded. Set `GOOGLE_BUSINESS_CLIENT_ID`, `GOOGLE_BUSINESS_CLIENT_SECRET`, and `GOOGLE_BUSINESS_TOKEN_KEY` in the protected server environment. Never commit them or distribute them with an app.
 4. Redeploy the Connect app after setting the variables. An owner/admin will then see **Connect Google Business Profile** on their profile's Reviews tab. They authorize Google access and choose a location whose name or website matches their Connect company.
 

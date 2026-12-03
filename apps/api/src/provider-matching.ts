@@ -323,7 +323,7 @@ export async function importProviderDiscovery(
   const inventory = z
     .object({
       version: z.literal(1),
-      origin: z.literal("https://connect.sunhubapp.com"),
+      origin: z.enum(["https://colabb.sunhub.com", "https://connect.sunhubapp.com"]),
       generatedAt: timestamp,
       companies: z
         .array(

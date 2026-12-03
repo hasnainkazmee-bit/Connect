@@ -24,7 +24,7 @@ spec = importlib.util.spec_from_file_location('credential_web', ROOT / 'tools/re
 web = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(web)
 web.STATE = STATE
-web.USER_AGENT = 'ConnectProviderResearch/1.0 (+https://connect.sunhubapp.com)'
+web.USER_AGENT = 'ConnectProviderResearch/1.0 (+https://colabb.sunhub.com)'
 
 # Discovery patterns, not publishing rules. A match is always queued for review.
 PATTERNS = {

@@ -9,7 +9,7 @@ Use the Google account that is listed as an owner or manager of Sunhub's verifie
 - Project number: `2392879430`.
 - Business: **Sunhub**.
 - Business website: use the exact website shown on Sunhub's Google Business Profile; confirm it matches `https://sunhub.com` before submitting.
-- Product: **Connect**, `https://connect.sunhubapp.com`.
+- Product: **Connect**, `https://colabb.sunhub.com`.
 - Qualifying Business Profile: the verified Sunhub listing in Cleveland, Ohio. The applying Google account must have owner or manager access, and the listing must have been active for at least 60 days.
 
 Suggested use-case description for Google's form:
@@ -20,6 +20,6 @@ Official [application instructions](https://developers.google.com/my-business/co
 
 ## After Google approves
 
-Enable the Google My Business API, My Business Account Management API, and My Business Business Information API in the same project. Create a web OAuth client with redirect URI `https://connect.sunhubapp.com/api/google-business/callback` and configure the OAuth consent screen. Store the client ID, client secret, and a random 32-byte token-encryption key only in Connect's protected production environment, then restart only Connect's app service. Confirm `/api/google-business/config` returns `{"enabled":true}`. Finally, while signed into Connect as a Sunhub owner/admin, open **My company → Reviews → Connect Google Business Profile**, authorize with the Google account managing the listing, and select the Sunhub location.
+Enable the Google My Business API, My Business Account Management API, and My Business Business Information API in the same project. Create a web OAuth client with redirect URI `https://colabb.sunhub.com/api/google-business/callback` and configure the OAuth consent screen. Store the client ID, client secret, and a random 32-byte token-encryption key only in Connect's protected production environment, then restart only Connect's app service. Confirm `/api/google-business/config` returns `{"enabled":true}`. Finally, while signed into Connect as a Sunhub owner/admin, open **My company → Reviews → Connect Google Business Profile**, authorize with the Google account managing the listing, and select the Sunhub location.
 
 Google's OAuth scope covers Business Profile management, although this Connect integration only calls read endpoints for accounts, locations, and aggregate reviews. Never ask an owner to share their Google password or authorization code.

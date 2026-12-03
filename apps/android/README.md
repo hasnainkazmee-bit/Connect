@@ -37,7 +37,7 @@ cd apps/android
 ./gradlew assembleDebug
 ```
 
-The debug app uses `http://10.0.2.2:4100`, Android Emulator's address for the host's local API. Start the existing local database and API with the root README's commands. For a USB-connected phone, run `adb reverse tcp:4100 tcp:4100` and build with `-PsunhubApiUrl=http://127.0.0.1:4100`. Production builds require a real HTTPS API URL through `-PsunhubApiUrl=...`; the default release URL deliberately has no service. Cleartext HTTP is restricted to local debug development.
+The debug app uses `http://10.0.2.2:4100`, Android Emulator's address for the host's local API. Start the existing local database and API with the root README's commands. For a USB-connected phone, run `adb reverse tcp:4100 tcp:4100` and build with `-PsunhubApiUrl=http://127.0.0.1:4100`. Production builds use `-PsunhubApiUrl=https://colabb.sunhub.com`; the default release URL deliberately has no service. Cleartext HTTP is restricted to local debug development.
 
 APK path: `app/build/outputs/apk/debug/app-debug.apk`.
 

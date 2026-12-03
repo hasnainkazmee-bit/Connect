@@ -8,7 +8,7 @@ public sealed class NavigationPolicy
     public Uri ConnectOrigin { get; }
     public Uri SsoOrigin { get; }
 
-    public NavigationPolicy() : this(new("https://connect.sunhubapp.com"), new("https://accounts.sunhubapp.com")) { }
+    public NavigationPolicy() : this(new("https://colabb.sunhub.com"), new("https://accounts.sunhubapp.com")) { }
 
     private NavigationPolicy(Uri connect, Uri sso)
     {

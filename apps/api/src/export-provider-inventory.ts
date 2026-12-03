@@ -8,7 +8,7 @@ try {
   console.log(
     JSON.stringify({
       version: 1,
-      origin: "https://connect.sunhubapp.com",
+      origin: "https://colabb.sunhub.com",
       generatedAt: new Date().toISOString(),
       companies,
     }),

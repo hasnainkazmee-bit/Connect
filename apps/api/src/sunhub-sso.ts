@@ -5,6 +5,7 @@ import { z } from "zod";
 import { pool, tx, HttpError } from "./db.js";
 import { createSession, hashToken } from "./auth.js";
 import { sessionPayload } from "./accounts.js";
+import { appOrigin, requestAppOrigin } from "./app-origin.js";
 
 const random = () => randomBytes(32).toString("base64url");
 const challenge = (value: string) =>
@@ -13,9 +14,9 @@ const nativeRedirects = new Set([
   "com.sunhub.community.debug://auth/sunhub",
   "com.sunhub.community://auth/sunhub",
 ]);
-const origin = () =>
-  new URL(process.env.APP_ORIGIN || "http://localhost:5173").origin;
-const callback = () => origin() + "/api/auth/sunhub/callback";
+const origin = () => appOrigin;
+const callback = (req: Request) =>
+  requestAppOrigin(req) + "/api/auth/sunhub/callback";
 function issuer() {
   const value = process.env.SUNHUB_SSO_ISSUER;
   if (!value) return null;
@@ -445,6 +446,7 @@ export function sunhubSsoRoutes() {
     } catch {
       return finish(res, flow, "unavailable");
     }
+    const callbackUrl = callback(req);
     const state = oidc.randomState(),
       browser = random();
     await pool.query("DELETE FROM oidc_flows WHERE expires_at<=now()");
@@ -470,7 +472,7 @@ export function sunhubSsoRoutes() {
       ],
     );
     const url = oidc.buildAuthorizationUrl(config, {
-      redirect_uri: callback(),
+      redirect_uri: callbackUrl,
       scope: "openid email profile",
       state,
       nonce: flow.nonce,
@@ -516,7 +518,7 @@ export function sunhubSsoRoutes() {
         throw new SignInError("expired");
       const tokens = await oidc.authorizationCodeGrant(
         await configuration(),
-        new URL(req.originalUrl, origin()),
+        new URL(req.originalUrl, requestAppOrigin(req)),
         {
           pkceCodeVerifier: flow.verifier,
           expectedNonce: flow.nonce,

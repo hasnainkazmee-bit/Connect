@@ -1,6 +1,6 @@
 # Connect for Windows
 
-Connect is a native WPF desktop shell around the shared Connect workspace. The sidebar, window controls, menus, file dialogs, sign-in windows, and downloads use Windows components. Posts, profiles, conversations, and account workflows stay connected to the live service at https://connect.sunhubapp.com.
+Connect is a native WPF desktop shell around the shared Connect workspace. The sidebar, window controls, menus, file dialogs, sign-in windows, and downloads use Windows components. Posts, profiles, conversations, and account workflows stay connected to the live service at https://colabb.sunhub.com.
 
 ## Install
 
