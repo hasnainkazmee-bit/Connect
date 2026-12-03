@@ -754,6 +754,24 @@ export function CompanyProfileView({
                   <p className="muted">Services haven’t been added yet.</p>
                 )}
               </div>
+              {!!data.productLines?.length && (
+                <div className="company-product-lines">
+                  <h3>Products and manufacturing</h3>
+                  <p className="muted">Origin applies to the named product line. Confirm the exact model before ordering.</p>
+                  {data.productLines.map((line) => (
+                    <article key={line.key} className="company-product-line">
+                      <span className="company-product-category">{line.category === "solar-modules" ? "Solar panels" : line.category === "battery-storage" ? "Battery storage" : "Inverters"}</span>
+                      <h4>{line.name}</h4>
+                      <p>{line.detail}</p>
+                      {line.origin_note && <p><strong>Manufacturing origin:</strong> {line.origin_note}</p>}
+                      <div className="company-product-sources">
+                        <a href={line.source_url} target="_blank" rel="noopener noreferrer">Product details <ArrowUpRight size={12} /></a>
+                        {line.origin_source_url && line.origin_source_url !== line.source_url && <a href={line.origin_source_url} target="_blank" rel="noopener noreferrer">Origin source <ArrowUpRight size={12} /></a>}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
               <h3>Where we work</h3>
               <div className="company-service-tags">
                 {c.service_areas.length ? (

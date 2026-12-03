@@ -185,7 +185,7 @@ export async function ensureUsername(
 }
 const reviewVisible = `NOT EXISTS(SELECT 1 FROM memberships m WHERE m.user_id=r.user_id AND m.company_id=r.company_id)`;
 export async function profileExtras(companyId: string) {
-  const [achievements, reviews, credentials, licenses, insurance, events] =
+  const [achievements, reviews, credentials, licenses, insurance, events, productLines] =
     await Promise.all([
       // Keep sourced credentials separate from company-authored achievements.
       pool.query(
@@ -212,6 +212,10 @@ export async function profileExtras(companyId: string) {
         "SELECT key,name,year,website,logo_path,participation FROM company_public_events WHERE company_id=$1 ORDER BY year DESC,name,key",
         [companyId],
       ),
+      pool.query(
+        "SELECT key,category,name,detail,origin_note,source_url,origin_source_url,checked_at FROM company_product_lines WHERE company_id=$1 ORDER BY category,name",
+        [companyId],
+      ),
     ]);
   const stats = reviews.rows[0];
   const distribution = [5, 4, 3, 2, 1].map((rating, index) => ({
@@ -222,6 +226,7 @@ export async function profileExtras(companyId: string) {
     achievements: achievements.rows,
     events: events.rows,
     credentials: credentials.rows,
+    productLines: productLines.rows,
     licenses: licenses.rows,
     insurance: insurance.rows,
     rating: { average: stats.average, count: stats.count, distribution },

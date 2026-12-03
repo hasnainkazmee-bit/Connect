@@ -534,10 +534,11 @@ function CompanyCard({
           </span>
           {c.type && <span>{c.type}</span>}
         </div>
-        {c.tagline?.trim() && <h3>{c.tagline}</h3>}
-        {description && description !== c.tagline?.trim() && (
+        {c.tagline?.trim() ? (
+          <h3>{c.tagline}</h3>
+        ) : description ? (
           <p className="company-card-description">{description}</p>
-        )}
+        ) : null}
         {!!services.length && (
           <div className="company-services-inline">
             {services.slice(0, 3).map((service) => (

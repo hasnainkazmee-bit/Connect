@@ -558,7 +558,7 @@ export function ProviderProfilePage() {
           {[
             ["posts", "Posts"],
             ["overview", "About"],
-            ["services", "Services"],
+            ["services", profile.productLines?.length ? "Products & services" : "Services"],
             [
               "recent-work",
               `Projects${profile.projects.length ? ` (${profile.projects.length})` : ""}`,
@@ -780,7 +780,8 @@ export function ProviderProfilePage() {
             </dl>
             {c.capabilities && <ProviderSources data={c.capabilities} />}
           </section>
-          {c.capabilities?.services.length ||
+          {profile.productLines?.length ||
+          c.capabilities?.services.length ||
           services.length ||
           c.project_types.length ? (
             <section
@@ -789,7 +790,24 @@ export function ProviderProfilePage() {
               hidden={activeSection !== "services"}
               data-profile-section
             >
-              <h2>Services</h2>
+              <h2>{profile.productLines?.length ? "Products & services" : "Services"}</h2>
+              {!!profile.productLines?.length && (
+                <div className="company-product-lines">
+                  <p className="muted">Manufacturing details apply to the named product line. Check the exact model before ordering.</p>
+                  {profile.productLines.map((line) => (
+                    <article key={line.key} className="company-product-line">
+                      <span className="company-product-category">{line.category === "solar-modules" ? "Solar panels" : line.category === "battery-storage" ? "Battery storage" : "Inverters"}</span>
+                      <h3>{line.name}</h3>
+                      <p>{line.detail}</p>
+                      {line.origin_note && <p><strong>Manufacturing origin:</strong> {line.origin_note}</p>}
+                      <div className="company-product-sources">
+                        <a href={line.source_url} target="_blank" rel="noopener noreferrer">Product details <ArrowUpRight size={14} /></a>
+                        {line.origin_source_url && line.origin_source_url !== line.source_url && <a href={line.origin_source_url} target="_blank" rel="noopener noreferrer">Origin source <ArrowUpRight size={14} /></a>}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
               {c.capabilities?.services.length ? (
                 <ProviderServices data={c.capabilities} />
               ) : (
@@ -814,6 +832,7 @@ export function ProviderProfilePage() {
           ) : null}
           {activeSection === "services" &&
             !(
+              profile.productLines?.length ||
               c.capabilities?.services.length ||
               services.length ||
               c.capabilities?.products.length ||

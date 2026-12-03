@@ -465,6 +465,11 @@ export function accountRoutes() {
   router.post("/onboarding/complete", requireAuth, async (req, res) => {
     if (verifiedRequired() && !req.auth!.emailVerified)
       throw new HttpError(403, "Verify your email before continuing.");
+    if (req.auth!.accountType !== "individual" && !req.auth!.companyId)
+      throw new HttpError(
+        409,
+        "Choose your company, claim its profile, or accept a team invitation before finishing setup.",
+      );
     const b = z
       .object({ followIds: z.array(uuid).max(20).default([]) })
       .parse(req.body);

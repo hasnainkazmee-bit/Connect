@@ -103,6 +103,15 @@ export type Rating = {
 };
 export type Profile = {
   events?: CompanyEvent[];
+  productLines?: {
+    key: string;
+    category: "solar-modules" | "inverters" | "battery-storage";
+    name: string;
+    detail: string;
+    origin_note: string;
+    source_url: string;
+    origin_source_url: string | null;
+  }[];
   credentials?: Credential[];
   licenses?: License[];
   insurance?: Insurance[];

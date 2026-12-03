@@ -808,7 +808,12 @@ export function Onboarding({
               if (match.listing_status === "unclaimed") {
                 navigate(destination);
                 onDone();
-              } else void task.run(() => complete(destination));
+              } else {
+                // A public listing with a team does not grant membership.
+                // Keep onboarding pending until the invited account joins.
+                navigate(destination);
+                onDone();
+              }
             }}
           />
           <ErrorMessage message={task.error} />
@@ -861,7 +866,7 @@ export function Onboarding({
             <CompanyMatches
               name={companyName}
               exceptId={company?.id}
-              onSelect={() => void task.run(() => complete())}
+              onSelect={onDone}
             />
             <UsernameField
               value={username}
@@ -965,13 +970,15 @@ export function Onboarding({
               Search existing companies
             </button>
           )}
-          <button
-            className="account-link back-link"
-            disabled={task.busy}
-            onClick={() => void task.run(() => complete())}
-          >
-            Finish setup later
-          </button>
+          {company && (
+            <button
+              className="account-link back-link"
+              disabled={task.busy}
+              onClick={() => void task.run(() => complete())}
+            >
+              Finish setup later
+            </button>
+          )}
         </>
       ) : (
         <>
