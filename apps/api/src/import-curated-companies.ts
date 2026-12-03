@@ -41,6 +41,8 @@ if (new Set(batch.companies.map((c) => c.slug)).size !== batch.companies.length)
 for (const c of batch.companies) {
   if (!/^[a-z][a-z0-9-]+$/.test(c.slug) || !["Manufacturer", "Developer"].includes(c.type))
     throw new Error(`Invalid company identity: ${c.name}`);
+  if (!c.audiences.length || c.audiences.some((value) => !["Residential", "Commercial", "Utility-scale"].includes(value)))
+    throw new Error(`Unsupported directory audience: ${c.name}`);
   if (c.description.length < 120 || c.tagline.length > 200 || !c.services.length ||
       ![c.source, ...(c.logoSource ? [c.logoSource] : []), ...c.products.flatMap((p) => [p.sourceUrl, p.originSourceUrl]), ...c.credentials.map((v) => v.sourceUrl)].every((u) => allowed(u, c.website)))
     throw new Error(`Incomplete or external evidence: ${c.name}`);
