@@ -116,6 +116,7 @@ try {
     "tests/company-business-types.test.mjs",
     "tests/rfp-api.test.mjs",
     "tests/team-invitations.test.mjs",
+    "tests/team-onboarding.test.mjs",
     "tests/session-persistence.test.mjs",
     "tests/sunhub-sso.test.mjs",
     "tests/publishing-profiles.test.mjs",
@@ -136,6 +137,7 @@ try {
       "tests/accounts.test.mjs",
       "tests/rfp-api.test.mjs",
       "tests/team-invitations.test.mjs",
+      "tests/team-onboarding.test.mjs",
     ].includes(suite)
       ? "true"
       : "false";

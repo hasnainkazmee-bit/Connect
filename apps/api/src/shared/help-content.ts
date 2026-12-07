@@ -33,7 +33,7 @@ export const helpTopics: Record<
       ],
       [
         "Joining a company",
-        "Claim your company profile or create one during setup. To join an existing team, ask its owner or administrator to invite your work email. An administrator invitation controls access; a public profile does not.",
+        "After verifying your email, find your company during setup. Colabb suggests companies matching your work email domain. Request to join a managed company, claim an unclaimed profile, or create your business. You can also continue on your own. Owners and administrators approve team requests in Company settings. Email invitations let new teammates create a password and join directly.",
       ],
       [
         "Getting help",
@@ -86,7 +86,7 @@ export const helpTopics: Record<
       ],
       [
         "Accounts and notifications",
-        "Colabb uses account details and secure session cookies for sign-in. Verification and password recovery use email. Browser notifications require permission and can be managed in Account settings.",
+        "Colabb uses account details and secure session cookies for sign-in. Verification, password recovery, team invitations and team request updates use email. Browser notifications require permission and can be managed in Account settings.",
       ],
       [
         "Correction and account requests",

@@ -74,6 +74,8 @@ import {
 } from "./types";
 import { AppContext, useApp } from "./context";
 import { Logo, Avatar } from "./identity";
+import { TeamInvitePage } from "./team-invite";
+import { TeamSettingsPage } from "./team-access";
 import { AuthExperience, Onboarding, AccountSecurity } from "./accounts";
 import { sunhubReturnTo } from "./sunhub-auth";
 import { WebUpdateNotice } from "./app-updates";
@@ -375,7 +377,7 @@ function App() {
   };
   const incompleteAccount =
     session.user &&
-    !/^\/claim(?:\/|$)/.test(location.pathname) &&
+    !/^\/(claim|join-company)(?:\/|$)/.test(location.pathname) &&
     ((session.verificationRequired !== false &&
       !session.user.email_verified_at) ||
       (!session.user.onboarding_completed_at &&
@@ -699,14 +701,20 @@ function App() {
           <>
             <header className="jobs-site-header social-app-header">
               <div className="social-header-inner">
-                <Link to="/" className="social-brand" aria-label="Colabb beta, home">
+                <Link
+                  to="/"
+                  className="social-brand"
+                  aria-label="Colabb beta, home"
+                >
                   <img
                     src="/brand/marks/lockup-nav.svg"
                     alt="Colabb"
                     width={349.4285}
                     height={52}
                   />
-                  <span className="colabb-beta-mark" aria-hidden="true">BETA</span>
+                  <span className="colabb-beta-mark" aria-hidden="true">
+                    BETA
+                  </span>
                 </Link>
                 <nav className="social-main-nav" aria-label="Main navigation">
                   {navigationLinks}
@@ -905,7 +913,9 @@ function App() {
                 element={<Navigate to="/account#updates" replace />}
               />
               <Route path="/join/:username" element={<JoinCompanyPage />} />
-              <Route path="/invite/:token" element={<InvitePage />} />
+              <Route path="/invite/:token" element={<TeamInvitePage />} />
+              <Route path="/join-company" element={<CompanySetupPage />} />
+              <Route path="/settings/team" element={<TeamSettingsPage />} />
               <Route path="/:username" element={<ProviderProfilePage />} />
               <Route
                 path="*"
@@ -1025,6 +1035,8 @@ function App() {
         location.pathname !== "/jobs/inbox" &&
         location.pathname !== "/inbox/companies" &&
         !location.pathname.startsWith("/network") &&
+        !/^\/(invite|join)\//.test(location.pathname) &&
+        location.pathname !== "/join-company" &&
         !/^\/jobs\/[^/]+\/edit$/.test(location.pathname) &&
         !["/hire", "/find-work", "/how-it-works", "/our-story"].includes(
           location.pathname,
@@ -1188,17 +1200,9 @@ function AccountMenuContents({
         <ShieldCheck />
         Account & security
       </Link>
-      {session.user.account_type !== "individual" && (
-        <button
-          onClick={() => {
-            closeMenu?.();
-            open(<NewCompany />);
-          }}
-        >
-          <Plus />
-          Create a company
-        </button>
-      )}
+      <Link to="/join-company" onClick={closeMenu}>
+        <Users /> Find or join a company
+      </Link>
       {company && (
         <Link to="/settings" onClick={closeMenu}>
           <Settings />
@@ -1258,13 +1262,13 @@ function Protected({
       <Empty
         title="Built around companies"
         action={
-          <Link className="button primary" to="/messages">
-            Talk to a company
+          <Link className="button primary" to="/join-company">
+            Find or join a company
           </Link>
         }
       >
-        Company profiles and employee access are managed by company accounts.
-        You can explore, follow, review, and message companies.
+        Join your team or create a company to work together. You can keep
+        exploring with your personal account.
       </Empty>
     );
   if (!company)
@@ -1272,15 +1276,12 @@ function Protected({
       <Empty
         title="Who do you represent?"
         action={
-          <button
-            className="button primary"
-            onClick={() => open(<NewCompany />)}
-          >
-            Create your company
-          </button>
+          <Link className="button primary" to="/join-company">
+            Find or join a company
+          </Link>
         }
       >
-        Create a company or accept an invitation from your team.
+        Find your company, request team access, or create a new company profile.
       </Empty>
     );
   return children;
@@ -1355,74 +1356,8 @@ function LegacyInboxRedirect({ requests = false }: { requests?: boolean }) {
 }
 
 function NewCompany() {
-  const { setSession, close, refresh, toast } = useApp();
-  const task = useTask();
-  const [name, setName] = useState("");
-  const [type, setType] = useState("");
-  return (
-    <>
-      <h2>Create your company</h2>
-      <p className="modal-description">
-        Create a new profile for a company you’re authorized to represent.
-        Existing companies invite teammates from their settings.
-      </p>
-      <form
-        className="form-stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const name = new FormData(e.currentTarget).get("name");
-          void task.run(async () => {
-            await post("/companies", { name, type });
-            setSession(await api("/session"));
-            refresh();
-            close();
-            toast("Your company profile is ready to complete.");
-          });
-        }}
-      >
-        <label>
-          Company name
-          <input
-            name="name"
-            required
-            minLength={2}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <CompanyMatches name={name} onSelect={close} />
-        <label>
-          Business type
-          <select
-            name="type"
-            aria-label="Business type"
-            aria-describedby="new-company-type-help"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            required
-          >
-            <option value="" disabled>
-              Choose business type
-            </option>
-            {companyTypes.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <small id="new-company-type-help">
-            {companyTypes.find((choice) => choice.value === type)
-              ?.description ||
-              "Choose the option that best describes your main business."}
-          </small>
-        </label>
-        <ErrorBox message={task.error} />
-        <button className="button primary" disabled={task.busy}>
-          Create company
-        </button>
-      </form>
-    </>
-  );
+  const { close } = useApp();
+  return <Onboarding teamSetup onDone={close} />;
 }
 
 function CompanyCard({
@@ -1615,90 +1550,24 @@ function CompanyMenu({
   );
 }
 
-function InvitePage() {
-  const { token } = useParams(),
-    { session, setSession, refresh, open } = useApp(),
-    task = useTask(),
-    navigate = useNavigate();
-  const { data, error, loading } = useResource<{
-    name: string;
-    role: string;
-    job_title?: string;
-    emailHint: string;
-    emailMatches: boolean | null;
-  }>("/team/invites/preview/" + token);
-  return (
-    <div className="invite-page panel">
-      <span className="modal-icon">
-        <UserPlus />
-      </span>
-      {loading ? (
-        <Loading />
-      ) : error ? (
-        <>
-          <h1>This invitation isn’t available.</h1>
-          <ErrorBox message={error} />
-        </>
-      ) : (
-        data && (
-          <>
-            <h1>You’re invited to {data.name}.</h1>
-            {data.job_title && (
-              <p className="muted">Joining as {data.job_title}</p>
-            )}
-            <p className="muted">
-              {data.role === "admin"
-                ? "Administrator access: manage the company profile, jobs, quotes, employees, and inbox."
-                : "Team member access: read and reply in the company’s shared inbox."}
-            </p>
-            <p className="muted small">
-              Invitation for {data.emailHint}. Sign in with your own company
-              account.
-            </p>
-            <ErrorBox message={task.error} />
-            {session.user?.account_type === "individual" ? (
-              <div className="error">
-                This is an employee invitation. Individual accounts cannot join
-                company teams. Sign out and use your work account to continue.
-              </div>
-            ) : session.user ? (
-              <>
-                <p className="muted small">Signed in as {session.user.email}</p>
-                <button
-                  className="button primary"
-                  disabled={task.busy || !data.emailMatches}
-                  onClick={() =>
-                    void task.run(async () => {
-                      setSession(
-                        await post("/team/invites/" + token + "/accept"),
-                      );
-                      refresh();
-                      navigate("/settings");
-                    })
-                  }
-                >
-                  Join {data.name}
-                </button>
-                {!data.emailMatches && (
-                  <p className="error">
-                    Sign in with the email address this invitation was created
-                    for.
-                  </p>
-                )}
-              </>
-            ) : (
-              <button
-                className="button primary"
-                onClick={() => open(<AuthModal />)}
-              >
-                Sign in or create an account
-              </button>
-            )}
-          </>
-        )
-      )}
-    </div>
-  );
+function CompanySetupPage() {
+  const { session, signIn } = useApp();
+  const navigate = useNavigate();
+  const location = useLocation();
+  if (!session.user)
+    return (
+      <div className="team-standalone">
+        <h1>Find your team on Colabb.</h1>
+        <p>Sign in to find your company or check a team request.</p>
+        <button
+          className="button primary"
+          onClick={() => signIn(location.pathname + location.search)}
+        >
+          Sign in
+        </button>
+      </div>
+    );
+  return <Onboarding teamSetup onDone={() => navigate("/providers")} />;
 }
 function RemoveMember({ member }: { member: { id: string; name: string } }) {
   const { refresh, close } = useApp();

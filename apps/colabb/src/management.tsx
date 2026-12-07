@@ -851,10 +851,12 @@ export function EmployeeInvite({
   return (
     <section className="manage-dialog employee-invite">
       <header className="manage-heading">
-        <h2>{url ? "Your invitation is ready." : "Invite an employee"}</h2>
+        <h2>{url ? "Invitation queued for email." : "Invite an employee"}</h2>
         <p>
           {url
-            ? "Share this welcome link with " + email + "."
+            ? "We’ll email the invitation to " +
+              email +
+              ". Delivery status appears in your team settings."
             : `Give a teammate access to ${company?.name}. They’ll sign in with their own account.`}
         </p>
       </header>
@@ -876,7 +878,7 @@ export function EmployeeInvite({
             </div>
           </div>
           <label className="share-address">
-            Your company’s welcome link
+            Private invitation link
             <input
               aria-label="Invitation link"
               value={url}
@@ -887,8 +889,8 @@ export function EmployeeInvite({
           <div className="invite-detail">
             <ShieldCheck size={19} />
             <p>
-              Only an invited, verified email can get access. This invitation
-              expires in 3 days. Copy the link and share it with your employee.
+              This private link is for this teammate and expires in 3 days. A
+              new invitation replaces the old link.
             </p>
           </div>
           <FormError error={task.error} />
@@ -918,12 +920,15 @@ export function EmployeeInvite({
             void task.run(async () => {
               setUrl(
                 (
-                  await post<{ url: string }>("/team/invites", {
-                    email,
-                    role,
-                    jobTitle,
-                  })
-                ).url,
+                  await post<{ url: string; invitationUrl: string }>(
+                    "/team/invites",
+                    {
+                      email,
+                      role,
+                      jobTitle,
+                    },
+                  )
+                ).invitationUrl,
               );
               refresh();
             });
@@ -1002,7 +1007,7 @@ export function EmployeeInvite({
               Cancel
             </button>
             <button className="button primary" disabled={task.busy}>
-              {task.busy ? "Creating…" : "Create invitation"}
+              {task.busy ? "Sending…" : "Send invitation"}
               <ArrowRight size={16} />
             </button>
           </footer>
@@ -1024,6 +1029,7 @@ type Invite = {
   role: "admin" | "member";
   job_title: string;
   expires_at: string;
+  delivery: "sent" | "queued" | "failed" | "link_only";
 };
 function TeamMemberTitle({ member }: { member: Member }) {
   const { refresh, close, toast } = useApp();
@@ -1151,6 +1157,74 @@ function TeamAccessMenu({
     </details>
   );
 }
+function TeamJoinRequests() {
+  const { company, revision, refresh } = useApp();
+  const [requests, setRequests] = useState<
+    { id: string; name: string; email: string; message: string }[]
+  >([]);
+  const task = useAction();
+  useEffect(() => {
+    let current = true;
+    api<typeof requests>("/team/join-requests")
+      .then((items) => {
+        if (current) setRequests(items);
+      })
+      .catch((error) => {
+        if (current) task.setError(error.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [company?.id, revision]);
+  return (
+    <section className="team-review-list">
+      <h3>
+        Requests to join{" "}
+        {requests.length > 0 && <span>({requests.length})</span>}
+      </h3>
+      <p>
+        {requests.length
+          ? "Approve people who should have access to your company. They join as team members."
+          : "No requests waiting for approval."}
+      </p>
+      <FormError error={task.error} />
+      {requests.map((request) => (
+        <div className="team-review-row" key={request.id}>
+          <div>
+            <strong>{request.name}</strong>
+            <small>{request.email}</small>
+            {request.message && <p>{request.message}</p>}
+          </div>
+          <div className="team-review-actions">
+            {(["decline", "approve"] as const).map((decision) => (
+              <button
+                key={decision}
+                className={
+                  "button " + (decision === "approve" ? "primary" : "")
+                }
+                disabled={task.busy}
+                onClick={() =>
+                  void task.run(async () => {
+                    await post(
+                      "/team/join-requests/" + request.id + "/review",
+                      { decision },
+                    );
+                    setRequests((items) =>
+                      items.filter((item) => item.id !== request.id),
+                    );
+                    refresh();
+                  })
+                }
+              >
+                {decision === "approve" ? "Approve" : "Decline"}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
 export function TeamManager() {
   const { company, admin, session, revision, refresh, open } = useApp();
   const [members, setMembers] = useState<Member[]>([]),
@@ -1197,6 +1271,7 @@ export function TeamManager() {
         )}
       </div>
       <FormError error={task.error} />
+      {admin && <TeamJoinRequests />}
       {loading ? (
         <div className="manage-loading">
           <LoaderCircle className="spin" />
@@ -1308,6 +1383,15 @@ export function TeamManager() {
                   {i.job_title && (
                     <span className="team-job-title">{i.job_title}</span>
                   )}
+                  <span className={i.delivery === "failed" ? "error" : ""}>
+                    {i.delivery === "sent"
+                      ? "Email sent"
+                      : i.delivery === "queued"
+                        ? "Email queued"
+                        : i.delivery === "failed"
+                          ? "Email failed — resend invitation"
+                          : "Created before email delivery"}
+                  </span>
                   <span>
                     {i.role === "admin" ? "Administrator" : "Inbox member"} ·
                     Expires{" "}
@@ -1330,7 +1414,7 @@ export function TeamManager() {
                       )
                     }
                   >
-                    New link
+                    Resend email
                   </button>
                 )}
                 <button

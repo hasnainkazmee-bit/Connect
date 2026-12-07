@@ -24,7 +24,7 @@ test.describe('verified onboarding', () => {
     await page.screenshot({path:`test-results/connect-signup-${mobile?'mobile':'desktop'}.png`,fullPage:true});
     await page.getByRole('button',{name:'Create account',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Check your inbox.'})).toBeVisible();
-    await page.getByLabel('Verification code').fill(await mailCode('Verify your Connect email'));
+    await page.getByLabel('Verification code').fill(await mailCode('Verify your Colabb email'));
     await page.getByRole('button',{name:'Verify email',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Introduce your company.'})).toBeVisible();
     await page.getByLabel('Company name').fill('Connect UI Solar '+Date.now()+' '+mobile);
@@ -43,7 +43,7 @@ test.describe('verified onboarding', () => {
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
     await page.getByRole('button',{name:'Forgot password?',exact:true}).click();await page.getByLabel('Work email').fill(email);
     await page.getByRole('button',{name:'Send reset code'}).click();
-    await page.getByLabel('Email code').fill(await mailCode('Reset your Connect password'));
+    await page.getByLabel('Email code').fill(await mailCode('Reset your Colabb password'));
     await page.getByLabel('New password',{exact:true}).fill('ConnectRecovered456!');await page.getByRole('button',{name:'Reset password',exact:true}).click();
     await expect(page.getByRole('status')).toContainText('Password updated');
     await page.getByLabel('Password',{exact:true}).fill('ConnectRecovered456!');

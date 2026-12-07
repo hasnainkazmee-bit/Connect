@@ -180,7 +180,7 @@ test("employee job titles survive invitations without changing access permission
             jobTitle: "Project Manager",
           })
         ).status,
-        400,
+        201,
       );
     });
 

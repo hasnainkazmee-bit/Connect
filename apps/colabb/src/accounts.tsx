@@ -28,6 +28,7 @@ import { useApp } from "./context";
 import { Logo } from "./identity";
 import type { Company, Session } from "./types";
 import { UsernameField } from "./management";
+import { CompanyAccessPicker } from "./team-access";
 import { CompanyMatches } from "./company-matches";
 import {
   SunhubAuthLink,
@@ -451,144 +452,6 @@ const services = [
   "Equipment supply",
 ];
 
-function CompanyFinder({
-  onCreate,
-  onSelect,
-  busy,
-}: {
-  onCreate: (name: string) => void;
-  onSelect: (company: Company) => void;
-  busy: boolean;
-}) {
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Company[] | null>(null);
-  const search = useAction();
-  return (
-    <>
-      <div className="account-heading">
-        <span className="account-eyebrow">LET’S GET YOUR COMPANY SET UP</span>
-        <h1>Find your company.</h1>
-        <p>
-          Search first. If your company is already listed, continue with its
-          profile.
-        </p>
-      </div>
-      <form
-        className="account-form"
-        aria-busy={search.busy}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void search.run(async () => {
-            const data = await api<{ companies: Company[] }>(
-              "/directory/matches?q=" + encodeURIComponent(query.trim()),
-            );
-            setResults(data.companies);
-          });
-        }}
-      >
-        <label>
-          Company name
-          <span className="access-search-field">
-            <Search size={19} />
-            <input
-              type="search"
-              autoComplete="organization"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setResults(null);
-                search.setError("");
-              }}
-              minLength={2}
-              maxLength={120}
-              required
-              placeholder="Enter your company name"
-              disabled={search.busy || busy}
-            />
-          </span>
-        </label>
-        <ErrorMessage message={search.error} />
-        <button className="account-primary" disabled={search.busy || busy}>
-          {search.busy ? "Searching…" : "Search companies"}
-          <ArrowRight size={18} />
-        </button>
-      </form>
-      {results && (
-        <div className="access-company-results" aria-live="polite">
-          {results.length ? (
-            results.map((match) => (
-              <article className="access-company-result" key={match.id}>
-                <div className="access-company-heading">
-                  <Logo company={match} size="tiny" />
-                  <div>
-                    <h2>{match.name}</h2>
-                    {match.location && (
-                      <p>
-                        <MapPin size={14} />
-                        {match.location}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <p className="access-company-kind">{match.type}</p>
-                <div className="access-company-state">
-                  <strong>
-                    {match.listing_status === "unclaimed"
-                      ? "Public company profile"
-                      : "This company has a team"}
-                  </strong>
-                  <p>
-                    {match.listing_status === "unclaimed"
-                      ? "Confirm your connection to the company before managing its profile."
-                      : "Ask a company administrator for an invitation to join. Everyone keeps their own sign-in."}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="access-secondary"
-                  disabled={busy}
-                  onClick={() => onSelect(match)}
-                >
-                  {match.listing_status === "unclaimed"
-                    ? "Claim this company"
-                    : "View company profile"}
-                  <ArrowRight size={17} />
-                </button>
-              </article>
-            ))
-          ) : (
-            <div className="access-empty">
-              <Building2 size={23} />
-              <div>
-                <strong>No matching company found.</strong>
-                <p>
-                  Try another name, or add a profile for the business you
-                  represent.
-                </p>
-              </div>
-            </div>
-          )}
-          <div className="access-company-create">
-            <p>Can’t find your company?</p>
-            <button
-              className="account-link"
-              type="button"
-              disabled={busy}
-              onClick={() => onCreate(query.trim())}
-            >
-              Add a new company <ArrowRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-      <p className="access-inline-note">
-        Already invited? Open the invitation link from your company
-        administrator to join the existing team.
-      </p>
-    </>
-  );
-}
-
 function OnboardingContext({
   company,
   email,
@@ -606,9 +469,7 @@ function OnboardingContext({
 }) {
   const stages = verificationOnly
     ? ["Confirm your email"]
-    : individual
-      ? ["Confirm your email", "Your work"]
-      : ["Confirm your email", "Your company", "Your work"];
+    : ["Confirm your email", "Find your team", "Your work"];
   const stage = needsVerification
     ? 0
     : current === "company"
@@ -659,13 +520,16 @@ function OnboardingContext({
 export function Onboarding({
   onDone,
   verificationOnly = false,
+  teamSetup = false,
 }: {
   onDone: () => void;
   verificationOnly?: boolean;
+  teamSetup?: boolean;
 }) {
-  const { session, company, setSession, refresh } = useApp();
+  const { session, company: activeCompany, setSession, refresh } = useApp();
   const task = useAction();
   const navigate = useNavigate();
+  const company = teamSetup ? undefined : activeCompany;
   const individual = session.user?.account_type === "individual";
   const [username, setUsername] = useState(company?.username || "");
   const [companyName, setCompanyName] = useState(company?.name || "");
@@ -674,7 +538,7 @@ export function Onboarding({
     (verificationOnly || session.verificationRequired !== false) &&
     !session.user?.email_verified_at;
   const [step, setStep] = useState<"company" | "ready">(
-      individual || company?.role === "member" ? "ready" : "company",
+      company?.role === "member" ? "ready" : "company",
     ),
     [challengeId, setChallengeId] = useState(session.challengeId || ""),
     [cooldown, setCooldown] = useState(0),
@@ -795,26 +659,12 @@ export function Onboarding({
         </>
       ) : step === "company" && !addingCompany ? (
         <>
-          <CompanyFinder
-            busy={task.busy}
+          <CompanyAccessPicker
             onCreate={(name) => {
               setCompanyName(name);
               setAddingCompany(true);
             }}
-            onSelect={(match) => {
-              const destination =
-                (match.listing_status === "unclaimed" ? "/claim/" : "/") +
-                (match.username || match.slug);
-              if (match.listing_status === "unclaimed") {
-                navigate(destination);
-                onDone();
-              } else {
-                // A public listing with a team does not grant membership.
-                // Keep onboarding pending until the invited account joins.
-                navigate(destination);
-                onDone();
-              }
-            }}
+            onLeave={onDone}
           />
           <ErrorMessage message={task.error} />
         </>
@@ -839,6 +689,7 @@ export function Onboarding({
                 setSession(
                   await post("/onboarding/company", {
                     ...d,
+                    createNew: teamSetup,
                     username: username || undefined,
                     type,
                     services: selected,

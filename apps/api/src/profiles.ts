@@ -68,6 +68,7 @@ const reserved = new Set([
   "company",
   "invite",
   "join",
+  "join-company",
   "requests",
   "onboarding",
   "notifications",

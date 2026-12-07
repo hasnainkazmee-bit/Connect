@@ -6,7 +6,7 @@ import { sessionPayload } from "./accounts.js";
 
 const handle = z.string().trim().toLowerCase().min(1).max(100);
 const companyLookup = `SELECT id,name,username,slug,logo_url,logo_style,tagline,location FROM companies
-  WHERE username=$1 OR slug=$1 OR id=(SELECT company_id FROM company_username_history WHERE username=$1)
+  WHERE profile_archived_at IS NULL AND listing_status='managed' AND (username=$1 OR slug=$1 OR id=(SELECT company_id FROM company_username_history WHERE username=$1))
   ORDER BY (username=$1) DESC NULLS LAST LIMIT 1`;
 
 // A company welcome link is public. Access is granted by a verified email
@@ -22,16 +22,15 @@ export function employeeInvitationRoutes() {
         404,
         "We couldn’t find this company. Check the invitation link.",
       );
-    const invitation =
-      req.auth?.accountType === "company"
-        ? (
-            await pool.query(
-              `SELECT role,job_title,expires_at FROM team_invites WHERE company_id=$1 AND email=$2
+    const invitation = req.auth
+      ? (
+          await pool.query(
+            `SELECT role,job_title,expires_at,(SELECT name FROM users WHERE id=team_invites.invited_by) AS invited_by_name FROM team_invites WHERE company_id=$1 AND email=$2
           AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() ORDER BY created_at DESC LIMIT 1`,
-              [company.id, req.auth.email],
-            )
-          ).rows[0] || null
-        : null;
+            [company.id, req.auth.email],
+          )
+        ).rows[0] || null
+      : null;
     const member = req.auth
       ? !!(
           await pool.query(
@@ -43,11 +42,6 @@ export function employeeInvitationRoutes() {
     res.json({ company, invitation, member });
   });
   router.post("/join/:username/accept", requireVerified, async (req, res) => {
-    if (req.auth!.accountType === "individual")
-      throw new HttpError(
-        403,
-        "Employee access requires a company account. Individual accounts cannot join company teams.",
-      );
     const companyId = await tx(async (db) => {
       const company = (
         await db.query(companyLookup, [handle.parse(req.params.username)])
@@ -81,8 +75,12 @@ export function employeeInvitationRoutes() {
         req.auth!.tokenHash,
       ]);
       await db.query(
-        "UPDATE users SET onboarding_completed_at=COALESCE(onboarding_completed_at,now()) WHERE id=$1",
+        "UPDATE users SET account_type='company',onboarding_completed_at=COALESCE(onboarding_completed_at,now()) WHERE id=$1",
         [req.auth!.userId],
+      );
+      await db.query(
+        "UPDATE team_join_requests SET status='approved',reviewed_at=now(),updated_at=now() WHERE company_id=$1 AND user_id=$2 AND status='pending'",
+        [company.id, req.auth!.userId],
       );
       return company.id;
     });

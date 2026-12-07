@@ -49,7 +49,9 @@ export const visibleNotification = `n.expires_at>now()
  AND (n.actor_company_id IS NULL OR n.company_id IS NULL OR NOT EXISTS(SELECT 1 FROM blocks b WHERE
  (b.blocker_id=n.actor_company_id AND b.blocked_id=n.company_id) OR (b.blocker_id=n.company_id AND b.blocked_id=n.actor_company_id)))
  AND CASE n.source_kind
- WHEN 'invite' THEN EXISTS(SELECT 1 FROM team_invites i JOIN users u ON u.id=n.user_id WHERE i.id=n.source_id AND i.email=u.email AND u.email_verified_at IS NOT NULL AND u.account_type='company' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now())
+ WHEN 'invite' THEN EXISTS(SELECT 1 FROM team_invites i JOIN users u ON u.id=n.user_id WHERE i.id=n.source_id AND i.email=u.email AND u.email_verified_at IS NOT NULL AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now())
+ WHEN 'team_join_request' THEN EXISTS(SELECT 1 FROM team_join_requests r WHERE r.id=n.source_id AND r.company_id=n.company_id AND r.status='pending')
+ WHEN 'team_join_result' THEN EXISTS(SELECT 1 FROM team_join_requests r WHERE r.id=n.source_id AND r.user_id=n.user_id)
  WHEN 'connection' THEN EXISTS(SELECT 1 FROM connections c WHERE c.id=n.source_id AND c.status='connected' AND n.company_id IN(c.company_a,c.company_b))
  WHEN 'request' THEN EXISTS(SELECT 1 FROM connection_requests r WHERE r.id=n.source_id AND r.status IN('pending','accepted') AND n.company_id IN(r.from_id,r.to_id))
  WHEN 'personal' THEN EXISTS(SELECT 1 FROM personal_threads t WHERE t.id=n.source_id AND t.status<>'declined' AND (t.user_id=n.user_id OR t.company_id=n.company_id))

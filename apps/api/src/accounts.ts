@@ -10,6 +10,7 @@ import type { PoolClient } from "pg";
 import { pool, tx, HttpError, lockPair } from "./db.js";
 import {
   requireAuth,
+  requireVerified,
   clearSessionCookies,
   hashPassword,
   verifyPassword,
@@ -389,6 +390,12 @@ export function accountRoutes() {
     if (signedOut) clearSessionCookies(res);
     res.json({ ok: true, signedOut });
   });
+  router.post("/account/company-mode", requireVerified, async (req, res) => {
+    await pool.query("UPDATE users SET account_type='company' WHERE id=$1", [
+      req.auth!.userId,
+    ]);
+    res.json(await sessionPayload(req.auth!.userId, req.auth!.companyId));
+  });
   router.post("/onboarding/company", requireAuth, async (req, res) => {
     if (req.auth!.accountType === "individual")
       throw new HttpError(
@@ -404,6 +411,7 @@ export function accountRoutes() {
       .object({
         name: z.string().trim().min(2).max(120),
         username: usernameSchema.optional(),
+        createNew: z.boolean().default(false),
         type: companyTypeSchema,
         location: z.string().trim().min(2).max(160),
         services: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
@@ -424,7 +432,7 @@ export function accountRoutes() {
           [req.auth!.userId, req.auth!.companyId],
         )
       ).rows[0];
-      const existing = membership?.company_id;
+      const existing = b.createNew ? null : membership?.company_id;
       await preventDuplicateCompany(db, b.name, existing);
       let id = existing;
       if (existing && !["owner", "admin"].includes(membership.role || ""))
@@ -465,14 +473,18 @@ export function accountRoutes() {
   router.post("/onboarding/complete", requireAuth, async (req, res) => {
     if (verifiedRequired() && !req.auth!.emailVerified)
       throw new HttpError(403, "Verify your email before continuing.");
-    if (req.auth!.accountType !== "individual" && !req.auth!.companyId)
-      throw new HttpError(
-        409,
-        "Choose your company, claim its profile, or accept a team invitation before finishing setup.",
-      );
     const b = z
-      .object({ followIds: z.array(uuid).max(20).default([]) })
+      .object({
+        followIds: z.array(uuid).max(20).default([]),
+        browse: z.boolean().default(false),
+      })
       .parse(req.body);
+    if (
+      req.auth!.accountType !== "individual" &&
+      !req.auth!.companyId &&
+      !b.browse
+    )
+      throw new HttpError(409, "Choose a company or continue on your own.");
     await tx(async (db) => {
       if (
         req.auth!.companyId &&
@@ -493,6 +505,11 @@ export function accountRoutes() {
             [req.auth!.userId, id],
           );
       }
+      if (b.browse)
+        await db.query(
+          "UPDATE users SET account_type='individual' WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM memberships WHERE user_id=$1)",
+          [req.auth!.userId],
+        );
       await db.query(
         "UPDATE users SET onboarding_completed_at=now() WHERE id=$1",
         [req.auth!.userId],

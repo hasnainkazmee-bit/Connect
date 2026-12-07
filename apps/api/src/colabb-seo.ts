@@ -74,6 +74,7 @@ const privateRoots = new Set([
   "requests",
   "invite",
   "join",
+  "join-company",
   "inbox",
   "actions",
   "onboarding",

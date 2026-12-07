@@ -14,6 +14,7 @@ import {
   googleBusinessRoutes,
   refreshGoogleBusinessRatings,
 } from "./google-business.js";
+import { teamOnboardingRoutes } from "./team-onboarding.js";
 import { employeeInvitationRoutes } from "./employee-invitations.js";
 import { androidRelease } from "./mobile-release.js";
 import { desktopRelease } from "./desktop-release.js";
@@ -79,13 +80,17 @@ if (process.env.TRUST_PROXY_HOPS === "1") app.set("trust proxy", 1);
 app.use((req, res, next) => {
   const jobFilePreview =
     req.method === "GET" &&
-    ((/^\/api\/(?:jobs|network-v2|rfps)\/files\/[0-9a-f-]{36}$/.test(req.path) &&
+    ((/^\/api\/(?:jobs|network-v2|rfps)\/files\/[0-9a-f-]{36}$/.test(
+      req.path,
+    ) &&
       req.query.preview === "1") ||
       (/^\/api\/attachments\/[0-9a-f-]{36}$/.test(req.path) &&
         req.query.inline === "1"));
   res.set({
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Referrer-Policy": req.path.startsWith("/invite/")
+      ? "no-referrer"
+      : "strict-origin-when-cross-origin",
     "X-Frame-Options": jobFilePreview ? "SAMEORIGIN" : "DENY",
     "Content-Security-Policy": jobFilePreview
       ? "default-src 'none'; frame-ancestors 'self'; base-uri 'none'"
@@ -95,7 +100,8 @@ app.use((req, res, next) => {
 });
 app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "no-store");
-  if (!req.path.startsWith("/company-assets/")) res.set("X-Robots-Tag", "noindex");
+  if (!req.path.startsWith("/company-assets/"))
+    res.set("X-Robots-Tag", "noindex");
   if (
     !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
     req.headers.origin &&
@@ -111,7 +117,9 @@ const networkWriteLimit = rateLimit({
   limit: 100,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  skip: (req) => ["GET", "HEAD", "OPTIONS"].includes(req.method) || req.path === "/files/chunks",
+  skip: (req) =>
+    ["GET", "HEAD", "OPTIONS"].includes(req.method) ||
+    req.path === "/files/chunks",
   message: { error: "Please slow down and try again." },
 });
 const networkChunkLimit = rateLimit({
@@ -241,7 +249,12 @@ async function messageRecipient(
     (!target.same_demo && !(allowExistingConnection && target.connected))
   )
     throw new HttpError(404, "This company is not available for messaging.");
-  if ((target.profile_archived_at && !(allowExistingConnection && target.connected)) || target.listing_status !== "managed" || !target.has_team)
+  if (
+    (target.profile_archived_at &&
+      !(allowExistingConnection && target.connected)) ||
+    target.listing_status !== "managed" ||
+    !target.has_team
+  )
     throw new HttpError(409, "This company hasn’t joined Colabb yet.");
 }
 async function conversation(db: PoolClient, id: string, actor: string) {
@@ -1023,6 +1036,7 @@ app.get("/api/events", requireCompany, (req, res) => {
   });
 });
 app.use("/api", employeeInvitationRoutes());
+app.use("/api", teamOnboardingRoutes());
 app.get("/api/team", requireCompany, async (req, res) => {
   res.json(
     (
@@ -1032,47 +1046,6 @@ app.get("/api/team", requireCompany, async (req, res) => {
       )
     ).rows,
   );
-});
-app.get("/api/team/invites", requireAdmin, async (req, res) => {
-  res.json(
-    (
-      await pool.query(
-        "SELECT id,email,role,job_title,expires_at,created_at FROM team_invites WHERE company_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() ORDER BY created_at DESC",
-        [req.auth!.companyId],
-      )
-    ).rows,
-  );
-});
-app.delete("/api/team/invites/:id", requireAdmin, async (req, res) => {
-  const r = await pool.query(
-    "UPDATE team_invites SET revoked_at=now() WHERE id=$1 AND company_id=$2 AND accepted_at IS NULL AND revoked_at IS NULL RETURNING id",
-    [idSchema.parse(req.params.id), req.auth!.companyId],
-  );
-  if (!r.rowCount) throw new HttpError(404, "Invitation no longer active.");
-  res.json({ ok: true });
-});
-app.get("/api/team/invites/preview/:token", async (req, res) => {
-  const token = z
-    .string()
-    .regex(/^[a-f0-9]{64}$/)
-    .parse(req.params.token);
-  const invite = (
-    await pool.query(
-      "SELECT c.name,c.logo_url,c.logo_style,i.role,i.job_title,i.email FROM team_invites i JOIN companies c ON c.id=i.company_id WHERE token_hash=$1 AND expires_at>now() AND accepted_at IS NULL AND revoked_at IS NULL",
-      [hashToken(token)],
-    )
-  ).rows[0];
-  if (!invite)
-    throw new HttpError(
-      404,
-      "This invitation has expired or was already used. Ask your company for a new link.",
-    );
-  const { email, ...info } = invite;
-  res.json({
-    ...info,
-    emailHint: email.slice(0, 1) + "•••@" + email.split("@")[1],
-    emailMatches: req.auth ? req.auth.email === email : null,
-  });
 });
 app.patch("/api/team/:userId/role", requireAdmin, async (req, res) => {
   if (req.auth!.role !== "owner")
@@ -1087,104 +1060,6 @@ app.patch("/api/team/:userId/role", requireAdmin, async (req, res) => {
     throw new HttpError(404, "Team member not found or is the company owner.");
   res.json({ ok: true });
 });
-app.post("/api/team/invites", requireAdmin, async (req, res) => {
-  const { email, role, jobTitle } = z
-    .object({
-      email: z.string().trim().toLowerCase().pipe(z.email()),
-      role: z.enum(["admin", "member"]).default("member"),
-      jobTitle: z.string().trim().max(120).default(""),
-    })
-    .parse(req.body);
-  if (role === "admin" && req.auth!.role !== "owner")
-    throw new HttpError(403, "Only the owner can invite an administrator.");
-  const token = randomBytes(32).toString("hex");
-  const company = await tx(async (db) => {
-    const company = (
-      await db.query(
-        "SELECT id,name,username,slug FROM companies WHERE id=$1 FOR UPDATE",
-        [req.auth!.companyId],
-      )
-    ).rows[0];
-    const user = (
-      await db.query(
-        "SELECT u.id,u.account_type,EXISTS(SELECT 1 FROM memberships m WHERE m.user_id=u.id AND m.company_id=$2) AS member FROM users u WHERE email=$1",
-        [email, req.auth!.companyId],
-      )
-    ).rows[0];
-    if (user?.member)
-      throw new HttpError(
-        409,
-        "This employee already has access to your company.",
-      );
-    if (user?.account_type === "individual")
-      throw new HttpError(
-        400,
-        "This email belongs to an individual account. Ask your employee to use a company account with their work email.",
-      );
-    await db.query(
-      "UPDATE team_invites SET revoked_at=now() WHERE company_id=$1 AND email=$2 AND accepted_at IS NULL AND revoked_at IS NULL",
-      [req.auth!.companyId, email],
-    );
-    await db.query(
-      "INSERT INTO team_invites(token_hash,company_id,email,role,job_title,expires_at) VALUES($1,$2,$3,$4,$5,now()+interval '3 days')",
-      [hashToken(token), req.auth!.companyId, email, role, jobTitle],
-    );
-    company.username = await ensureUsername(db, company.id, company.name);
-    return company;
-  });
-  res.status(201).json({
-    url: `${origin}/join/${company.username || company.slug}`,
-    expiresIn: "3 days",
-  });
-});
-app.post(
-  "/api/team/invites/:token/accept",
-  requireVerified,
-  async (req, res) => {
-    if (req.auth!.accountType === "individual")
-      throw new HttpError(
-        403,
-        "This invitation is for a company account. Individual accounts cannot join company teams.",
-      );
-    const token = z
-      .string()
-      .regex(/^[a-f0-9]{64}$/)
-      .parse(req.params.token);
-    const company = await tx(async (db) => {
-      const invite = (
-        await db.query(
-          "SELECT * FROM team_invites WHERE token_hash=$1 AND expires_at>now() AND accepted_at IS NULL AND revoked_at IS NULL FOR UPDATE",
-          [hashToken(token)],
-        )
-      ).rows[0];
-      if (!invite)
-        throw new HttpError(404, "Invitation is expired or already used.");
-      if (invite.email !== req.auth!.email)
-        throw new HttpError(
-          403,
-          "Sign in with the email address this invitation was sent to.",
-        );
-      await db.query(
-        "INSERT INTO memberships(user_id,company_id,role,title) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",
-        [req.auth!.userId, invite.company_id, invite.role, invite.job_title],
-      );
-      await db.query(
-        "UPDATE team_invites SET accepted_at=now() WHERE token_hash=$1",
-        [hashToken(token)],
-      );
-      await db.query("UPDATE sessions SET company_id=$1 WHERE token_hash=$2", [
-        invite.company_id,
-        req.auth!.tokenHash,
-      ]);
-      await db.query(
-        "UPDATE users SET onboarding_completed_at=COALESCE(onboarding_completed_at,now()) WHERE id=$1",
-        [req.auth!.userId],
-      );
-      return invite.company_id;
-    });
-    res.json(await mePayload(req.auth!.userId, company));
-  },
-);
 app.delete("/api/team/:userId", requireAdmin, async (req, res) => {
   const userId = idSchema.parse(req.params.userId);
   if (userId === req.auth!.userId)

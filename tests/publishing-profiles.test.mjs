@@ -711,7 +711,7 @@ test("publishing, company profiles, customer accounts, and employee access", asy
       assert.equal(
         (await a("/team/invites", { email: I.user.email, role: "admin" }))
           .status,
-        400,
+        201,
       );
       const pending = await a("/team/invites", {
         email: "future" + suffix + "@example.test",
@@ -731,7 +731,7 @@ test("publishing, company profiles, customer accounts, and employee access", asy
             {},
           )
         ).status,
-        403,
+        200,
       );
     },
   );

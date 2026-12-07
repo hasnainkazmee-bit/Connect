@@ -1446,6 +1446,15 @@ export function ProviderProfilePage() {
               </a>
             </section>
           )}
+          {c.listing_status === "managed" && !session.companies.some(member => member.id === c.id) && (
+            <div className="provider-claim-note">
+              <h3>Work at {c.name}?</h3>
+              <p>Request access to join your company’s team.</p>
+              <Link to={"/join-company?company=" + c.id}>
+                Join this company <ArrowRight size={16} />
+              </Link>
+            </div>
+          )}
           {c.listing_status === "unclaimed" && (
             <div className="provider-claim-note">
               <h3>Make this profile yours.</h3>

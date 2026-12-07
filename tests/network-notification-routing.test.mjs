@@ -31,6 +31,30 @@ vm.runInContext(
   worker,
 );
 const id = "11111111-1111-4111-8111-111111111111";
+test("team notifications retain the company under review without accepting unsafe destinations", () => {
+  const route = `/settings/team?company=${id}`;
+  assert.equal(app.exports.notificationDestination(route).path, route);
+  const pushed = new URL(worker.safeDestination(route, id));
+  assert.equal(app.exports.notificationDestination(pushed.href).path, route);
+  assert.equal(app.exports.notificationDestination(pushed.href).companyId, id);
+  assert.equal(
+    app.exports.notificationDestination("/join-company").path,
+    "/join-company",
+  );
+  assert.equal(
+    app.exports.notificationDestination(
+      "/settings/team?company=invalid&token=secret",
+    ).path,
+    "/settings/team",
+  );
+  for (const value of [
+    "https://evil.example/settings/team",
+    "/settings/team/delete",
+  ]) {
+    assert.equal(app.exports.notificationDestination(value), null);
+    assert.equal(worker.safeDestination(value), null);
+  }
+});
 test("Network notification destinations retain exact post/community and reject unrelated paths", () => {
   for (const route of [
     `/network/posts/${id}`,
