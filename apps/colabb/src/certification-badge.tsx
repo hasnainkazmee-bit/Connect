@@ -6,7 +6,7 @@ type Certification = Pick<Credential, "category" | "scope" | "title"> & {
 };
 
 export function isCompanyCertification(credential: Certification): boolean {
-  return credential.category === "certification" &&
+  return (credential.category === "certification" || credential.category === "qualification") &&
     credential.scope === "company" &&
     /certif/i.test(credential.title) &&
     (!credential.valid_until || credential.valid_until.slice(0, 10) >= new Date().toISOString().slice(0, 10));
