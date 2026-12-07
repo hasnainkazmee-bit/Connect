@@ -28,12 +28,14 @@ body:has(.social-app-header) {
   padding: 0 30px;
 }
 .social-brand {
-  width: 174px;
+  width: auto;
   flex: none;
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 .social-brand img {
-  width: 100%;
+  width: 174px;
   height: 38px;
   object-fit: contain;
   object-position: left;
@@ -127,7 +129,7 @@ body:has(.social-app-header) {
   .social-header-inner {
     padding: 0 22px;
   }
-  .social-brand {
+  .social-brand img {
     width: 153px;
   }
   .social-main-nav {
@@ -141,7 +143,7 @@ body:has(.social-app-header) {
   }
 }
 @media (max-width: 1080px) {
-  .social-brand {
+  .social-brand img {
     width: 140px;
   }
   .social-main-nav {
@@ -162,7 +164,7 @@ body:has(.social-app-header) {
   .social-header-inner {
     padding: 0 20px;
   }
-  .social-brand {
+  .social-brand img {
     width: 147px;
   }
   .social-main-nav {
@@ -239,7 +241,7 @@ body:has(.social-app-header) {
     padding: 0 16px;
     gap: 8px;
   }
-  .social-brand {
+  .social-brand img {
     width: 130px;
   }
   .social-header-actions {
@@ -250,7 +252,7 @@ body:has(.social-app-header) {
   }
 }
 @media (max-width: 350px) {
-  .social-brand {
+  .social-brand img {
     width: 125px;
   }
   .social-header-actions {

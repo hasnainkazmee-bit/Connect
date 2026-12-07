@@ -699,13 +699,14 @@ function App() {
           <>
             <header className="jobs-site-header social-app-header">
               <div className="social-header-inner">
-                <Link to="/" className="social-brand" aria-label="Colabb home">
+                <Link to="/" className="social-brand" aria-label="Colabb beta, home">
                   <img
                     src="/brand/marks/lockup-nav.svg"
                     alt="Colabb"
                     width={349.4285}
                     height={52}
                   />
+                  <span className="colabb-beta-mark" aria-hidden="true">BETA</span>
                 </Link>
                 <nav className="social-main-nav" aria-label="Main navigation">
                   {navigationLinks}

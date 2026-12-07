@@ -65,7 +65,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 
 /* The navigation lockup has tight vector bounds; header spacing provides its clear space. */
 .mk-header .mk-brand{min-height:44px;display:flex;align-items:center;flex:none}
+.mk-header .mk-brand{gap:7px}
 .mk-header .mk-brand img{width:180px;height:auto}
+.colabb-beta-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;border:1px solid #ff6a00;border-radius:4px;background:#fff7f0;color:#ae4300;padding:3px 5px;font-size:9px;font-weight:800;letter-spacing:.08em;line-height:1}
 .mk-footer-inner .mk-brand img{width:174px;height:auto}
 @media(max-width:900px){.mk-header .mk-brand img{width:150px}}
 @media(max-width:380px){.mk-header .mk-brand img{width:136px}}
