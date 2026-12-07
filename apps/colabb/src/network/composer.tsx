@@ -862,6 +862,7 @@ export function NetworkComposer({
                     : "Write a caption…"
                 }
                 rows={simplePost ? 1 : 5}
+                autoGrow={simplePost}
                 required
                 maxLength={10000}
               />

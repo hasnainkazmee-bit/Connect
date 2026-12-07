@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { NetworkMention } from "./types";
 import { AtSign, Building2, UserRound } from "lucide-react";
@@ -13,6 +13,7 @@ export function MentionInput({
   required = false,
   id,
   rows = 4,
+  autoGrow = false,
   maxLength = 10000,
 }: {
   value: string;
@@ -23,6 +24,7 @@ export function MentionInput({
   required?: boolean;
   id?: string;
   rows?: number;
+  autoGrow?: boolean;
   maxLength?: number;
 }) {
   const [query, setQuery] = useState<string | null>(null),
@@ -31,6 +33,11 @@ export function MentionInput({
   const ref = useRef<HTMLTextAreaElement>(null),
     start = useRef(0),
     blurTimer = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!autoGrow || !ref.current) return;
+    ref.current.style.height = "auto";
+    ref.current.style.height = `${Math.min(ref.current.scrollHeight, 180)}px`;
+  }, [autoGrow, value]);
   useEffect(() => () => clearTimeout(blurTimer.current), []);
   useEffect(() => {
     if (query === null) {

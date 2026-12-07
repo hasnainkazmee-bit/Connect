@@ -2190,8 +2190,8 @@ body.nw-enabled .app-main {
   border: 0;
   background: transparent;
   box-shadow: none;
-  field-sizing: content;
-  resize: vertical;
+  overflow-y: auto;
+  resize: none;
   font-size: 15px;
   line-height: 1.5;
 }
