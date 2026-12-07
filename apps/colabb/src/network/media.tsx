@@ -24,17 +24,22 @@ export function NetworkMedia({
   format = "4:5",
   onOpen,
   onOpenPost,
+  imageActionLabel,
   fileUrl = networkFileUrl,
 }: {
   files: NetworkAttachment[];
   format?: NetworkPost["media_format"];
   onOpen: (file: NetworkAttachment) => void;
   onOpenPost?: () => void;
+  imageActionLabel?: (file: NetworkAttachment) => string;
   fileUrl?: (file: NetworkAttachment) => string;
 }) {
   const images = files.filter((f) => f.mime_type.startsWith("image/")),
     videos = files.filter((f) => f.mime_type.startsWith("video/")),
-    documents = files.filter((f) => !f.mime_type.startsWith("image/") && !f.mime_type.startsWith("video/"));
+    documents = files.filter(
+      (f) =>
+        !f.mime_type.startsWith("image/") && !f.mime_type.startsWith("video/"),
+    );
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const go = (next: number) => {
@@ -83,9 +88,11 @@ export function NetworkMedia({
                   className="nw-gallery-slide"
                   onClick={() => (onOpenPost ? onOpenPost() : onOpen(file))}
                   aria-label={
-                    onOpenPost
-                      ? `View post and comments, image ${i + 1} of ${images.length}`
-                      : `Open ${file.name}, image ${i + 1} of ${images.length}`
+                    imageActionLabel
+                      ? imageActionLabel(file)
+                      : onOpenPost
+                        ? `View post and comments, image ${i + 1} of ${images.length}`
+                        : `Open ${file.name}, image ${i + 1} of ${images.length}`
                   }
                 >
                   <img
@@ -149,12 +156,12 @@ export function NetworkMedia({
         </div>
       )}
       {videos.map((file) => (
-        <div className="nw-video" key={file.id}>
-          <video controls playsInline preload="metadata" aria-label={file.name} src={fileUrl(file)} />
-          <button type="button" className="nw-video-expand" onClick={() => onOpen(file)} aria-label={`Open ${file.name} full screen`}>
-            <Maximize2 size={16} />
-          </button>
-        </div>
+        <PostVideo
+          key={file.id}
+          file={file}
+          src={fileUrl(file)}
+          onOpen={onOpen}
+        />
       ))}
       {documents.length > 0 && (
         <div className="nw-documents">
@@ -179,6 +186,42 @@ export function NetworkMedia({
         </div>
       )}
     </>
+  );
+}
+function PostVideo({
+  file,
+  src,
+  onOpen,
+}: {
+  file: NetworkAttachment;
+  src: string;
+  onOpen: (file: NetworkAttachment) => void;
+}) {
+  const [ratio, setRatio] = useState("16 / 9");
+  return (
+    <div className="nw-video">
+      <video
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={file.name}
+        src={src}
+        style={{ aspectRatio: ratio }}
+        onLoadedMetadata={(event) => {
+          const video = event.currentTarget;
+          if (video.videoWidth && video.videoHeight)
+            setRatio(`${video.videoWidth} / ${video.videoHeight}`);
+        }}
+      />
+      <button
+        type="button"
+        className="nw-video-expand"
+        onClick={() => onOpen(file)}
+        aria-label={`Open ${file.name} full screen`}
+      >
+        <Maximize2 size={16} />
+      </button>
+    </div>
   );
 }
 export function NetworkFileViewer({ id }: { id: string }) {
@@ -222,7 +265,13 @@ export function NetworkFileViewer({ id }: { id: string }) {
         {mime.startsWith("image/") ? (
           <img src={url} alt={name} />
         ) : mime.startsWith("video/") ? (
-          <video src={url} controls playsInline preload="metadata" aria-label={name} />
+          <video
+            src={url}
+            controls
+            playsInline
+            preload="metadata"
+            aria-label={name}
+          />
         ) : mime === "application/pdf" ? (
           <iframe src={`${url}?preview=1#toolbar=1`} title={name} />
         ) : (

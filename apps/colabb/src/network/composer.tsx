@@ -103,7 +103,8 @@ export function NetworkComposer({
     [originalTopicLabel, setOriginalTopicLabel] = useState(""),
     [originalPostTypeLabel, setOriginalPostTypeLabel] = useState(""),
     [canEdit, setCanEdit] = useState(true),
-    [leaving, setLeaving] = useState(false);
+    [leaving, setLeaving] = useState(false),
+    [dragging, setDragging] = useState(false);
   const version = useRef(0),
     savePromise = useRef<Promise<void>>(Promise.resolve()),
     inputRef = useRef(input),
@@ -113,6 +114,7 @@ export function NetworkComposer({
     publishing = useRef(false),
     topicDrafts = useRef<Record<string, NetworkPostInput["answers"]>>({}),
     adjustAttempt = useRef(""),
+    dragDepth = useRef(0),
     attachmentOrder = useRef(new Map<string, number>()),
     nextAttachmentOrder = useRef(0);
   const dirty =
@@ -364,10 +366,19 @@ export function NetworkComposer({
   ) {
     const video = ["video/mp4", "video/webm"].includes(file.type);
     if (
-      !["image/jpeg", "image/png", "image/webp", "application/pdf", "video/mp4", "video/webm"].includes(file.type) ||
+      ![
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "application/pdf",
+        "video/mp4",
+        "video/webm",
+      ].includes(file.type) ||
       file.size > (video ? 100 : 12) * 1024 * 1024
     ) {
-      setError(`${file.name}: choose a JPG, PNG, WebP or PDF up to 12 MB, or an MP4/WebM video up to 100 MB.`);
+      setError(
+        `${file.name}: choose a JPG, PNG, WebP or PDF up to 12 MB, or an MP4/WebM video up to 100 MB.`,
+      );
       return;
     }
     // Reserve the album position before the request starts. Retries and photo
@@ -402,9 +413,13 @@ export function NetworkComposer({
             headers: { "Content-Type": "application/octet-stream" },
             body: file.slice(part * chunkSize, (part + 1) * chunkSize),
           });
-          setUploads((rows) => rows.map((row) => row.id === id
-            ? { ...row, progress: Math.round(((part + 1) / parts) * 100) }
-            : row));
+          setUploads((rows) =>
+            rows.map((row) =>
+              row.id === id
+                ? { ...row, progress: Math.round(((part + 1) / parts) * 100) }
+                : row,
+            ),
+          );
         }
         q.set("parts", String(parts));
       }
@@ -521,6 +536,26 @@ export function NetworkComposer({
     : input.community_id
       ? community?.can_post
       : bootstrap.viewer.can_publish;
+  const simplePost = !input.community_id;
+  const visualFiles = files.filter((file) =>
+    /^(image|video)\//.test(file.mime_type),
+  );
+  const hasVideo = visualFiles.some((file) =>
+    file.mime_type.startsWith("video/"),
+  );
+  const activeUpload = uploads.find((upload) => upload.state === "uploading");
+  function openAttachedFile(file: NetworkAttachment) {
+    if (editId) {
+      onFile(file);
+      return;
+    }
+    void save(inputRef.current)
+      .then(() => {
+        flushSync(() => setLeaving(true));
+        onFile(file);
+      })
+      .catch(() => {});
+  }
   if (adjust)
     return (
       <ImageAdjustment
@@ -553,22 +588,26 @@ export function NetworkComposer({
       </div>
     );
   return (
-    <div className="nw-task-page nw-compose-page">
+    <div
+      className={`nw-task-page nw-compose-page${simplePost ? " nw-compose-simple" : ""}`}
+    >
       <BackButton onClick={close} />
-      <div className="nw-section-heading">
-        <h1>
-          {editId
-            ? "Edit post"
-            : input.community_id
-              ? "Start a conversation"
-              : `Share something from ${bootstrap.viewer.company?.name || "your company"}`}
-        </h1>
-        <p>
-          {input.community_id
-            ? "Give the community a clear starting point."
-            : "Good work, a useful idea, a question for your industry."}
-        </p>
-      </div>
+      {!simplePost && (
+        <div className="nw-section-heading">
+          <h1>
+            {editId
+              ? "Edit post"
+              : input.community_id
+                ? "Start a conversation"
+                : `Share something from ${bootstrap.viewer.company?.name || "your company"}`}
+          </h1>
+          <p>
+            {input.community_id
+              ? "Give the community a clear starting point."
+              : "Good work, a useful idea, a question for your industry."}
+          </p>
+        </div>
+      )}
       {!permitted ? (
         <NetworkState
           title={
@@ -590,13 +629,27 @@ export function NetworkComposer({
           {error && <p className="nw-error">{error}</p>}
         </NetworkState>
       ) : (
-        <div className="nw-compose-grid">
+        <div
+          className={`nw-compose-grid${simplePost ? " nw-compose-grid-simple" : ""}`}
+        >
           <form
-            className="nw-compose-card"
+            className={`nw-compose-card${simplePost ? " nw-compose-card-simple" : ""}${dragging ? " nw-compose-dragging" : ""}`}
             onSubmit={publish}
+            onDragEnter={(e) => {
+              if (e.dataTransfer.types.includes("Files")) {
+                dragDepth.current += 1;
+                setDragging(true);
+              }
+            }}
+            onDragLeave={() => {
+              dragDepth.current = Math.max(0, dragDepth.current - 1);
+              if (!dragDepth.current) setDragging(false);
+            }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
+              dragDepth.current = 0;
+              setDragging(false);
               if (!editId) void addFiles(e.dataTransfer.files);
             }}
             onPaste={(e) => {
@@ -743,33 +796,35 @@ export function NetworkComposer({
               </div>
             )}
             <div className="nw-compose-write">
-              <label className="nw-field">
-                <span>
-                  {input.community_id ? (
-                    "Give your discussion a title"
-                  ) : (
-                    <>
-                      A short headline <small>Optional</small>
-                    </>
-                  )}
-                </span>
-                <input
-                  required={!!input.community_id}
-                  maxLength={140}
-                  placeholder={
-                    input.community_id
-                      ? "What would you like to discuss?"
-                      : "What would you like to share?"
-                  }
-                  value={input.title}
-                  onChange={(e) => update({ title: e.target.value })}
-                />
-              </label>
+              {!simplePost && (
+                <label className="nw-field">
+                  <span>
+                    {input.community_id ? (
+                      "Give your discussion a title"
+                    ) : (
+                      <>
+                        A short headline <small>Optional</small>
+                      </>
+                    )}
+                  </span>
+                  <input
+                    required={!!input.community_id}
+                    maxLength={140}
+                    placeholder={
+                      input.community_id
+                        ? "What would you like to discuss?"
+                        : "What would you like to share?"
+                    }
+                    value={input.title}
+                    onChange={(e) => update({ title: e.target.value })}
+                  />
+                </label>
+              )}
               <label
-                className="nw-compose-label"
+                className={`nw-compose-label${simplePost ? " nw-visually-hidden" : ""}`}
                 htmlFor="network-compose-body"
               >
-                {input.community_id ? "Details" : "Your post"}
+                {input.community_id ? "Details" : "Caption"}
               </label>
               <MentionInput
                 id="network-compose-body"
@@ -797,9 +852,9 @@ export function NetworkComposer({
                 placeholder={
                   input.community_id
                     ? "Ask a question, share a need or start a conversation…"
-                    : "What would you like to share?"
+                    : "Write a caption…"
                 }
-                rows={5}
+                rows={simplePost ? 6 : 5}
                 required
                 maxLength={10000}
               />
@@ -852,78 +907,148 @@ export function NetworkComposer({
                 )}
               </div>
             )}
-            {files.length > 0 && (
-              <div className="nw-compose-media">
-                <NetworkMedia
-                  files={files}
-                  format={input.media_format}
-                  onOpen={(file) => {
-                    if (editId) {
-                      onFile(file);
-                      return;
-                    }
-                    void save(inputRef.current)
-                      .then(() => {
-                        flushSync(() => setLeaving(true));
-                        onFile(file);
-                      })
-                      .catch(() => {});
-                  }}
-                />
-                {!editId && (
-                  <>
-                    {files.some((file) => file.mime_type.startsWith("image/")) && (
-                      <div className="nw-format-control">
-                        <label>
-                          Photo format
-                          <select
-                            value={input.media_format}
-                            onChange={(e) =>
-                              update({
-                                media_format: e.target
-                                  .value as NetworkPostInput["media_format"],
-                              })
-                            }
-                          >
-                            <option value="4:5">Portrait · 4:5</option>
-                            <option value="1:1">Square · 1:1</option>
-                            <option value="1.91:1">Landscape · 1.91:1</option>
-                            <option value="3:4">Tall portrait · 3:4</option>
-                          </select>
-                        </label>
-                      </div>
-                    )}
-                    <div className="nw-attachment-manager">
-                      {files.map((file) => (
-                        <div key={file.id}>
-                          <span>
-                            {file.name}
-                            <small>{networkFileSize(file.size_bytes)}</small>
-                          </span>
-                          {file.mime_type.startsWith("image/") && (
-                            <button
-                              type="button"
-                              className="nw-text"
-                              onClick={() => {
-                                adjustAttempt.current = crypto.randomUUID();
-                                setAdjust(file);
-                              }}
-                            >
-                              <Pencil size={14} />
-                              Adjust
-                            </button>
-                          )}
+            {(files.length > 0 || (simplePost && !editId)) && (
+              <div
+                className={`nw-compose-media${simplePost ? " nw-compose-media-simple" : ""}`}
+              >
+                {simplePost && !editId && visualFiles.length === 0 && (
+                  <label className="nw-media-dropzone">
+                    <span className="nw-media-dropzone-icon">
+                      {activeUpload ? (
+                        <LoaderCircle size={30} className="nw-spin" />
+                      ) : (
+                        <ImagePlus size={30} strokeWidth={1.5} />
+                      )}
+                    </span>
+                    <strong>
+                      {activeUpload
+                        ? `Uploading${activeUpload.progress ? ` · ${activeUpload.progress}%` : "…"}`
+                        : "Upload image or video"}
+                    </strong>
+                    <span>Drag and drop here, or click to choose a file</span>
+                    <small>JPG, PNG, WebP, MP4 or WebM</small>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+                      multiple
+                      onChange={(e) => {
+                        void addFiles(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                )}
+                {visualFiles.length > 0 && (
+                  <div className="nw-compose-media-frame">
+                    <NetworkMedia
+                      files={visualFiles}
+                      format={input.media_format}
+                      imageActionLabel={
+                        simplePost && !editId
+                          ? (file) => `Adjust crop of ${file.name}`
+                          : undefined
+                      }
+                      onOpen={(file) => {
+                        if (
+                          simplePost &&
+                          !editId &&
+                          file.mime_type.startsWith("image/")
+                        ) {
+                          adjustAttempt.current = crypto.randomUUID();
+                          setAdjust(file);
+                          return;
+                        }
+                        openAttachedFile(file);
+                      }}
+                    />
+                    {!hasVideo && (
+                      <div
+                        className="nw-ratio-toggle"
+                        role="group"
+                        aria-label="Image shape"
+                      >
+                        {(["4:5", "1:1"] as const).map((ratio) => (
                           <button
                             type="button"
-                            className="nw-icon"
-                            onClick={() => removeFile(file)}
-                            aria-label={`Remove ${file.name}`}
+                            key={ratio}
+                            aria-pressed={input.media_format === ratio}
+                            onClick={() => update({ media_format: ratio })}
                           >
-                            <X size={16} />
+                            {ratio}
                           </button>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
+                    {!editId && !hasVideo && files.length < 10 && (
+                      <label
+                        className="nw-media-add"
+                        aria-label="Add another image"
+                      >
+                        <ImagePlus size={17} />
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          onChange={(e) => {
+                            void addFiles(e.target.files);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+                {files.some((file) => file.mime_type === "application/pdf") && (
+                  <NetworkMedia
+                    files={files.filter(
+                      (file) => file.mime_type === "application/pdf",
+                    )}
+                    onOpen={openAttachedFile}
+                  />
+                )}
+                {!editId && (
+                  <>
+                    {files.length > 0 && (
+                      <div className="nw-attachment-manager">
+                        {files.map((file) => (
+                          <div key={file.id}>
+                            {simplePost &&
+                              file.mime_type.startsWith("image/") && (
+                                <img
+                                  className="nw-attachment-thumb"
+                                  src={networkFileUrl(file)}
+                                  alt=""
+                                />
+                              )}
+                            <span>
+                              {file.name}
+                              <small>{networkFileSize(file.size_bytes)}</small>
+                            </span>
+                            {file.mime_type.startsWith("image/") && (
+                              <button
+                                type="button"
+                                className="nw-text"
+                                onClick={() => {
+                                  adjustAttempt.current = crypto.randomUUID();
+                                  setAdjust(file);
+                                }}
+                              >
+                                <Pencil size={14} />
+                                Adjust
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="nw-icon"
+                              onClick={() => removeFile(file)}
+                              aria-label={`Remove ${file.name}`}
+                            >
+                              <X size={16} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -968,7 +1093,7 @@ export function NetworkComposer({
                 )}
               </div>
             ))}
-            {!editId ? (
+            {!editId && !simplePost ? (
               <div className="nw-compose-add">
                 <label className="nw-upload">
                   <ImagePlus size={20} />
@@ -1053,72 +1178,81 @@ export function NetworkComposer({
                     (!!input.community_id && !input.title.trim())
                   }
                 >
-                  {busy ? "Posting…" : editId ? "Save changes" : "Publish post"}
+                  {busy
+                    ? "Posting…"
+                    : editId
+                      ? "Save changes"
+                      : simplePost
+                        ? "Post"
+                        : "Publish post"}
                   <ArrowRight size={16} />
                 </button>
               </div>
             </footer>
           </form>
-          <aside className="nw-live-preview">
-            <header>
-              <strong>Your post, as people will see it</strong>
-            </header>
-            <div inert>
-              <NetworkPostCard
-                detail={false}
-                post={{
-                  id: input.client_id,
-                  version: 1,
-                  kind: input.kind,
-                  company_id: bootstrap.viewer.company?.id || "",
-                  company: bootstrap.viewer.company!,
-                  author: {
-                    id: bootstrap.viewer.id,
-                    name: bootstrap.viewer.name,
-                  },
-                  author_id: bootstrap.viewer.id,
-                  community_id: input.community_id,
-                  community_name: community?.name,
-                  topic_label: topic?.label,
-                  post_type_label: postType?.label,
-                  title: input.title,
-                  body:
-                    input.body || "Your message will appear here as you write.",
-                  files,
-                  answers: input.answers.map((answer) => ({
-                    ...answer,
-                    label:
-                      topic?.fields.find(
+          {!simplePost && (
+            <aside className="nw-live-preview">
+              <header>
+                <strong>Your post, as people will see it</strong>
+              </header>
+              <div inert>
+                <NetworkPostCard
+                  detail={false}
+                  post={{
+                    id: input.client_id,
+                    version: 1,
+                    kind: input.kind,
+                    company_id: bootstrap.viewer.company?.id || "",
+                    company: bootstrap.viewer.company!,
+                    author: {
+                      id: bootstrap.viewer.id,
+                      name: bootstrap.viewer.name,
+                    },
+                    author_id: bootstrap.viewer.id,
+                    community_id: input.community_id,
+                    community_name: community?.name,
+                    topic_label: topic?.label,
+                    post_type_label: postType?.label,
+                    title: input.title,
+                    body:
+                      input.body ||
+                      "Your message will appear here as you write.",
+                    files,
+                    answers: input.answers.map((answer) => ({
+                      ...answer,
+                      label:
+                        topic?.fields.find(
+                          (field) => field.id === answer.field_id,
+                        )?.label || answer.label,
+                      unit: topic?.fields.find(
                         (field) => field.id === answer.field_id,
-                      )?.label || answer.label,
-                    unit: topic?.fields.find(
-                      (field) => field.id === answer.field_id,
-                    )?.unit,
-                  })),
-                  created_at: new Date().toISOString(),
-                  comments_open: input.comments_open,
-                  sourcing_status: "open",
-                  reaction_count: 0,
-                  comment_count: 0,
-                  liked: false,
-                  saved: false,
-                  can_edit: false,
-                  can_delete: false,
-                  can_comment: false,
-                  media_format: input.media_format,
-                }}
-                actions={{
-                  onPost: () => {},
-                  onFile: () => {},
-                  onNavigate: () => {},
-                }}
-              />
-            </div>
-            <p>
-              Photos, details and attachments update as you add them. Only you
-              can see this draft.
-            </p>
-          </aside>
+                      )?.unit,
+                    })),
+                    created_at: new Date().toISOString(),
+                    comments_open: input.comments_open,
+                    sourcing_status: "open",
+                    reaction_count: 0,
+                    comment_count: 0,
+                    liked: false,
+                    saved: false,
+                    can_edit: false,
+                    can_delete: false,
+                    can_comment: false,
+                    media_format: input.media_format,
+                  }}
+                  actions={{
+                    onPost: () => {},
+                    onFile: () => {},
+                    onNavigate: () => {},
+                  }}
+                />
+              </div>
+              <p>
+                Photos, details and attachments update as you add them. Only you
+                can see this draft.
+              </p>
+            </aside>
+          )}
         </div>
       )}
     </div>
