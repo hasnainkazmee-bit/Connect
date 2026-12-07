@@ -872,25 +872,27 @@ export function NetworkComposer({
                 />
                 {!editId && (
                   <>
-                    <div className="nw-format-control">
-                      <label>
-                        Photo format
-                        <select
-                          value={input.media_format}
-                          onChange={(e) =>
-                            update({
-                              media_format: e.target
-                                .value as NetworkPostInput["media_format"],
-                            })
-                          }
-                        >
-                          <option value="4:5">Portrait · 4:5</option>
-                          <option value="1:1">Square · 1:1</option>
-                          <option value="1.91:1">Landscape · 1.91:1</option>
-                          <option value="3:4">Tall portrait · 3:4</option>
-                        </select>
-                      </label>
-                    </div>
+                    {files.some((file) => file.mime_type.startsWith("image/")) && (
+                      <div className="nw-format-control">
+                        <label>
+                          Photo format
+                          <select
+                            value={input.media_format}
+                            onChange={(e) =>
+                              update({
+                                media_format: e.target
+                                  .value as NetworkPostInput["media_format"],
+                              })
+                            }
+                          >
+                            <option value="4:5">Portrait · 4:5</option>
+                            <option value="1:1">Square · 1:1</option>
+                            <option value="1.91:1">Landscape · 1.91:1</option>
+                            <option value="3:4">Tall portrait · 3:4</option>
+                          </select>
+                        </label>
+                      </div>
+                    )}
                     <div className="nw-attachment-manager">
                       {files.map((file) => (
                         <div key={file.id}>
