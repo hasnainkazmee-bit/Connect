@@ -2191,13 +2191,20 @@ body.nw-enabled .app-main {
   padding: 12px 18px;
   border-top: 1px solid var(--nw-line);
   align-items: center;
+  flex-wrap: nowrap;
   position: sticky;
   bottom: 0;
   z-index: 4;
   background: #fff;
 }
+.nw-root .nw-compose-card-simple > .nw-compose-footer > div:first-child {
+  min-width: 0;
+  width: auto;
+  flex: 1;
+}
 .nw-root .nw-compose-card-simple .nw-compose-footer .nw-actions {
   margin-left: auto;
+  flex-wrap: nowrap;
 }
 .nw-root .nw-compose-card-simple .nw-compose-media-frame {
   position: relative;
