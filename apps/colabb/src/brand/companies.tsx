@@ -457,6 +457,22 @@ const distinct = (values: string[] = []) => [
   ).values(),
 ];
 
+function companyOverview(description?: string) {
+  const paragraphs = (description || "")
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
+    .filter((paragraph) => paragraph.length > 45);
+  const first = paragraphs[0];
+  const overview = first && /traces its roots|our history|where it started/i.test(first)
+    ? paragraphs.find((paragraph) => /supply.chain/i.test(paragraph) && /offering|providing|connect/i.test(paragraph)) || first
+    : first;
+  if (!overview) return "";
+  if (overview.length <= 260) return overview;
+  const firstSentence = overview.match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0];
+  if (firstSentence && firstSentence.length >= 65 && firstSentence.length <= 260) return firstSentence;
+  return overview.slice(0, 260).replace(/\s+\S*$/, "") + "…";
+}
+
 function CompanyCard({
   company: c,
   ownCompanyId,
@@ -473,7 +489,8 @@ function CompanyCard({
   const href = profileUrl(c);
   const offerings = distinct(c.services?.length ? c.services : c.trades);
   const areas = distinct(c.service_areas);
-  const capability = c.tagline?.trim() || c.description?.trim();
+  const overview = companyOverview(c.description);
+  const capability = c.tagline?.trim() || overview;
   return (
     <article className="cd-company company-directory-card company-wide-card">
       <div className="company-wide-identity">
@@ -501,6 +518,7 @@ function CompanyCard({
       </div>
       <div className="company-wide-capability">
         <h3>{capability || c.name + " in the solar industry."}</h3>
+        {overview && overview !== capability && <p className="company-wide-overview">{overview}</p>}
         {!!offerings.length && (
           <div className="company-services-inline">
             {offerings.slice(0, 3).map((service) => <span key={service}>{service}</span>)}

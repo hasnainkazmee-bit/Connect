@@ -154,6 +154,16 @@
   line-height: 1.35;
   letter-spacing: -.035em;
 }
+.social-directory .company-wide-overview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 9px 0 0;
+  color: #50636e;
+  font-size: 12px;
+  line-height: 1.5;
+}
 .social-directory .company-wide-card .company-services-inline {
   margin: auto 0 0;
   padding: 16px 0 0;
