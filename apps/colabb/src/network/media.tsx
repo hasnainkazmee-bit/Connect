@@ -25,6 +25,7 @@ export function NetworkMedia({
   onOpen,
   onOpenPost,
   imageActionLabel,
+  onIndexChange,
   fileUrl = networkFileUrl,
 }: {
   files: NetworkAttachment[];
@@ -32,6 +33,7 @@ export function NetworkMedia({
   onOpen: (file: NetworkAttachment) => void;
   onOpenPost?: () => void;
   imageActionLabel?: (file: NetworkAttachment) => string;
+  onIndexChange?: (index: number) => void;
   fileUrl?: (file: NetworkAttachment) => string;
 }) {
   const images = files.filter((f) => f.mime_type.startsWith("image/")),
@@ -51,6 +53,7 @@ export function NetworkMedia({
         : "smooth",
     });
     setIndex(i);
+    onIndexChange?.(i);
   };
   return (
     <>
@@ -67,7 +70,11 @@ export function NetworkMedia({
               ref={track}
               onScroll={() => {
                 const el = track.current;
-                if (el) setIndex(Math.round(el.scrollLeft / el.clientWidth));
+                if (el && el.clientWidth) {
+                  const next = Math.round(el.scrollLeft / el.clientWidth);
+                  setIndex(next);
+                  onIndexChange?.(next);
+                }
               }}
               aria-label="Post images"
               onKeyDown={(e) => {

@@ -99,6 +99,7 @@ export function NetworkComposer({
     [saving, setSaving] = useState(false),
     [saved, setSaved] = useState(false),
     [adjust, setAdjust] = useState<NetworkAttachment | null>(null),
+    [selectedMediaIndex, setSelectedMediaIndex] = useState(0),
     [postVersion, setPostVersion] = useState(0),
     [originalTopicLabel, setOriginalTopicLabel] = useState(""),
     [originalPostTypeLabel, setOriginalPostTypeLabel] = useState(""),
@@ -477,6 +478,7 @@ export function NetworkComposer({
     for (const file of chosen) await uploadFile(file);
   }
   async function removeFile(file: NetworkAttachment) {
+    setSelectedMediaIndex(0);
     setFiles((rows) => rows.filter((f) => f.id !== file.id));
     setInput((v) => ({
       ...v,
@@ -543,6 +545,8 @@ export function NetworkComposer({
   const hasVideo = visualFiles.some((file) =>
     file.mime_type.startsWith("video/"),
   );
+  const selectedVisualFile =
+    visualFiles[Math.min(selectedMediaIndex, visualFiles.length - 1)];
   const activeUpload = uploads.find((upload) => upload.state === "uploading");
   function openAttachedFile(file: NetworkAttachment) {
     if (editId) {
@@ -854,7 +858,7 @@ export function NetworkComposer({
                     ? "Ask a question, share a need or start a conversation…"
                     : "Write a caption…"
                 }
-                rows={simplePost ? 6 : 5}
+                rows={simplePost ? 3 : 5}
                 required
                 maxLength={10000}
               />
@@ -941,8 +945,10 @@ export function NetworkComposer({
                 {visualFiles.length > 0 && (
                   <div className="nw-compose-media-frame">
                     <NetworkMedia
+                      key={visualFiles.map((file) => file.id).join(":")}
                       files={visualFiles}
                       format={input.media_format}
+                      onIndexChange={setSelectedMediaIndex}
                       imageActionLabel={
                         simplePost && !editId
                           ? (file) => `Adjust crop of ${file.name}`
@@ -961,6 +967,32 @@ export function NetworkComposer({
                         openAttachedFile(file);
                       }}
                     />
+                    {simplePost && !editId && selectedVisualFile && (
+                      <button
+                        type="button"
+                        className="nw-media-remove"
+                        onClick={() => removeFile(selectedVisualFile)}
+                        aria-label={`Remove ${selectedVisualFile.name}`}
+                        title="Remove media"
+                      >
+                        <X size={18} />
+                      </button>
+                    )}
+                    {simplePost &&
+                      !editId &&
+                      selectedVisualFile?.mime_type.startsWith("image/") && (
+                        <button
+                          type="button"
+                          className="nw-media-adjust"
+                          onClick={() => {
+                            adjustAttempt.current = crypto.randomUUID();
+                            setAdjust(selectedVisualFile);
+                          }}
+                        >
+                          <Pencil size={15} />
+                          Adjust
+                        </button>
+                      )}
                     {!hasVideo && (
                       <div
                         className="nw-ratio-toggle"
@@ -1008,7 +1040,7 @@ export function NetworkComposer({
                 )}
                 {!editId && (
                   <>
-                    {files.length > 0 && (
+                    {!simplePost && files.length > 0 && (
                       <div className="nw-attachment-manager">
                         {files.map((file) => (
                           <div key={file.id}>
@@ -1124,7 +1156,7 @@ export function NetworkComposer({
                   </p>
                 </details>
               </div>
-            ) : editId ? (
+            ) : editId && !simplePost ? (
               <p className="nw-edit-boundary">
                 Your attached files stay unchanged when editing this post.
               </p>
