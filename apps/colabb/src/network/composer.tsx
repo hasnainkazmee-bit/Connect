@@ -861,7 +861,7 @@ export function NetworkComposer({
                     ? "Ask a question, share a need or start a conversation…"
                     : "Write a caption…"
                 }
-                rows={simplePost ? 3 : 5}
+                rows={simplePost ? 1 : 5}
                 required
                 maxLength={10000}
               />
