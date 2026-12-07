@@ -2136,18 +2136,9 @@ body.nw-enabled .app-main {
    composition choice is the shape shown on top of it. */
 .nw-root .nw-compose-grid-simple {
   display: block;
-  width: min(100%, 693px);
+  /* A 4:5 frame, author row, caption and footer fit a typical desktop viewport. */
+  width: min(100%, 693px, max(320px, calc(80dvh - 292px)));
   margin: 0 auto;
-}
-@media (min-width: 1081px) and (max-width: 1250px) {
-  .nw-root .nw-compose-grid-simple {
-    width: min(100%, calc(100vw - 494px));
-  }
-}
-@media (min-width: 821px) and (max-width: 1080px) {
-  .nw-root .nw-compose-grid-simple {
-    width: min(100%, calc(min(100vw, 900px) - 238px));
-  }
 }
 .nw-root .nw-compose-simple {
   padding-top: 14px;
