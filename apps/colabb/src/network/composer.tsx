@@ -1124,11 +1124,11 @@ export function NetworkComposer({
                   </p>
                 </details>
               </div>
-            ) : (
+            ) : editId ? (
               <p className="nw-edit-boundary">
                 Your attached files stay unchanged when editing this post.
               </p>
-            )}
+            ) : null}
             {error && (
               <p role="alert" className="nw-error">
                 {error}

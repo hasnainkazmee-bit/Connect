@@ -2136,8 +2136,14 @@ body.nw-enabled .app-main {
    composition choice is the shape shown on top of it. */
 .nw-root .nw-compose-grid-simple {
   display: block;
-  width: min(100%, 990px);
+  width: min(100%, 810px);
   margin: 0 auto;
+}
+.nw-root .nw-compose-simple {
+  padding-top: 14px;
+}
+.nw-root .nw-compose-simple > .nw-back {
+  margin-bottom: 12px;
 }
 .nw-root .nw-compose-card-simple {
   display: grid;
@@ -2191,13 +2197,18 @@ body.nw-enabled .app-main {
   padding: 16px 22px;
   border-top: 1px solid var(--nw-line);
   align-items: center;
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  background: #fff;
 }
 .nw-root .nw-compose-card-simple .nw-compose-footer .nw-actions {
   margin-left: auto;
 }
 .nw-root .nw-compose-card-simple .nw-compose-media-frame {
   position: relative;
-  width: 100%;
+  width: min(100%, 420px);
+  margin: 0 auto;
 }
 .nw-root .nw-compose-card-simple.nw-compose-dragging .nw-compose-media,
 .nw-root .nw-compose-card-simple.nw-compose-dragging .nw-media-dropzone {
@@ -2245,7 +2256,8 @@ body.nw-enabled .app-main {
   justify-content: center;
   gap: 10px;
   min-height: 380px;
-  width: 100%;
+  width: min(100%, 420px);
+  margin: 0 auto;
   aspect-ratio: 4 / 5;
   padding: 34px;
   color: var(--nw-ink);
