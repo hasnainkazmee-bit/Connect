@@ -13,7 +13,8 @@ import { useApp } from "../context";
 import { useCompanyFollowing } from "../company-follow";
 import { Check, Plus } from "lucide-react";
 import { Logo } from "../identity";
-import { CertificationBadge, isCompanyCertification } from "../certification-badge";
+import { CertificationBadge, isCompanyCertification, isNabcepPersonnel, NabcepPersonnelBadge } from "../certification-badge";
+import { isReplusEvent, ReplusBadge } from "../company-events";
 import type { Company, Credential as CompanyCredential } from "../types";
 import { BrandIcon as Icon } from "./icons";
 import "./companies-reference.css";
@@ -494,8 +495,9 @@ function CompanyCard({
   const areas = distinct(c.service_areas);
   const overview = companyOverview(c.description);
   const capability = c.tagline?.trim() || overview;
+  const featuredNabcep = c.certifications?.find(isNabcepPersonnel);
   const featuredCertification = c.certifications?.find(isCompanyCertification);
-  const featuredCredential = featuredCertification || c.certifications?.[0];
+  const featuredCredential = featuredNabcep || featuredCertification || c.certifications?.[0];
   return (
     <article className="cd-company company-directory-card company-wide-card">
       <div className="company-wide-identity">
@@ -548,12 +550,12 @@ function CompanyCard({
         {featuredCredential ? (
           <div className="company-wide-fact">
             <span>Credential</span>
-            {featuredCertification ? (
-              <Link className="company-wide-certified" to={href + "#credentials"}>
-                <CertificationBadge />
+            {featuredCredential && (isNabcepPersonnel(featuredCredential) || isCompanyCertification(featuredCredential)) ? (
+              <Link className="company-wide-recognition" to={href + "#credentials"}>
+                {isNabcepPersonnel(featuredCredential) ? <NabcepPersonnelBadge /> : <CertificationBadge />}
                 <span>
-                  <strong>{featuredCertification.title}</strong>
-                  <small>{featuredCertification.evidence_basis === "issuer" ? "Issuer source" : featuredCertification.evidence_basis === "company" ? "Company-reported" : "Directory source"}</small>
+                  <strong>{featuredCredential.title}</strong>
+                  <small>{featuredCredential.scope === "personnel" ? "Personnel · " : ""}{featuredCredential.evidence_basis === "issuer" ? "Issuer source" : featuredCredential.evidence_basis === "company" ? "Company-reported" : "Directory source"}</small>
                 </span>
               </Link>
             ) : (
@@ -564,7 +566,17 @@ function CompanyCard({
         {c.events?.length ? (
           <div className="company-wide-fact">
             <span>Event</span>
-            <strong>{c.events[0].name} {c.events[0].year} · {c.events[0].participation[0].toUpperCase() + c.events[0].participation.slice(1)}</strong>
+            {isReplusEvent(c.events[0]) ? (
+              <Link className="company-wide-recognition" to={href + "#credentials"}>
+                <ReplusBadge />
+                <span>
+                  <strong>RE+ 2026</strong>
+                  <small>{c.events[0].participation[0].toUpperCase() + c.events[0].participation.slice(1)}</small>
+                </span>
+              </Link>
+            ) : (
+              <strong>{c.events[0].name} {c.events[0].year} · {c.events[0].participation[0].toUpperCase() + c.events[0].participation.slice(1)}</strong>
+            )}
           </div>
         ) : null}
         <div className="company-card-actions">

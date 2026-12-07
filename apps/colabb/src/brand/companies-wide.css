@@ -192,14 +192,14 @@
   text-decoration: none;
 }
 .social-directory .company-wide-fact>a:hover { text-decoration: underline; }
-.social-directory .company-wide-fact>a.company-wide-certified {
+.social-directory .company-wide-fact>a.company-wide-recognition {
   display: flex; align-items: center; gap: 9px;
   overflow: visible; text-decoration: none;
 }
-.social-directory .company-wide-certified>span { display: grid; gap: 3px; min-width: 0; }
-.social-directory .company-wide-certified strong { color: #172c38; font-size: 12px; line-height: 1.35; }
-.social-directory .company-wide-certified small { color: #60727b; font-size: 10px; font-weight: 600; }
-.social-directory .company-wide-certified:hover strong { text-decoration: underline; }
+.social-directory .company-wide-recognition>span { display: grid; gap: 3px; min-width: 0; }
+.social-directory .company-wide-recognition strong { color: #172c38; font-size: 12px; line-height: 1.35; }
+.social-directory .company-wide-recognition small { color: #60727b; font-size: 10px; font-weight: 600; }
+.social-directory .company-wide-recognition:hover strong { text-decoration: underline; }
 .social-directory .company-wide-card .company-card-actions {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
   margin-top: auto; padding: 6px 0 0; border: 0;

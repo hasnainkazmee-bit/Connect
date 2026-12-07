@@ -1,5 +1,5 @@
 import { OnColabbMark } from "./on-colabb-mark";
-import { CertificationBadge, isCompanyCertification } from "./certification-badge";
+import { CertificationBadge, isCompanyCertification, isNabcepPersonnel, NabcepPersonnelBadge } from "./certification-badge";
 import { CompanyReviews } from "./reviews";
 import { CompanyEvents } from "./company-events";
 import { GoogleRating } from "./google-rating";
@@ -1022,7 +1022,7 @@ export function ProviderProfilePage() {
               <div className="provider-credential-list">
                 {credentials.map((credential) => (
                   <div key={credential.id}>
-                    {isCompanyCertification(credential) ? <CertificationBadge /> : <FileBadge size={22} />}
+                    {isNabcepPersonnel(credential) ? <NabcepPersonnelBadge /> : isCompanyCertification(credential) ? <CertificationBadge /> : <FileBadge size={22} />}
                     <div>
                       <small>{credentialLabel[credential.category]} · {credential.evidence_basis === "issuer" ? "Issuer source" : credential.evidence_basis === "company" ? "Company-reported" : "Directory source"}</small>
                       {credential.source_url ? (
@@ -1341,7 +1341,7 @@ export function ProviderProfilePage() {
                   className="company-credential-detail"
                 >
                   <summary>
-                    {isCompanyCertification(credential) ? <CertificationBadge /> : <FileBadge size={18} />}
+                    {isNabcepPersonnel(credential) ? <NabcepPersonnelBadge /> : isCompanyCertification(credential) ? <CertificationBadge /> : <FileBadge size={18} />}
                     <span>
                       <strong>{credential.title}</strong>
                       <small>
