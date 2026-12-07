@@ -13,7 +13,8 @@ import { useApp } from "../context";
 import { useCompanyFollowing } from "../company-follow";
 import { Check, Plus } from "lucide-react";
 import { Logo } from "../identity";
-import type { Company } from "../types";
+import { CertificationBadge, isCompanyCertification } from "../certification-badge";
+import type { Company, Credential as CompanyCredential } from "../types";
 import { BrandIcon as Icon } from "./icons";
 import "./companies-reference.css";
 import "./company-cards.css";
@@ -28,7 +29,9 @@ type Credential = {
   count: number;
 };
 type Provider = Company & {
-  certifications?: { id: string; title: string; scope: string }[];
+  certifications?: (Pick<CompanyCredential, "id" | "title" | "category" | "scope" | "evidence_basis"> & {
+    valid_until?: string | null;
+  })[];
   certification_count?: number;
   trades: string[];
   availability: string;
@@ -491,6 +494,8 @@ function CompanyCard({
   const areas = distinct(c.service_areas);
   const overview = companyOverview(c.description);
   const capability = c.tagline?.trim() || overview;
+  const featuredCertification = c.certifications?.find(isCompanyCertification);
+  const featuredCredential = featuredCertification || c.certifications?.[0];
   return (
     <article className="cd-company company-directory-card company-wide-card">
       <div className="company-wide-identity">
@@ -540,10 +545,20 @@ function CompanyCard({
             <strong>{areas.slice(0, 2).join(" · ")}{areas.length > 2 ? " +" + (areas.length - 2) + " more" : ""}</strong>
           </div>
         )}
-        {c.certifications?.length ? (
+        {featuredCredential ? (
           <div className="company-wide-fact">
             <span>Credential</span>
-            <Link to={href + "#credentials"}>{c.certifications[0].title}</Link>
+            {featuredCertification ? (
+              <Link className="company-wide-certified" to={href + "#credentials"}>
+                <CertificationBadge />
+                <span>
+                  <strong>{featuredCertification.title}</strong>
+                  <small>{featuredCertification.evidence_basis === "issuer" ? "Issuer source" : featuredCertification.evidence_basis === "company" ? "Company-reported" : "Directory source"}</small>
+                </span>
+              </Link>
+            ) : (
+              <Link to={href + "#credentials"}>{featuredCredential.title}</Link>
+            )}
           </div>
         ) : null}
         {c.events?.length ? (

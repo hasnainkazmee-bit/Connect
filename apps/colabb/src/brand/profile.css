@@ -260,6 +260,10 @@
 .colabb-profile .provider-credential-list > div > svg {
   flex: none;
 }
+.colabb-profile .provider-credential-list .certification-badge {
+  width: 52px;
+  height: 52px;
+}
 .colabb-profile .pp-person-avatar {
   flex: none;
 }

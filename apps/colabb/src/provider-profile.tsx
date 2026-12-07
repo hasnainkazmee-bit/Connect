@@ -1,4 +1,5 @@
 import { OnColabbMark } from "./on-colabb-mark";
+import { CertificationBadge, isCompanyCertification } from "./certification-badge";
 import { CompanyReviews } from "./reviews";
 import { CompanyEvents } from "./company-events";
 import { GoogleRating } from "./google-rating";
@@ -1021,9 +1022,9 @@ export function ProviderProfilePage() {
               <div className="provider-credential-list">
                 {credentials.map((credential) => (
                   <div key={credential.id}>
-                    <FileBadge size={22} />
+                    {isCompanyCertification(credential) ? <CertificationBadge /> : <FileBadge size={22} />}
                     <div>
-                      <small>{credentialLabel[credential.category]}</small>
+                      <small>{credentialLabel[credential.category]} · {credential.evidence_basis === "issuer" ? "Issuer source" : credential.evidence_basis === "company" ? "Company-reported" : "Directory source"}</small>
                       {credential.source_url ? (
                         <a
                           href={credential.source_url}
@@ -1340,7 +1341,7 @@ export function ProviderProfilePage() {
                   className="company-credential-detail"
                 >
                   <summary>
-                    <FileBadge size={18} />
+                    {isCompanyCertification(credential) ? <CertificationBadge /> : <FileBadge size={18} />}
                     <span>
                       <strong>{credential.title}</strong>
                       <small>
@@ -1349,6 +1350,7 @@ export function ProviderProfilePage() {
                           : credential.scope === "product"
                             ? "Product certification"
                             : credentialLabel[credential.category]}
+                        {" · "}{credential.evidence_basis === "issuer" ? "Issuer source" : credential.evidence_basis === "company" ? "Company-reported" : "Directory source"}
                       </small>
                     </span>
                     <ArrowRight size={15} />
