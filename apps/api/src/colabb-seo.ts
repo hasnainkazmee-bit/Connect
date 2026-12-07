@@ -302,11 +302,11 @@ export async function resolvePublicPage(
       items = companies.slice((page - 1) * pageSize, page * pageSize);
     if (page > 1 && !items.length) return missing();
     r.metadata.title =
-      "Solar companies and service providers" +
+      "Find solar industry companies" +
       (page > 1 ? " — Page " + page : "") +
       " | Colabb";
     r.metadata.description =
-      "Explore solar installers, electrical contractors, roofing companies and suppliers. Compare services, experience and locations to find a company for your job.";
+      "Explore companies, products, and services across the solar industry. Compare installers, manufacturers, developers, contractors, and suppliers.";
     r.metadata.robots = [...url.searchParams.keys()].some(
       (k) => !/^utm_|^(gclid|fbclid)$/.test(k),
     )
@@ -316,7 +316,7 @@ export async function resolvePublicPage(
       { name: "Colabb", path: "/" },
       { name: "Companies", path: "/providers" },
     ];
-    r.content = `<div class="seo-page">${breadcrumbsHTML(b)}<header class="seo-intro"><p class="seo-eyebrow">COMPANIES</p><h1>Find a company for the work.</h1><p>${e(r.metadata.description)}</p><a class="seo-cta" href="/services">Browse by service and location →</a></header><div class="seo-company-grid">${items.map((c) => publicCompanyCard(c, origin)).join("")}</div>${paginationHTML("/providers", page, companies.length)}</div>`;
+    r.content = `<div class="seo-page">${breadcrumbsHTML(b)}<header class="seo-intro"><p class="seo-eyebrow">COMPANIES</p><h1>Find solar industry companies</h1><p>${e(r.metadata.description)}</p><a class="seo-cta" href="/services">Browse by service and location →</a></header><div class="seo-company-grid">${items.map((c) => publicCompanyCard(c, origin)).join("")}</div>${paginationHTML("/providers", page, companies.length)}</div>`;
     if (page > 1) r.discoveryHtml = r.content;
     r.metadata.schema =
       r.metadata.robots === publicRobots

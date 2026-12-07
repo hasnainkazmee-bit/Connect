@@ -13,12 +13,12 @@ import { useApp } from "../context";
 import { useCompanyFollowing } from "../company-follow";
 import { Check, Plus } from "lucide-react";
 import { Logo } from "../identity";
-import { CompanyEvents } from "../company-events";
 import type { Company } from "../types";
 import { BrandIcon as Icon } from "./icons";
 import "./companies-reference.css";
 import "./company-cards.css";
 import "./social-company-workspace.css";
+import "./companies-wide.css";
 
 type Credential = {
   value: string;
@@ -122,14 +122,15 @@ export function ColabbCompanies() {
   }, [params, sample, retry, routePage]);
   function filter(k: string, v: string) {
     const n = new URLSearchParams(params);
+    q.trim() ? n.set("q", q.trim()) : n.delete("q");
+    area.trim() ? n.set("location", area.trim()) : n.delete("location");
     v ? n.set(k, v) : n.delete(k);
     if (k !== "page") n.delete("page");
     navigate("/providers" + (n.size ? "?" + n.toString() : ""), {
       flushSync: true,
     });
   }
-  function search(e: FormEvent) {
-    e.preventDefault();
+  function applySearch() {
     const n = new URLSearchParams(params);
     for (const [k, v] of [
       ["q", q.trim()],
@@ -138,6 +139,10 @@ export function ColabbCompanies() {
       v ? n.set(k, v) : n.delete(k);
     n.delete("page");
     navigate("/providers" + (n.size ? "?" + n.toString() : ""));
+  }
+  function search(e: FormEvent) {
+    e.preventDefault();
+    applySearch();
   }
   const unfiltered =
     !sample && ![...params.keys()].some((k) => !["page", "sample"].includes(k));
@@ -148,15 +153,11 @@ export function ColabbCompanies() {
     <div className="pd-page cd-page social-directory">
       <header className="cd-heading">
         <div>
-          <h1>Find a company</h1>
+          <h1>Find solar industry companies</h1>
           <p>
-            Find the expertise you need. Follow the companies you want to know.
+            Explore companies, products, and services across the solar industry.
           </p>
         </div>
-        <Link className="cd-button" to="/jobs/new">
-          <Icon name="post-job" size={17} />
-          Post a job
-        </Link>
       </header>
       <form className="cd-search-form" onSubmit={search} role="search">
         <label className="cd-search-field">
@@ -167,18 +168,7 @@ export function ColabbCompanies() {
             maxLength={160}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Company, service or expertise"
-          />
-        </label>
-        <label className="cd-search-field cd-location-search">
-          <Icon name="location" size={20} />
-          <span className="cd-sr-only">City, state or service area</span>
-          <input
-            type="search"
-            maxLength={160}
-            value={area}
-            onChange={(e) => setArea(e.target.value)}
-            placeholder="City or state"
+            placeholder="Search companies, services, or locations"
           />
         </label>
         <button
@@ -190,46 +180,67 @@ export function ColabbCompanies() {
           <Icon name="arrow-right" size={17} />
         </button>
       </form>
+      <div className="company-directory-filter-row" aria-label="Filter companies">
+        <label className="company-directory-select">
+          <span className="cd-sr-only">Company type</span>
+          <select
+            value={params.get("kind") || ""}
+            onChange={(e) => filter("kind", e.target.value)}
+          >
+            <option value="">All company types</option>
+            {companyTypes.map(({ value, label }) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="company-directory-select">
+          <span className="cd-sr-only">Service</span>
+          <select
+            value={params.get("trade") || ""}
+            onChange={(e) => filter("trade", e.target.value)}
+          >
+            {services.map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="company-directory-area">
+          <Icon name="location" size={18} />
+          <span className="cd-sr-only">Service area</span>
+          <input
+            type="search"
+            maxLength={160}
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                applySearch();
+              }
+            }}
+            placeholder="Service area"
+          />
+          {area !== (params.get("location") || "") && (
+            <button type="button" onClick={applySearch}>Apply</button>
+          )}
+        </label>
+        <button
+          type="button"
+          className="company-directory-credential-toggle"
+          aria-expanded={expanded}
+          aria-controls="company-filters"
+          onClick={() => setExpanded(!expanded)}
+        >
+          Credentials{selectedCredentials.length ? ` (${selectedCredentials.length})` : ""}
+          <Icon name="chevron-down" size={16} />
+        </button>
+      </div>
       <div className="company-results-toolbar">
         <h2 aria-live="polite">
           {loading
             ? "Finding companies…"
             : `${(result?.total || 0).toLocaleString()} companies`}
         </h2>
-        <div className="company-filter-controls">
-          <select
-            aria-label="Filter by service"
-            value={params.get("trade") || ""}
-            onChange={(e) => filter("trade", e.target.value)}
-          >
-            {services.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Company profile"
-            value={params.get("participation") || ""}
-            onChange={(e) => filter("participation", e.target.value)}
-          >
-            <option value="">All companies</option>
-            <option value="managed">On Colabb</option>
-            <option value="unclaimed">Public listings</option>
-          </select>
-          <button
-            className="cd-button cd-more-filters"
-            aria-expanded={expanded}
-            aria-controls="company-filters"
-            onClick={() => setExpanded(!expanded)}
-          >
-            <Icon name="filters" size={16} />
-            More filters
-            {selectedCredentials.length > 0
-              ? ` (${selectedCredentials.length})`
-              : ""}
-          </button>
-        </div>
         <span
           className="company-sort-note"
           title="Companies on Colabb and complete company profiles are prioritised."
@@ -243,23 +254,8 @@ export function ColabbCompanies() {
           id="company-filters"
           aria-label="Company filters"
         >
-          <label>
-            Company type
-            <select
-              aria-label="Company type"
-              value={params.get("kind") || ""}
-              onChange={(e) => filter("kind", e.target.value)}
-            >
-              <option value="">All company types</option>
-              {companyTypes.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
           <fieldset>
-            <legend>Certifications</legend>
+            <legend>Filter by credential</legend>
             <p>
               Match any selected credential. Personnel and product
               qualifications are labelled separately.
@@ -301,6 +297,17 @@ export function ColabbCompanies() {
               )}
             </div>
           </fieldset>
+          <label className="company-directory-participation">
+            Company profile
+            <select
+              value={params.get("participation") || ""}
+              onChange={(e) => filter("participation", e.target.value)}
+            >
+              <option value="">All companies</option>
+              <option value="managed">On Colabb</option>
+              <option value="unclaimed">Public listings</option>
+            </select>
+          </label>
           <label className="sample-toggle">
             <input
               type="checkbox"
@@ -464,178 +471,77 @@ function CompanyCard({
   onFollow: () => void;
 }) {
   const href = profileUrl(c);
-  const services = distinct(c.services?.length ? c.services : c.trades);
+  const offerings = distinct(c.services?.length ? c.services : c.trades);
   const areas = distinct(c.service_areas);
-  const [coverFailed, setCoverFailed] = useState(false);
-  const cover =
-    c.latestProject?.image_url ||
-    (c.cover_url &&
-    !["/assets/solar.jpg", "/assets/office.jpg"].includes(c.cover_url)
-      ? c.cover_url
-      : "");
-  const description = c.description?.trim();
-  const hasCover = !!cover && !coverFailed;
-  const hasWorkRecord =
-    Number(c.completed_jobs) > 0 ||
-    Number(c.job_review_count) > 0 ||
-    Number(c.project_count) > 0;
-  useEffect(() => setCoverFailed(false), [cover]);
+  const capability = c.tagline?.trim() || c.description?.trim();
   return (
-    <article
-      className={`cd-company company-directory-card${hasCover ? "" : " company-card-without-cover"}`}
-    >
-      {hasCover && (
-        <Link
-          className="company-card-cover"
-          to={href}
-          aria-label={`${c.name} profile`}
-        >
-          <img
-            src={cover}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setCoverFailed(true)}
-          />
-          <span>
-            {c.latestProject?.image_url
-              ? `Recent work · ${c.latestProject.name}`
-              : "Company overview"}
-          </span>
-        </Link>
-      )}
-      <div className="company-card-body">
+    <article className="cd-company company-directory-card company-wide-card">
+      <div className="company-wide-identity">
         <div className="company-card-identity">
-          <Link
-            className="cd-company-logo"
-            to={href}
-            aria-label={`${c.name} profile`}
-          >
+          <Link className="cd-company-logo" to={href} aria-label={c.name + " profile"}>
             <Logo company={c} />
           </Link>
           <div>
-            <h2>
-              <Link to={href}>{c.name}</Link>
-            </h2>
-            {c.location && <p>{c.location}</p>}
+            <h2><Link to={href}>{c.name}</Link></h2>
+            {c.location && <p><Icon name="location" size={15} />{c.location}</p>}
           </div>
         </div>
         <div className="company-card-membership">
           <span
-            className={`cd-identity${c.on_colabb ? " cd-managed" : ""}`}
-            title={
-              c.on_colabb
-                ? "A managed company account. Review qualifications separately."
-                : "Public company information. This company has not joined Colabb."
-            }
+            className={"cd-identity" + (c.on_colabb ? " cd-managed" : "")}
+            title={c.on_colabb
+              ? "A managed company account. Review qualifications separately."
+              : "Public company information. This company has not joined Colabb."}
           >
-            {c.on_colabb && <OnColabbMark size={16} />}{" "}
+            {c.on_colabb && <OnColabbMark size={16} />}
             {c.on_colabb ? "On Colabb" : "Public listing"}
           </span>
-          {c.type && <span>{c.type}</span>}
         </div>
-        {c.tagline?.trim() ? (
-          <h3>{c.tagline}</h3>
-        ) : description ? (
-          <p className="company-card-description">{description}</p>
-        ) : null}
-        {!!services.length && (
+        {c.type && <span className="company-wide-type">{c.type}</span>}
+      </div>
+      <div className="company-wide-capability">
+        <h3>{capability || c.name + " in the solar industry."}</h3>
+        {!!offerings.length && (
           <div className="company-services-inline">
-            {services.slice(0, 3).map((service) => (
-              <span key={service}>{service}</span>
-            ))}
-            {services.length > 3 && (
-              <Link to={href + "#services"}>+{services.length - 3} more</Link>
-            )}
+            {offerings.slice(0, 3).map((service) => <span key={service}>{service}</span>)}
+            {offerings.length > 3 && <Link to={href + "#services"}>+{offerings.length - 3} more</Link>}
           </div>
         )}
-        {hasWorkRecord ? (
-          <div className="company-evidence">
-            {Number(c.completed_jobs) > 0 && (
-              <span>
-                <strong>{c.completed_jobs}</strong>
-                <small>Jobs completed</small>
-              </span>
-            )}
-            {Number(c.job_review_count) > 0 && (
-              <span>
-                <strong>{Number(c.job_rating).toFixed(1)}</strong>
-                <small>{c.job_review_count} job reviews</small>
-              </span>
-            )}
-            {Number(c.project_count) > 0 && (
-              <span>
-                <strong>{c.project_count}</strong>
-                <small>Project examples</small>
-              </span>
-            )}
+        {(Number(c.completed_jobs) > 0 || Number(c.project_count) > 0) && (
+          <p className="company-wide-record">
+            {Number(c.completed_jobs) > 0 && c.completed_jobs + " jobs completed"}
+            {Number(c.completed_jobs) > 0 && Number(c.project_count) > 0 && " · "}
+            {Number(c.project_count) > 0 && c.project_count + " project examples"}
+          </p>
+        )}
+      </div>
+      <div className="company-wide-details">
+        {areas.length > 0 && (
+          <div className="company-wide-fact">
+            <span>Service area</span>
+            <strong>{areas.slice(0, 2).join(" · ")}{areas.length > 2 ? " +" + (areas.length - 2) + " more" : ""}</strong>
           </div>
-        ) : services.length > 0 || areas.length > 0 ? (
-          <div className="company-evidence company-evidence-real">
-            {services.length > 0 && (
-              <Link to={href + "#services"}>
-                <strong>{services.length}</strong>
-                <small>Services & offerings</small>
-              </Link>
-            )}
-            {areas.length > 0 && (
-              <Link to={href + "#coverage"}>
-                <Icon name="location" size={16} />
-                <span>
-                  {areas.slice(0, 2).join(" · ")}
-                  {areas.length > 2 ? ` +${areas.length - 2} more` : ""}
-                  <small>Service & supply area</small>
-                </span>
-              </Link>
-            )}
+        )}
+        {c.certifications?.length ? (
+          <div className="company-wide-fact">
+            <span>Credential</span>
+            <Link to={href + "#credentials"}>{c.certifications[0].title}</Link>
           </div>
         ) : null}
-        {hasWorkRecord && areas.length > 0 && (
-          <p className="company-card-area">
-            <Icon name="location" size={15} />
-            Serves {areas.slice(0, 2).join(" · ")}
-            {areas.length > 2 ? ` +${areas.length - 2} more` : ""}
-          </p>
-        )}
-        {c.availability?.trim() && (
-          <p className="company-card-area">
-            <Icon name="availability" size={15} />
-            {c.availability}
-          </p>
-        )}
-        {(!!c.certifications?.length || !!c.events?.length) && (
-          <div className="company-credential-badges">
-            {c.certifications?.slice(0, 2).map((credential) => (
-              <Link to={href + "#credentials"} key={credential.id}>
-                <Icon name="credential" size={17} />
-                <span>
-                  {credential.title}
-                  {credential.scope !== "company" && (
-                    <small>
-                      {credential.scope === "personnel"
-                        ? "Personnel qualification"
-                        : "Product certification"}
-                    </small>
-                  )}
-                </span>
-              </Link>
-            ))}
-            <CompanyEvents events={c.events} compact />
+        {c.events?.length ? (
+          <div className="company-wide-fact">
+            <span>Event</span>
+            <strong>{c.events[0].name} {c.events[0].year} · {c.events[0].participation[0].toUpperCase() + c.events[0].participation.slice(1)}</strong>
           </div>
-        )}
+        ) : null}
         <div className="company-card-actions">
           <Link className="cd-button cd-view-company" to={href}>
-            View company
-            <Icon name="arrow-right" size={16} />
+            View company <Icon name="arrow-right" size={18} />
           </Link>
           {c.on_colabb && c.id !== ownCompanyId && (
-            <button
-              className="cd-button cd-follow-button"
-              aria-pressed={following}
-              disabled={followDisabled}
-              onClick={onFollow}
-            >
-              {following ? <Check size={16} /> : <Plus size={16} />}{" "}
+            <button className="company-wide-follow" aria-pressed={following}
+              disabled={followDisabled} onClick={onFollow}>
+              {following ? <Check size={15} /> : <Plus size={15} />}
               {following ? "Following" : "Follow"}
             </button>
           )}
