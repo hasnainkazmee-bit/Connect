@@ -253,7 +253,10 @@ export function NetworkComposer({
         editId ||
         !draftId ||
         !ready.current ||
-        (!body.body.trim() && !body.title.trim() && !body.file_ids.length) ||
+        (!body.body.trim() &&
+          !body.title.trim() &&
+          !body.file_ids.length &&
+          version.current === 0) ||
         lastSaved.current === JSON.stringify(body)
       )
         return;
