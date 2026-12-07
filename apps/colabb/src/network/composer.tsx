@@ -672,42 +672,11 @@ export function NetworkComposer({
                 <strong>{bootstrap.viewer.company?.name}</strong>
                 <small>
                   {bootstrap.viewer.name} ·{" "}
-                  {community?.visibility === "private"
-                    ? "Members only"
+                  {community
+                    ? `In ${community.name}`
                     : "Public"}
                 </small>
               </div>
-              {!editId && (
-                <label>
-                  Posting to
-                  <select
-                    value={input.community_id || ""}
-                    disabled={files.length > 0 || uploads.length > 0}
-                    onChange={(e) => {
-                      update({
-                        community_id: e.target.value || undefined,
-                        kind: "post",
-                        post_type_id: undefined,
-                        post_type_version: undefined,
-                        topic_id: undefined,
-                        topic_version: undefined,
-                        answers: [],
-                      });
-                    }}
-                  >
-                    {bootstrap.viewer.can_publish && (
-                      <option value="">Company profile</option>
-                    )}
-                    {bootstrap.communities
-                      .filter((c) => c.can_post)
-                      .map((c) => (
-                        <option value={c.id} key={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              )}
             </header>
             {community && (
               <div className="nw-compose-topic">
