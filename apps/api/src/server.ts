@@ -111,9 +111,17 @@ const networkWriteLimit = rateLimit({
   limit: 100,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  skip: (req) => ["GET", "HEAD", "OPTIONS"].includes(req.method),
+  skip: (req) => ["GET", "HEAD", "OPTIONS"].includes(req.method) || req.path === "/files/chunks",
   message: { error: "Please slow down and try again." },
 });
+const networkChunkLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 240,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many upload parts. Please try again in a minute." },
+});
+app.use("/api/network-v2/files/chunks", networkChunkLimit);
 app.use("/api/network-v2", networkWriteLimit, networkProxy);
 app.use("/api/jobs", (req, res) => {
   const target = new URL(

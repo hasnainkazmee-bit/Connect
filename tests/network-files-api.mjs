@@ -268,6 +268,57 @@ const publicPost = await call(n + "/posts", owner, "POST", {
   media_format: "4:5",
   comments_open: true,
 });
+const commentMarker = Buffer.alloc(65535);
+commentMarker.set([0xff, 0xfe, 0xff, 0xfd]);
+const largeImage = Buffer.concat([
+  image.subarray(0, -2),
+  ...Array.from({ length: 16 }, () => commentMarker),
+  image.subarray(-2),
+]);
+const largeUploadId = randomUUID(), chunkSize = 768 * 1024;
+const partCount = Math.ceil(largeImage.length / chunkSize);
+for (let part = 0; part < partCount; part++) {
+  const response = await fetch(base + n + "/files/chunks?" + new URLSearchParams({
+    name: "large-rooftop.jpg", purpose: "post", upload_id: largeUploadId,
+    part: String(part), total: String(partCount),
+  }), {
+    method: "POST",
+    headers: { cookie: owner.cookie, "content-type": "application/octet-stream" },
+    body: largeImage.subarray(part * chunkSize, (part + 1) * chunkSize),
+  });
+  assert.equal(response.status, 200, await response.text());
+  checks++;
+}
+const { file: largePhoto } = await upload(owner, {
+  name: "large-rooftop.jpg", upload_id: largeUploadId, parts: String(partCount),
+}, Buffer.alloc(0), "image/jpeg");
+const largeRead = await fetch(base + largePhoto.url, { headers: { cookie: owner.cookie } });
+assert.equal(largeRead.status, 200);
+assert.deepEqual(Buffer.from(await largeRead.arrayBuffer()), largeImage);
+checks += 2;
+const { file: secondPhoto } = await upload(owner, { name: "second-rooftop.jpg" }, image, "image/jpeg");
+const { post: album } = await call(n + "/posts", owner, "POST", {
+  client_id: randomUUID(), kind: "post", title: "", body: "Two views of the rooftop.",
+  answers: [], file_ids: [largePhoto.id, secondPhoto.id],
+  media_format: "4:5", comments_open: true,
+});
+assert.deepEqual(album.files.map((f) => f.id), [largePhoto.id, secondPhoto.id]);
+checks++;
+const clipBytes = await fs.readFile("tests/fixtures/clip.webm");
+const { file: clip } = await upload(owner, { name: "clip.webm" }, clipBytes, "video/webm");
+const { post: videoPost } = await call(n + "/posts", owner, "POST", {
+  client_id: randomUUID(), kind: "post", title: "", body: "A short site clip.",
+  answers: [], file_ids: [clip.id], media_format: "4:5", comments_open: true,
+});
+assert.equal(videoPost.files[0].mime_type, "video/webm");
+checks++;
+const clipRead = await fetch(base + clip.url, {
+  headers: { cookie: owner.cookie, range: "bytes=0-1023" },
+});
+assert.equal(clipRead.status, 206);
+assert.equal(clipRead.headers.get("content-range"), `bytes 0-1023/${clipBytes.length}`);
+assert.deepEqual(Buffer.from(await clipRead.arrayBuffer()), clipBytes.subarray(0, 1024));
+checks += 3;
 if (process.env.NETWORK_UI_FIXTURES)
   await fs.writeFile(
     process.env.NETWORK_UI_FIXTURES,

@@ -955,12 +955,12 @@ body.nw-enabled .app-main {
 }
 .nw-root .nw-approved-shell {
   display: grid;
-  grid-template-columns: 218px minmax(0, 1fr) 276px;
+  grid-template-columns: 205px minmax(0, 1fr) 260px;
   width: 100%;
-  max-width: 1480px;
+  max-width: 1230px;
   height: 100%;
-  padding: 24px;
-  gap: 24px;
+  padding: 18px;
+  gap: 18px;
   margin: 0 auto;
   align-items: start;
   overflow: hidden;
@@ -1794,9 +1794,9 @@ body.nw-enabled .app-main {
 }
 @media (max-width: 1250px) {
   .nw-root .nw-approved-shell {
-    grid-template-columns: 195px minmax(0, 1fr) 248px;
-    gap: 18px;
-    padding: 20px;
+    grid-template-columns: 190px minmax(0, 1fr) 240px;
+    gap: 16px;
+    padding: 16px;
   }
   .nw-root .nw-context .nw-panel {
     padding: 18px 15px;
@@ -1820,8 +1820,8 @@ body.nw-enabled .app-main {
 }
 @media (max-width: 1080px) {
   .nw-root .nw-approved-shell {
-    grid-template-columns: 200px minmax(0, 1fr);
-    max-width: 1000px;
+    grid-template-columns: 190px minmax(0, 1fr);
+    max-width: 900px;
   }
   .nw-root .nw-approved-shell > .nw-context {
     display: none;
@@ -2119,4 +2119,16 @@ body.nw-enabled .app-main {
   height: 100%;
   object-fit: cover;
   border-radius: 0;
+}
+@media (min-width: 821px) {
+  .nw-root .nw-feed-stream .nw-post .nw-gallery-slide {
+    aspect-ratio: auto;
+    height: min(36vh, 330px);
+    min-height: 250px;
+  }
+  .nw-root .nw-feed-stream .nw-post .nw-video video {
+    max-height: min(36vh, 330px);
+    min-height: 250px;
+    aspect-ratio: auto;
+  }
 }

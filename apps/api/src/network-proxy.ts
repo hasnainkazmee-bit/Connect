@@ -28,7 +28,7 @@ export const networkProxy: RequestHandler = (req, res) => {
       method: req.method,
       path: req.originalUrl.slice(4),
       headers,
-      timeout: 120000,
+      timeout: 300000,
     },
     (response) => {
       res.status(response.statusCode || 502);

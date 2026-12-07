@@ -8,7 +8,9 @@ export async function api<T = any>(
   options.signal?.addEventListener("abort", abort, { once: true });
   const timer = window.setTimeout(
     abort,
-    options.body instanceof FormData ? 120000 : 30000,
+    options.body instanceof FormData || options.body instanceof Blob
+      ? 300000
+      : 30000,
   );
   try {
     const response = await fetch("/api" + path, {
@@ -38,7 +40,9 @@ export async function api<T = any>(
     const data = await response.json().catch(() => null);
     if (!response.ok)
       throw new Error(
-        data?.error ||
+        (response.status === 413
+          ? "This file is larger than the upload route allows. Choose a smaller file or try again after the upload service is fixed."
+          : data?.error) ||
           "Colabb couldn’t complete that request. Please try again.",
       );
     if (data === null)

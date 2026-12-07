@@ -64,6 +64,7 @@ type Upload = {
   replaces?: string;
   state: "uploading" | "error";
   error?: string;
+  progress?: number;
 };
 export function NetworkComposer({
   draftId,
@@ -361,17 +362,16 @@ export function NetworkComposer({
     id: string = crypto.randomUUID(),
     replaces?: string,
   ) {
+    const video = ["video/mp4", "video/webm"].includes(file.type);
     if (
-      !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(
-        file.type,
-      ) ||
-      file.size > 12 * 1024 * 1024
+      !["image/jpeg", "image/png", "image/webp", "application/pdf", "video/mp4", "video/webm"].includes(file.type) ||
+      file.size > (video ? 100 : 12) * 1024 * 1024
     ) {
-      setError(`${file.name}: choose a JPG, PNG, WebP or PDF up to 12 MB.`);
+      setError(`${file.name}: choose a JPG, PNG, WebP or PDF up to 12 MB, or an MP4/WebM video up to 100 MB.`);
       return;
     }
-    // Reserve the album position before the request starts. Parallel uploads and
-    // retries can finish in any order; adjusting a photo keeps its original slot.
+    // Reserve the album position before the request starts. Retries and photo
+    // adjustments keep their original place in the carousel.
     if (!attachmentOrder.current.has(id)) {
       attachmentOrder.current.set(
         id,
@@ -390,10 +390,28 @@ export function NetworkComposer({
         upload_id: id,
         ...(input.community_id ? { community_id: input.community_id } : {}),
       });
+      const chunkSize = 768 * 1024;
+      const parts = Math.ceil(file.size / chunkSize);
+      if (parts > 1) {
+        for (let part = 0; part < parts; part++) {
+          const chunkQuery = new URLSearchParams(q);
+          chunkQuery.set("part", String(part));
+          chunkQuery.set("total", String(parts));
+          await networkApi(`/files/chunks?${chunkQuery}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: file.slice(part * chunkSize, (part + 1) * chunkSize),
+          });
+          setUploads((rows) => rows.map((row) => row.id === id
+            ? { ...row, progress: Math.round(((part + 1) / parts) * 100) }
+            : row));
+        }
+        q.set("parts", String(parts));
+      }
       const r = await networkApi<{ file: NetworkAttachment }>(`/files?${q}`, {
         method: "POST",
         headers: { "Content-Type": file.type },
-        body: file,
+        body: parts > 1 ? new Blob([], { type: file.type }) : file,
       });
       attachmentOrder.current.set(r.file.id, attachmentOrder.current.get(id)!);
       const position = (fileId: string) =>
@@ -429,11 +447,19 @@ export function NetworkComposer({
     if (!list) return;
     setError("");
     const chosen = Array.from(list);
+    if (
+      (chosen.some((file) => file.type.startsWith("video/")) &&
+        (chosen.length !== 1 || files.length > 0 || uploads.length > 0)) ||
+      files.some((file) => file.mime_type.startsWith("video/"))
+    ) {
+      setError("A video must be the only attachment on a post.");
+      return;
+    }
     if (chosen.length + files.length + uploads.length > 10) {
       setError("You can add up to 10 photos and documents to a post.");
       return;
     }
-    for (const file of chosen) void uploadFile(file);
+    for (const file of chosen) await uploadFile(file);
   }
   async function removeFile(file: NetworkAttachment) {
     setFiles((rows) => rows.filter((f) => f.id !== file.id));
@@ -910,7 +936,9 @@ export function NetworkComposer({
                 <span>
                   {upload.file.name}
                   <small>
-                    {upload.state === "uploading" ? "Uploading…" : upload.error}
+                    {upload.state === "uploading"
+                      ? `Uploading${upload.progress ? ` · ${upload.progress}%` : "…"}`
+                      : upload.error}
                   </small>
                 </span>
                 {upload.state === "error" && (
@@ -942,11 +970,11 @@ export function NetworkComposer({
               <div className="nw-compose-add">
                 <label className="nw-upload">
                   <ImagePlus size={20} />
-                  <span>Add photos or documents</span>
+                  <span>Add photos, video or documents</span>
                   <input
                     type="file"
                     multiple
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf"
                     onChange={(e) => {
                       void addFiles(e.target.files);
                       e.target.value = "";
@@ -965,7 +993,7 @@ export function NetworkComposer({
                   <p>
                     Choose one frame for your album. Adjust each photo before
                     posting. JPG, PNG, WebP or PDF · 12 MB per file · Up to 10
-                    files.
+                    files, or one MP4/WebM video up to 100 MB.
                   </p>
                 </details>
               </div>

@@ -33,7 +33,8 @@ export function NetworkMedia({
   fileUrl?: (file: NetworkAttachment) => string;
 }) {
   const images = files.filter((f) => f.mime_type.startsWith("image/")),
-    documents = files.filter((f) => !f.mime_type.startsWith("image/"));
+    videos = files.filter((f) => f.mime_type.startsWith("video/")),
+    documents = files.filter((f) => !f.mime_type.startsWith("image/") && !f.mime_type.startsWith("video/"));
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const go = (next: number) => {
@@ -147,6 +148,14 @@ export function NetworkMedia({
           )}
         </div>
       )}
+      {videos.map((file) => (
+        <div className="nw-video" key={file.id}>
+          <video controls playsInline preload="metadata" aria-label={file.name} src={fileUrl(file)} />
+          <button type="button" className="nw-video-expand" onClick={() => onOpen(file)} aria-label={`Open ${file.name} full screen`}>
+            <Maximize2 size={16} />
+          </button>
+        </div>
+      ))}
       {documents.length > 0 && (
         <div className="nw-documents">
           {documents.map((file) => (
@@ -212,6 +221,8 @@ export function NetworkFileViewer({ id }: { id: string }) {
       <div className="nw-file-canvas">
         {mime.startsWith("image/") ? (
           <img src={url} alt={name} />
+        ) : mime.startsWith("video/") ? (
+          <video src={url} controls playsInline preload="metadata" aria-label={name} />
         ) : mime === "application/pdf" ? (
           <iframe src={`${url}?preview=1#toolbar=1`} title={name} />
         ) : (

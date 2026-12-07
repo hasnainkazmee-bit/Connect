@@ -2,14 +2,23 @@
 //! published bytes inherit the current post/community access, never a public URL.
 use super::network::{community_access, context, post_access, Context};
 use super::*;
+use axum::body::Body;
+use tokio::io::{AsyncReadExt, AsyncSeekExt};
+use tokio_stream::wrappers::ReceiverStream;
 
 const MAX_FILE: usize = 12 * 1024 * 1024;
+const MAX_VIDEO: usize = 100 * 1024 * 1024;
+const CHUNK_SIZE: usize = 768 * 1024;
+const MAX_PARTS: usize = MAX_VIDEO.div_ceil(CHUNK_SIZE);
 #[derive(Deserialize)]
 pub(super) struct UploadQuery {
     name: String,
     community_id: Option<String>,
     purpose: Option<String>,
     upload_id: Option<String>,
+    parts: Option<usize>,
+    part: Option<usize>,
+    total: Option<usize>,
 }
 #[derive(Deserialize)]
 pub(super) struct ReadQuery {
@@ -20,7 +29,11 @@ pub(super) fn routes() -> Router<Arc<App>> {
     Router::new()
         .route(
             "/network-v2/files",
-            post(upload).layer(DefaultBodyLimit::max(MAX_FILE)),
+            post(upload).layer(DefaultBodyLimit::max(MAX_VIDEO)),
+        )
+        .route(
+            "/network-v2/files/chunks",
+            post(upload_chunk).layer(DefaultBodyLimit::max(CHUNK_SIZE)),
         )
         .route("/network-v2/files/{id}", get(read).delete(remove))
 }
@@ -33,8 +46,38 @@ pub(super) fn start_cleanup(app: Arc<App>) {
             if let Err(error) = cleanup(&app).await {
                 eprintln!("Network orphan cleanup failed: {error:?}");
             }
+            if let Err(error) = cleanup_chunks(&app).await {
+                eprintln!("Network chunk cleanup failed: {error:?}");
+            }
         }
     });
+}
+async fn cleanup_chunks(app: &App) -> std::io::Result<()> {
+    let base = app.uploads.join("network-chunks");
+    let Ok(mut owners) = tokio::fs::read_dir(&base).await else {
+        return Ok(());
+    };
+    while let Some(owner) = owners.next_entry().await? {
+        if !owner.file_type().await?.is_dir() {
+            continue;
+        }
+        let mut uploads = tokio::fs::read_dir(owner.path()).await?;
+        while let Some(upload) = uploads.next_entry().await? {
+            if !upload.file_type().await?.is_dir() {
+                continue;
+            }
+            let age = upload
+                .metadata()
+                .await?
+                .modified()?
+                .elapsed()
+                .unwrap_or_default();
+            if age.as_secs() > 24 * 3600 {
+                let _ = tokio::fs::remove_dir_all(upload.path()).await;
+            }
+        }
+    }
+    Ok(())
 }
 async fn cleanup(app: &App) -> Result<()> {
     let keys: Vec<String> = sqlx::query_scalar("DELETE FROM network_files f WHERE f.created_at < now()-interval '7 days' AND NOT EXISTS(SELECT 1 FROM network_post_files pf WHERE pf.file_id=f.id) AND NOT EXISTS(SELECT 1 FROM network_communities c WHERE c.cover_file_id=f.id) AND NOT EXISTS(SELECT 1 FROM network_drafts d WHERE d.author_id=f.owner_user_id AND d.company_id=f.company_id AND COALESCE(d.body->'file_ids','[]'::jsonb) ? f.id::text) RETURNING storage_key")
@@ -72,6 +115,28 @@ fn media_type(bytes: &[u8]) -> Option<&'static str> {
         && [b"VP8 ".as_slice(), b"VP8L".as_slice(), b"VP8X".as_slice()].contains(&&bytes[12..16])
     {
         Some("image/webp")
+    } else if bytes.len() >= 16
+        && &bytes[4..8] == b"ftyp"
+        && u32::from_be_bytes(bytes[..4].try_into().ok()?) >= 16
+        && [
+            b"isom".as_slice(),
+            b"iso2",
+            b"mp41",
+            b"mp42",
+            b"avc1",
+            b"M4V ",
+            b"3gp4",
+            b"3gp5",
+        ]
+        .contains(&&bytes[8..12])
+    {
+        Some("video/mp4")
+    } else if bytes.starts_with(&[0x1a, 0x45, 0xdf, 0xa3])
+        && bytes[..bytes.len().min(4096)]
+            .windows(4)
+            .any(|w| w == b"webm")
+    {
+        Some("video/webm")
     } else {
         None
     }
@@ -85,14 +150,9 @@ fn safe_name(s: &str) -> Result<String> {
     }
     Ok(s.to_owned())
 }
-async fn upload(
-    State(app): State<Arc<App>>,
-    headers: HeaderMap,
-    Query(q): Query<UploadQuery>,
-    bytes: Bytes,
-) -> Result<Json<Value>> {
+async fn upload_context(app: &App, headers: &HeaderMap, q: &UploadQuery) -> Result<Context> {
     let ctx = context(&app, &headers).await?;
-    let company = ctx.actor.company.as_deref().ok_or_else(forbidden)?;
+    ctx.actor.company.as_deref().ok_or_else(forbidden)?;
     if ctx.actor.account_type != "company" {
         return Err(forbidden());
     }
@@ -102,7 +162,7 @@ async fn upload(
             "Verify your email before uploading.",
         ));
     }
-    let name = safe_name(&q.name)?;
+    safe_name(&q.name)?;
     let purpose = q.purpose.as_deref().unwrap_or("post");
     if !["post", "cover"].contains(&purpose) {
         return Err(bad("Choose a valid file destination."));
@@ -121,10 +181,112 @@ async fn upload(
     } else if !matches!(ctx.actor.role.as_deref(), Some("owner" | "admin")) {
         return Err(forbidden());
     }
-    if bytes.is_empty() || bytes.len() > MAX_FILE {
-        return Err(bad("Each file must be no larger than 12 MB."));
+    Ok(ctx)
+}
+fn chunk_dir(app: &App, user: &str, upload_id: &str) -> Result<std::path::PathBuf> {
+    checked_id(user)?;
+    checked_id(upload_id)?;
+    Ok(app
+        .uploads
+        .join("network-chunks")
+        .join(user)
+        .join(upload_id))
+}
+async fn upload_chunk(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+    Query(q): Query<UploadQuery>,
+    bytes: Bytes,
+) -> Result<Json<Value>> {
+    let ctx = upload_context(&app, &headers, &q).await?;
+    let id = q
+        .upload_id
+        .as_deref()
+        .ok_or_else(|| bad("An upload ID is required."))?;
+    let part = q.part.ok_or_else(|| bad("Choose an upload part."))?;
+    let total = q
+        .total
+        .ok_or_else(|| bad("Choose the number of upload parts."))?;
+    if total == 0
+        || total > MAX_PARTS
+        || part >= total
+        || bytes.is_empty()
+        || bytes.len() > CHUNK_SIZE
+    {
+        return Err(bad("This upload part is invalid or too large."));
     }
-    let mime = media_type(&bytes).ok_or_else(|| bad("Upload a JPEG, PNG, WebP image or PDF."))?;
+    let dir = chunk_dir(&app, &ctx.actor.user, id)?;
+    tokio::fs::create_dir_all(&dir).await.map_err(|_| {
+        Error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The upload could not be stored.",
+        )
+    })?;
+    let temporary = dir.join(format!("{part:03}.tmp"));
+    let final_path = dir.join(format!("{part:03}"));
+    tokio::fs::write(&temporary, &bytes).await.map_err(|_| {
+        Error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The upload could not be stored.",
+        )
+    })?;
+    tokio::fs::rename(&temporary, &final_path)
+        .await
+        .map_err(|_| {
+            Error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "The upload could not be stored.",
+            )
+        })?;
+    Ok(Json(json!({"ok": true, "part": part})))
+}
+async fn upload(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+    Query(q): Query<UploadQuery>,
+    bytes: Bytes,
+) -> Result<Json<Value>> {
+    let ctx = upload_context(&app, &headers, &q).await?;
+    let company = ctx.actor.company.as_deref().ok_or_else(forbidden)?;
+    let name = safe_name(&q.name)?;
+    let purpose = q.purpose.as_deref().unwrap_or("post");
+    let chunk_directory = if let Some(parts) = q.parts {
+        if parts == 0 || parts > MAX_PARTS || !bytes.is_empty() {
+            return Err(bad("This upload is invalid."));
+        }
+        let id = q
+            .upload_id
+            .as_deref()
+            .ok_or_else(|| bad("An upload ID is required."))?;
+        Some((chunk_dir(&app, &ctx.actor.user, id)?, parts))
+    } else {
+        None
+    };
+    let bytes = if let Some((dir, parts)) = &chunk_directory {
+        let mut whole = Vec::new();
+        for part in 0..*parts {
+            let next = tokio::fs::read(dir.join(format!("{part:03}")))
+                .await
+                .map_err(|_| bad("An upload part is missing. Try the upload again."))?;
+            if next.is_empty() || next.len() > CHUNK_SIZE || whole.len() + next.len() > MAX_VIDEO {
+                return Err(bad("This upload is too large or incomplete."));
+            }
+            whole.extend_from_slice(&next);
+        }
+        Bytes::from(whole)
+    } else {
+        bytes
+    };
+    if bytes.is_empty() || bytes.len() > MAX_VIDEO {
+        return Err(bad(
+            "Videos must be under 100 MB; photos and PDFs under 12 MB.",
+        ));
+    }
+    let mime =
+        media_type(&bytes).ok_or_else(|| bad("Upload a JPG, PNG, WebP, MP4, WebM or PDF file."))?;
+    if bytes.len() > MAX_FILE && !mime.starts_with("video/") {
+        return Err(bad("Photos and PDFs must be under 12 MB."));
+    }
     let declared = headers
         .get(header::CONTENT_TYPE)
         .and_then(|h| h.to_str().ok())
@@ -132,7 +294,7 @@ async fn upload(
         .split(';')
         .next()
         .unwrap_or("");
-    if mime != declared || (purpose == "cover" && mime == "application/pdf") {
+    if mime != declared || (purpose == "cover" && !mime.starts_with("image/")) {
         return Err(bad("The file contents do not match the selected format."));
     }
     let (width, height) = if mime == "image/png" {
@@ -219,6 +381,9 @@ async fn upload(
                 let _ = tokio::fs::remove_file(path).await;
                 return Err(e.into());
             }
+            if let Some((dir, _)) = chunk_directory {
+                let _ = tokio::fs::remove_dir_all(dir).await;
+            }
             Ok(Json(json!({"file":file_value(&r)})))
         }
         Err(e) => {
@@ -277,9 +442,11 @@ async fn read(
     let r = readable(&app, &id, &ctx).await?;
     let key: String = r.get("storage_key");
     checked_id(&key)?;
-    let bytes = tokio::fs::read(app.uploads.join("network").join(key))
+    let path = app.uploads.join("network").join(key);
+    let mut file = tokio::fs::File::open(&path)
         .await
         .map_err(|_| file_error())?;
+    let size = file.metadata().await.map_err(|_| file_error())?.len();
     let mime: String = r.get("mime_type");
     let name: String = r.get("original_name");
     let encoded: String = name
@@ -292,24 +459,108 @@ async fn read(
             }
         })
         .collect();
-    let disposition = if q.preview.as_deref() == Some("1") || mime.starts_with("image/") {
+    let disposition = if q.preview.as_deref() == Some("1")
+        || mime.starts_with("image/")
+        || mime.starts_with("video/")
+    {
         "inline"
     } else {
         "attachment"
     };
-    Ok((
-        [
-            (header::CONTENT_TYPE, mime),
-            (
-                header::CONTENT_DISPOSITION,
-                format!("{disposition}; filename=\"attachment\"; filename*=UTF-8''{encoded}"),
-            ),
-            (header::CACHE_CONTROL, "private, no-store".into()),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
-        ],
-        bytes,
-    )
-        .into_response())
+    let range = if mime.starts_with("video/") {
+        headers
+            .get(header::RANGE)
+            .and_then(|v| v.to_str().ok())
+            .map(|v| parse_range(v, size))
+            .transpose()?
+    } else {
+        None
+    };
+    let (start, end) = range.unwrap_or((0, size.saturating_sub(1)));
+    let length = if size == 0 { 0 } else { end - start + 1 };
+    file.seek(std::io::SeekFrom::Start(start))
+        .await
+        .map_err(|_| file_error())?;
+    let (tx, rx) = tokio::sync::mpsc::channel::<std::io::Result<Bytes>>(2);
+    tokio::spawn(async move {
+        let mut remaining = length;
+        let mut buffer = vec![0u8; 64 * 1024];
+        while remaining > 0 {
+            match file
+                .read(&mut buffer[..(remaining as usize).min(64 * 1024)])
+                .await
+            {
+                Ok(0) => break,
+                Ok(n) => {
+                    remaining -= n as u64;
+                    if tx
+                        .send(Ok(Bytes::copy_from_slice(&buffer[..n])))
+                        .await
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+                Err(e) => {
+                    let _ = tx.send(Err(e)).await;
+                    break;
+                }
+            }
+        }
+    });
+    let mut response = Response::builder()
+        .status(if range.is_some() {
+            StatusCode::PARTIAL_CONTENT
+        } else {
+            StatusCode::OK
+        })
+        .header(header::CONTENT_TYPE, mime)
+        .header(
+            header::CONTENT_DISPOSITION,
+            format!("{disposition}; filename=\"attachment\"; filename*=UTF-8''{encoded}"),
+        )
+        .header(header::CACHE_CONTROL, "private, no-store")
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .header(header::CONTENT_LENGTH, length.to_string())
+        .header(header::ACCEPT_RANGES, "bytes");
+    if range.is_some() {
+        response = response.header(header::CONTENT_RANGE, format!("bytes {start}-{end}/{size}"));
+    }
+    Ok(response
+        .body(Body::from_stream(ReceiverStream::new(rx)))
+        .map_err(|_| file_error())?)
+}
+fn parse_range(value: &str, size: u64) -> Result<(u64, u64)> {
+    let invalid = || {
+        Error(
+            StatusCode::RANGE_NOT_SATISFIABLE,
+            "The requested video range is unavailable.",
+        )
+    };
+    let range = value.strip_prefix("bytes=").ok_or_else(invalid)?;
+    if range.contains(',') || size == 0 {
+        return Err(invalid());
+    }
+    let (first, last) = range.split_once('-').ok_or_else(invalid)?;
+    let (start, end) = if first.is_empty() {
+        let suffix: u64 = last.parse().map_err(|_| invalid())?;
+        if suffix == 0 {
+            return Err(invalid());
+        }
+        (size.saturating_sub(suffix), size - 1)
+    } else {
+        let start: u64 = first.parse().map_err(|_| invalid())?;
+        let end = if last.is_empty() {
+            size - 1
+        } else {
+            last.parse::<u64>().map_err(|_| invalid())?.min(size - 1)
+        };
+        (start, end)
+    };
+    if start >= size || end < start {
+        return Err(invalid());
+    }
+    Ok((start, end))
 }
 async fn remove(
     State(app): State<Arc<App>>,
@@ -356,5 +607,13 @@ mod tests {
         assert!(safe_name("../../secret").is_err());
         assert!(safe_name("report\r\nHeader: x").is_err());
         assert_eq!(safe_name("Roof plan.pdf").unwrap(), "Roof plan.pdf");
+    }
+    #[test]
+    fn video_ranges_support_seek_and_suffix() {
+        assert_eq!(parse_range("bytes=0-9", 100).unwrap(), (0, 9));
+        assert_eq!(parse_range("bytes=50-", 100).unwrap(), (50, 99));
+        assert_eq!(parse_range("bytes=-10", 100).unwrap(), (90, 99));
+        assert!(parse_range("bytes=100-", 100).is_err());
+        assert!(parse_range("bytes=0-1,3-4", 100).is_err());
     }
 }

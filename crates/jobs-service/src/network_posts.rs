@@ -105,13 +105,16 @@ async fn attach(
     ids: &[String],
 ) -> Result<()> {
     for (order, id) in ids.iter().enumerate() {
-        let row=sqlx::query("SELECT owner_user_id::text,company_id::text,community_id::text,purpose FROM network_files WHERE id=$1::uuid FOR UPDATE").bind(id).fetch_optional(&mut **tx).await?.ok_or_else(||bad("An attachment is missing. Upload it again."))?;
+        let row=sqlx::query("SELECT owner_user_id::text,company_id::text,community_id::text,purpose,mime_type FROM network_files WHERE id=$1::uuid FOR UPDATE").bind(id).fetch_optional(&mut **tx).await?.ok_or_else(||bad("An attachment is missing. Upload it again."))?;
         if row.get::<String, _>("owner_user_id") != c.actor.user
             || Some(row.get::<String, _>("company_id").as_str()) != c.actor.company.as_deref()
             || row.get::<Option<String>, _>("community_id").as_deref() != community
             || row.get::<String, _>("purpose") != "post"
         {
             return Err(forbidden());
+        }
+        if row.get::<String, _>("mime_type").starts_with("video/") && ids.len() != 1 {
+            return Err(bad("A video must be the only attachment on a post."));
         }
         let used: bool = sqlx::query_scalar(
             "SELECT EXISTS(SELECT 1 FROM network_post_files WHERE file_id=$1::uuid)",
