@@ -2,7 +2,7 @@
 .social-directory.cd-page {
   max-width: 1510px;
   padding: 42px 34px 60px;
-  background: #f7f7f7;
+  background: transparent;
 }
 .social-directory .cd-heading { margin-bottom: 30px; }
 .social-directory .cd-heading h1 {
