@@ -984,13 +984,14 @@ export function NetworkComposer({
                         <button
                           type="button"
                           className="nw-media-adjust"
+                          aria-label={`Adjust crop of ${selectedVisualFile.name}`}
+                          title="Adjust crop"
                           onClick={() => {
                             adjustAttempt.current = crypto.randomUUID();
                             setAdjust(selectedVisualFile);
                           }}
                         >
-                          <Pencil size={15} />
-                          Adjust
+                          <Pencil size={17} />
                         </button>
                       )}
                     {!hasVideo && (

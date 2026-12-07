@@ -2381,7 +2381,8 @@ body.nw-enabled .app-main {
 .nw-media-adjust {
   right: 14px;
   bottom: 17px;
-  padding: 0 11px;
+  width: 36px;
+  padding: 0;
 }
 .nw-media-remove:hover,
 .nw-media-adjust:hover,
