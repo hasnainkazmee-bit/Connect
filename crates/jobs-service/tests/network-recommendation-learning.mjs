@@ -138,7 +138,11 @@ try {
       ["Battery storage", "Equipment supply"],
       "Distributor",
     );
-    await company(`Installer ${i}`, ["Solar installation"], "Installer");
+    await company(
+      `Installer ${i}`,
+      ["Solar installation", "Battery storage"],
+      "Installer",
+    );
     await company(`Engineer ${i}`, ["Engineering"], "Other");
   }
   const index = (r, id) => r.items.findIndex((c) => c.id === id);
@@ -367,7 +371,7 @@ try {
   const after = await recs(rotation);
   assert.ok(
     ["installers", "engineers", "developers"].includes(after.heading.theme),
-    "Actual exposure rotates to a different relevant business family",
+    `Actual exposure rotates to a different relevant business family, received ${after.heading.theme}`,
   );
   assert.equal(
     after.policy.eligible,
