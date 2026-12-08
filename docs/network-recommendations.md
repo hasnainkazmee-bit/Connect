@@ -49,6 +49,9 @@ Phones show one card and a peek of the next, with native horizontal swiping and
 scroll snap. Desktop shows two cards with previous/next arrows, trackpad scrolling
 and keyboard arrows. The card count tracks the visible range. Following does not
 move the carousel; dismissed cards are removed.
+The module contains only its specific heading, logos, company names, one short
+relevance line, Follow buttons and navigation. There is no introductory paragraph
+or promotional footer.
 
 Only one module is allowed per Network page visit. An impression is recorded when
 at least half the module is visible in an active tab for 1.2 seconds. Server-side
@@ -81,8 +84,9 @@ the visible one. Images retain their existing lazy loading and video visibility 
 
 A follow targets the existing company ID, independently of listing ownership.
 The claim workflow changes that same row from unclaimed to managed, so followers
-remain and future posts enter their Following feeds. "Directory profile" identifies
-unclaimed cards; they are not presented as active Colabb teams. Existing company
+remain and future posts enter their Following feeds. Unclaimed company links
+include directory context, and their profile pages distinguish public listings
+from active Colabb teams. Existing company
 members' follows remain personal to their active company, rather than shared team
 preferences. Archived, blocked, self, and other-demo-realm targets are excluded.
 

@@ -2765,7 +2765,7 @@ body.nw-enabled .app-main {
 /* Company discovery uses the same post-card rhythm, with quiet controls. */
 .nw-feed-recommendations {
   margin-bottom: 20px;
-  padding: 20px;
+  padding: 18px;
   overflow: hidden;
 }
 .nw-feed-recommendations > header {
@@ -2775,28 +2775,15 @@ body.nw-enabled .app-main {
   align-items: flex-start;
 }
 .nw-feed-recommendations h2 {
-  font-size: 19px;
+  font-size: 17px;
   line-height: 1.3;
-  margin: 5px 0 6px;
+  margin: 2px 0 0;
   letter-spacing: -0.025em;
-}
-.nw-feed-recommendations header p {
-  margin: 0;
-  font-size: 12px;
-  color: #64727b;
-  line-height: 1.5;
-}
-.nw-recommend-eyebrow {
-  color: #9b440b;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 .nw-recommend-cards {
   display: flex;
   gap: 12px;
-  margin-top: 18px;
+  margin-top: 14px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
@@ -2820,7 +2807,7 @@ body.nw-enabled .app-main {
   flex: 0 0 calc((100% - 12px) / 2);
   box-sizing: border-box;
   scroll-snap-align: start;
-  padding: 16px;
+  padding: 14px;
   border: 1px solid #e1e5e8;
   border-radius: 12px;
   background: #fff;
@@ -2829,7 +2816,7 @@ body.nw-enabled .app-main {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
   text-decoration: none;
   color: inherit;
 }
@@ -2842,21 +2829,11 @@ body.nw-enabled .app-main {
   overflow: hidden;
   min-height: 40px;
 }
-.nw-recommend-type {
-  font-size: 10px;
-  line-height: 1.5;
-  color: #697780;
-  min-height: 30px;
-  margin-top: 2px;
-}
-.nw-recommend-type > span {
-  color: #7d878e;
-}
 .nw-recommend-reason {
-  margin: 10px 0 16px;
+  margin: 4px 0 12px;
   font-size: 12px;
   line-height: 1.55;
-  min-height: 38px;
+  min-height: 32px;
   color: #354e5b;
   flex: 1;
 }
@@ -2939,25 +2916,6 @@ body.nw-enabled .app-main {
   .nw-feed-loading svg {
     animation: none;
   }
-}
-.nw-feed-recommendations > footer {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
-  font-size: 10px;
-  line-height: 1.6;
-  color: #6b7881;
-}
-.nw-feed-recommendations > footer a {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: #233e4c;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  align-self: flex-start;
 }
 .nw-suggestion .nw-suggestion-copy small {
   line-height: 1.5;

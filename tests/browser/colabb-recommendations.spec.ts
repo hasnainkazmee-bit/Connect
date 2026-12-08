@@ -78,6 +78,8 @@ test("Company recommendations respect feed exposure, persistent feedback and dir
     await expect(module.getByRole("heading")).toHaveText(
       "Battery storage suppliers serving Ohio",
     );
+    await expect(module.locator("header p, footer")).toHaveCount(0);
+    expect((await module.boundingBox())!.height).toBeLessThan(400);
     const viewed = async () =>
       Number(
         (

@@ -330,6 +330,16 @@ function RecommendationCard({
   state: RecommendationState;
 }) {
   const card = useRef<HTMLElement>(null);
+  const reason = company.recommendation_reason || company.location || "";
+  const detail = reason.includes(" · serves ")
+    ? `Serves ${reason.split(" · serves ")[1]}`
+    : reason.includes(" · based in ")
+      ? `Based in ${reason.split(" · based in ")[1]}`
+      : reason === "Relevant to your open project needs"
+        ? "Matches your project needs"
+        : reason === "Similar to companies you follow"
+          ? "Similar to your follows"
+          : reason.replace(" · relevant to your company", "");
   useVisibleRecommendation(
     card,
     !state.hidden,
@@ -351,17 +361,19 @@ function RecommendationCard({
       >
         <X size={14} />
       </button>
-      <Link className="nw-recommend-identity" to={companyPath(company)}>
-        <CompanyLogo company={company} size={48} />
+      <Link
+        className="nw-recommend-identity"
+        to={companyPath(company)}
+        title={
+          !company.on_colabb
+            ? "Directory profile. Updates appear when their team joins."
+            : undefined
+        }
+      >
+        <CompanyLogo company={company} size={44} />
         <strong>{company.name}</strong>
       </Link>
-      <span className="nw-recommend-type">
-        {company.type || "Solar industry"}
-        {!company.on_colabb && <span> · Directory profile</span>}
-      </span>
-      <p className="nw-recommend-reason">
-        {company.recommendation_reason || company.location}
-      </p>
+      <p className="nw-recommend-reason">{detail}</p>
       <Follow company={company} state={state} fromFeed />
     </article>
   );
@@ -442,11 +454,7 @@ export function FeedCompanyRecommendations() {
       aria-roledescription="carousel"
     >
       <header>
-        <div>
-          <span className="nw-recommend-eyebrow">Build your network</span>
-          <h2>{state.heading.title}</h2>
-          <p>{state.heading.description}</p>
-        </div>
+        <h2>{state.heading.title}</h2>
         <button
           className="nw-icon"
           aria-label="Show fewer company suggestions"
@@ -503,16 +511,6 @@ export function FeedCompanyRecommendations() {
           </button>
         </div>
       </div>
-      <footer>
-        <span>
-          {cards.some((c) => !c.on_colabb)
-            ? "Follow now. See their updates when their team joins."
-            : "Stay connected to their work, news and ideas."}
-        </span>
-        <Link to="/providers">
-          Explore companies <ArrowUpRight size={13} />
-        </Link>
-      </footer>
       {state.error && (
         <p className="nw-error" role="alert">
           {state.error}
