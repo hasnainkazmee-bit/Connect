@@ -655,6 +655,9 @@ pub(super) async fn suggestions(app: &App, c: &Context, limit: usize) -> Result<
                 + 0.34 * business
                 + area
                 + 0.08 * quality;
+            // Hash-map dot products can differ by floating-point noise. Treat
+            // effectively equal profiles as ties so refreshes don't reorder them.
+            let score = (score * 1_000_000.).round() / 1_000_000.;
             let mut value = co.clone();
             value["recommendation_reason"] = json!(reason(
                 co,
