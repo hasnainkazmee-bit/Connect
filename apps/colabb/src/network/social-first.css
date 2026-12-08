@@ -1438,7 +1438,7 @@ body.nw-enabled .app-main {
 .nw-root .nw-comment-entry:focus-within {
   border-color: #a9b3b9;
 }
-.nw-root .nw-comment-entry textarea {
+.nw-root .nw-comments .nw-comment-entry textarea {
   display: block;
   min-height: 40px;
   max-height: 144px;
@@ -1985,7 +1985,7 @@ body.nw-enabled .app-main {
   .nw-root .nw-post > .nw-comments {
     padding: 14px 16px;
   }
-  .nw-root .nw-comment-entry textarea {
+  .nw-root .nw-comments .nw-comment-entry textarea {
     font-size: 16px;
     min-height: 44px;
     padding-block: 12px;

@@ -554,6 +554,8 @@ test("Compact comments support mentions, multiline text and phone editing", asyn
     ).toBeTruthy();
     const entry = await page.locator(".nw-comment-entry").boundingBox();
     expect(entry!.height).toBeLessThan(52);
+    await expect(input).toHaveCSS("border-top-width", "0px");
+    await expect(input).toHaveCSS("box-shadow", "none");
     const button = await send.boundingBox();
     expect(button!.y).toBeGreaterThanOrEqual(entry!.y);
     expect(button!.y + button!.height).toBeLessThanOrEqual(
