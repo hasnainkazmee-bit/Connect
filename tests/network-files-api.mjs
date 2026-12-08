@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
+import sharp from "sharp";
 import pg from "pg";
 const database = new URL(
   process.env.DATABASE_URL ||
@@ -63,11 +64,11 @@ async function account(name) {
     user: body.user.id,
     company: body.activeCompanyId,
   };
-  await call("/api/onboarding/complete", a, "POST", { followIds: [] });
   await db.query(
     "UPDATE users SET email_verified_at=now() WHERE id=$1 AND email=$2",
     [a.user, email],
   );
+  await call("/api/onboarding/complete", a, "POST", { followIds: [] });
   return a;
 }
 const n = "/api/network-v2";
@@ -194,7 +195,10 @@ for (const a of [owner, member]) {
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("x-frame-options"), "SAMEORIGIN");
   assert.match(r.headers.get("content-disposition"), /^inline/);
-  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal(
+    r.headers.get("cache-control"),
+    "private, no-cache, must-revalidate",
+  );
   assert.deepEqual(Buffer.from(await r.arrayBuffer()), pdf);
   checks += 5;
 }
@@ -258,6 +262,50 @@ const { file: photo } = await upload(
   image,
   "image/jpeg",
 );
+const actualSize = await sharp(image).metadata();
+assert.equal(photo.width, actualSize.width);
+assert.equal(photo.height, actualSize.height);
+checks += 2;
+for (const format of ["png", "webp"]) {
+  const bytes = await sharp(image).resize(900, 600).toFormat(format).toBuffer();
+  const { file: variant } = await upload(
+    owner,
+    { name: `dimension-check.${format}` },
+    bytes,
+    `image/${format}`,
+  );
+  assert.equal(variant.width, 900);
+  assert.equal(variant.height, 600);
+  const preview = await fetch(base + variant.url + "?width=320", {
+    headers: { cookie: owner.cookie },
+  });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.headers.get("content-type"), "image/webp");
+  assert.match(preview.headers.get("cache-control"), /private/);
+  const dimensions = await sharp(
+    Buffer.from(await preview.arrayBuffer()),
+  ).metadata();
+  assert.equal(dimensions.width, 320);
+  const etag = preview.headers.get("etag");
+  assert.ok(etag);
+  assert.equal(
+    (
+      await fetch(base + variant.url + "?width=320", {
+        headers: { cookie: owner.cookie, "if-none-match": etag },
+      })
+    ).status,
+    304,
+  );
+  assert.equal(
+    (
+      await fetch(base + variant.url + "?width=320", {
+        headers: { cookie: outsider.cookie, "if-none-match": etag },
+      })
+    ).status,
+    404,
+  );
+  checks += 8;
+}
 const publicPost = await call(n + "/posts", owner, "POST", {
   client_id: randomUUID(),
   kind: "post",
@@ -275,40 +323,110 @@ const largeImage = Buffer.concat([
   ...Array.from({ length: 16 }, () => commentMarker),
   image.subarray(-2),
 ]);
-const largeUploadId = randomUUID(), chunkSize = 768 * 1024;
+const largeUploadId = randomUUID(),
+  chunkSize = 768 * 1024;
 const partCount = Math.ceil(largeImage.length / chunkSize);
 for (let part = 0; part < partCount; part++) {
-  const response = await fetch(base + n + "/files/chunks?" + new URLSearchParams({
-    name: "large-rooftop.jpg", purpose: "post", upload_id: largeUploadId,
-    part: String(part), total: String(partCount),
-  }), {
-    method: "POST",
-    headers: { cookie: owner.cookie, "content-type": "application/octet-stream" },
-    body: largeImage.subarray(part * chunkSize, (part + 1) * chunkSize),
-  });
+  const response = await fetch(
+    base +
+      n +
+      "/files/chunks?" +
+      new URLSearchParams({
+        name: "large-rooftop.jpg",
+        purpose: "post",
+        upload_id: largeUploadId,
+        part: String(part),
+        total: String(partCount),
+      }),
+    {
+      method: "POST",
+      headers: {
+        cookie: owner.cookie,
+        "content-type": "application/octet-stream",
+      },
+      body: largeImage.subarray(part * chunkSize, (part + 1) * chunkSize),
+    },
+  );
   assert.equal(response.status, 200, await response.text());
   checks++;
 }
-const { file: largePhoto } = await upload(owner, {
-  name: "large-rooftop.jpg", upload_id: largeUploadId, parts: String(partCount),
-}, Buffer.alloc(0), "image/jpeg");
-const largeRead = await fetch(base + largePhoto.url, { headers: { cookie: owner.cookie } });
+const resumed = await call(
+  n +
+    "/files/chunks?" +
+    new URLSearchParams({
+      name: "large-rooftop.jpg",
+      purpose: "post",
+      upload_id: largeUploadId,
+    }),
+  owner,
+);
+assert.equal(resumed.parts.length, partCount);
+checks++;
+const { file: largePhoto } = await upload(
+  owner,
+  {
+    name: "large-rooftop.jpg",
+    upload_id: largeUploadId,
+    parts: String(partCount),
+  },
+  Buffer.alloc(0),
+  "image/jpeg",
+);
+const repeated = await upload(
+  owner,
+  {
+    name: "large-rooftop.jpg",
+    upload_id: largeUploadId,
+    parts: String(partCount),
+  },
+  Buffer.alloc(0),
+  "image/jpeg",
+);
+assert.equal(repeated.file.id, largePhoto.id);
+checks++;
+const largeRead = await fetch(base + largePhoto.url, {
+  headers: { cookie: owner.cookie },
+});
 assert.equal(largeRead.status, 200);
 assert.deepEqual(Buffer.from(await largeRead.arrayBuffer()), largeImage);
 checks += 2;
-const { file: secondPhoto } = await upload(owner, { name: "second-rooftop.jpg" }, image, "image/jpeg");
+const { file: secondPhoto } = await upload(
+  owner,
+  { name: "second-rooftop.jpg" },
+  image,
+  "image/jpeg",
+);
 const { post: album } = await call(n + "/posts", owner, "POST", {
-  client_id: randomUUID(), kind: "post", title: "", body: "Two views of the rooftop.",
-  answers: [], file_ids: [largePhoto.id, secondPhoto.id],
-  media_format: "4:5", comments_open: true,
+  client_id: randomUUID(),
+  kind: "post",
+  title: "",
+  body: "Two views of the rooftop.",
+  answers: [],
+  file_ids: [largePhoto.id, secondPhoto.id],
+  media_format: "4:5",
+  comments_open: true,
 });
-assert.deepEqual(album.files.map((f) => f.id), [largePhoto.id, secondPhoto.id]);
+assert.deepEqual(
+  album.files.map((f) => f.id),
+  [largePhoto.id, secondPhoto.id],
+);
 checks++;
 const clipBytes = await fs.readFile("tests/fixtures/clip.webm");
-const { file: clip } = await upload(owner, { name: "clip.webm" }, clipBytes, "video/webm");
+const { file: clip } = await upload(
+  owner,
+  { name: "clip.webm", width: "320", height: "240" },
+  clipBytes,
+  "video/webm",
+);
 const { post: videoPost } = await call(n + "/posts", owner, "POST", {
-  client_id: randomUUID(), kind: "post", title: "", body: "A short site clip.",
-  answers: [], file_ids: [clip.id], media_format: "4:5", comments_open: true,
+  client_id: randomUUID(),
+  kind: "post",
+  title: "",
+  body: "A short site clip.",
+  answers: [],
+  file_ids: [clip.id],
+  media_format: "4:5",
+  comments_open: true,
 });
 assert.equal(videoPost.files[0].mime_type, "video/webm");
 checks++;
@@ -316,8 +434,14 @@ const clipRead = await fetch(base + clip.url, {
   headers: { cookie: owner.cookie, range: "bytes=0-1023" },
 });
 assert.equal(clipRead.status, 206);
-assert.equal(clipRead.headers.get("content-range"), `bytes 0-1023/${clipBytes.length}`);
-assert.deepEqual(Buffer.from(await clipRead.arrayBuffer()), clipBytes.subarray(0, 1024));
+assert.equal(
+  clipRead.headers.get("content-range"),
+  `bytes 0-1023/${clipBytes.length}`,
+);
+assert.deepEqual(
+  Buffer.from(await clipRead.arrayBuffer()),
+  clipBytes.subarray(0, 1024),
+);
 checks += 3;
 if (process.env.NETWORK_UI_FIXTURES)
   await fs.writeFile(

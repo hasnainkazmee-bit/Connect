@@ -238,25 +238,37 @@ body:has(.social-app-header) {
 }
 @media (max-width: 600px) {
   .social-header-inner {
-    padding: 0 16px;
+    padding: 0 12px;
     gap: 8px;
   }
   .social-brand img {
-    width: 130px;
+    width: clamp(95px, 29vw, 130px);
   }
   .social-header-actions {
     gap: 6px;
+    flex-shrink: 0;
   }
   .social-account-button > svg {
     display: none;
   }
 }
 @media (max-width: 350px) {
+  .social-header-inner {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .social-brand {
+    gap: 5px;
+  }
   .social-brand img {
-    width: 125px;
+    width: 80px;
+  }
+  .social-brand .colabb-beta-mark {
+    font-size: 8px;
+    padding: 2px 3px;
   }
   .social-header-actions {
-    gap: 6px;
+    gap: 4px;
   }
   .social-account-button > svg {
     display: none;

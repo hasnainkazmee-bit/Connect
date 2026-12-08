@@ -16,6 +16,7 @@ const defaults = {
   team: true,
   updates: true,
   previews: false,
+  rfp_email: true,
 };
 const categories = Object.keys(defaults) as (keyof typeof defaults)[];
 const preferenceInput = z
@@ -26,6 +27,7 @@ const preferenceInput = z
     team: z.boolean().optional(),
     updates: z.boolean().optional(),
     previews: z.boolean().optional(),
+    rfp_email: z.boolean().optional(),
   })
   .strict();
 const uuid = z.string().uuid();
@@ -196,7 +198,7 @@ export function notificationRoutes() {
   router.get("/notifications/preferences", async (req, res) => {
     const row = (
       await pool.query(
-        "SELECT messages,social,requests,team,updates,previews FROM notification_preferences WHERE user_id=$1",
+        "SELECT messages,social,requests,team,updates,previews,rfp_email FROM notification_preferences WHERE user_id=$1",
         [req.auth!.userId],
       )
     ).rows[0];
@@ -217,7 +219,7 @@ export function notificationRoutes() {
           );
       return (
         await db.query(
-          "SELECT messages,social,requests,team,updates,previews FROM notification_preferences WHERE user_id=$1",
+          "SELECT messages,social,requests,team,updates,previews,rfp_email FROM notification_preferences WHERE user_id=$1",
           [req.auth!.userId],
         )
       ).rows[0];

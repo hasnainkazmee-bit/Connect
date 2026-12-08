@@ -19,6 +19,7 @@ export type PublicCompany = {
   description: string;
   location: string;
   logo_url: string;
+  cover_url?: string;
   website: string;
   services: string[];
   service_areas: string[];

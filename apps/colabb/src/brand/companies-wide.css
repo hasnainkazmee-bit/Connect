@@ -258,3 +258,5 @@
   .social-directory .company-extra-filters { grid-template-columns: 1fr; }
   .social-directory .company-extra-filters .company-filter-note { grid-column: 1; }
 }
+
+.company-participation-row {display:flex;align-items:center;gap:18px;margin-top:18px;flex-wrap:wrap}.company-participation-row>div{display:flex;gap:4px;flex-wrap:wrap}.company-participation-row button{font:inherit;font-size:12px;border:1px solid transparent;border-radius:6px;background:transparent;padding:8px 10px;color:var(--muted)}.company-participation-row button[aria-pressed=true]{background:#fff;border-color:#dce1e3;color:var(--ink);font-weight:750}.company-participation-row p{font-size:12px;color:var(--muted);margin:0;max-width:560px}

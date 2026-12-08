@@ -24,6 +24,7 @@ import {
 } from "./client";
 import { NetworkPostCard, type PostActions } from "./feed";
 import { MentionInput, MentionText } from "./mentions";
+import { revealInNetwork } from "./scroll";
 import type {
   NetworkBootstrap,
   NetworkComment,
@@ -64,9 +65,7 @@ export function PostDetail({
   const [params] = useSearchParams();
   useEffect(() => {
     if (!resource.loading && resource.data && params.get("comments") === "1") {
-      document
-        .getElementById("network-comments-heading")
-        ?.scrollIntoView({ block: "start" });
+      revealInNetwork(document.getElementById("network-comments-heading"));
       document
         .getElementById("network-comment")
         ?.focus({ preventScroll: true });
@@ -76,16 +75,9 @@ export function PostDetail({
     const input = document.getElementById("network-comment");
     if (input) {
       input.focus({ preventScroll: true });
-      input.scrollIntoView({
-        block: "center",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      });
+      revealInNetwork(input, true);
     } else {
-      document
-        .querySelector(".nw-comment-gate")
-        ?.scrollIntoView({ block: "nearest" });
+      revealInNetwork(document.querySelector(".nw-comment-gate"));
     }
   }
   function startReply(comment: NetworkComment) {
@@ -97,7 +89,7 @@ export function PostDetail({
     const element = document.getElementById(`network-comment-${newCommentId}`);
     const pane = commentsPane.current;
     if (element && pane)
-      element.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      revealInNetwork(element);
   }, [newCommentId]);
   useEffect(() => {
     const input = document.getElementById(

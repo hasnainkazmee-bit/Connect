@@ -10,6 +10,77 @@ const MAX_FILE: usize = 12 * 1024 * 1024;
 const MAX_VIDEO: usize = 100 * 1024 * 1024;
 const CHUNK_SIZE: usize = 768 * 1024;
 const MAX_PARTS: usize = MAX_VIDEO.div_ceil(CHUNK_SIZE);
+struct StagedFile(std::path::PathBuf);
+impl Drop for StagedFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+fn image_dimensions(b: &[u8], mime: &str) -> Option<(i64, i64)> {
+    let be = |i: usize| {
+        b.get(i..i + 2)
+            .map(|v| u16::from_be_bytes([v[0], v[1]]) as i64)
+    };
+    if mime == "image/png" && b.len() >= 24 {
+        return Some((
+            u32::from_be_bytes(b[16..20].try_into().ok()?) as i64,
+            u32::from_be_bytes(b[20..24].try_into().ok()?) as i64,
+        ));
+    }
+    if mime == "image/jpeg" {
+        let mut i = 2;
+        while i + 4 < b.len() {
+            if b[i] != 255 {
+                return None;
+            }
+            while i < b.len() && b[i] == 255 {
+                i += 1;
+            }
+            let marker = *b.get(i)?;
+            i += 1;
+            if marker == 0xd9 || marker == 0xda {
+                break;
+            }
+            if marker == 0x01 || (0xd0..=0xd7).contains(&marker) {
+                continue;
+            }
+            let length = be(i)? as usize;
+            if length < 2 || i + length > b.len() {
+                return None;
+            }
+            if [
+                0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
+            ]
+            .contains(&marker)
+            {
+                return Some((be(i + 5)?, be(i + 3)?));
+            }
+            i += length;
+        }
+    }
+    if mime == "image/webp" && b.len() >= 30 {
+        let le24 = |i: usize| (b[i] as i64) | ((b[i + 1] as i64) << 8) | ((b[i + 2] as i64) << 16);
+        match &b[12..16] {
+            b"VP8X" => return Some((le24(24) + 1, le24(27) + 1)),
+            b"VP8 " if b[23..26] == [0x9d, 0x01, 0x2a] => {
+                return Some((
+                    (u16::from_le_bytes([b[26], b[27]]) & 0x3fff) as i64,
+                    (u16::from_le_bytes([b[28], b[29]]) & 0x3fff) as i64,
+                ))
+            }
+            b"VP8L" if b[20] == 0x2f => {
+                return Some((
+                    1 + (((b[22] as i64) & 0x3f) << 8) + (b[21] as i64),
+                    1 + (((b[24] as i64) & 0xf) << 10)
+                        + ((b[23] as i64) << 2)
+                        + ((b[22] as i64) >> 6),
+                ))
+            }
+            _ => {}
+        }
+    }
+    None
+}
 #[derive(Deserialize)]
 pub(super) struct UploadQuery {
     name: String,
@@ -19,10 +90,13 @@ pub(super) struct UploadQuery {
     parts: Option<usize>,
     part: Option<usize>,
     total: Option<usize>,
+    width: Option<i32>,
+    height: Option<i32>,
 }
 #[derive(Deserialize)]
 pub(super) struct ReadQuery {
     preview: Option<String>,
+    metadata: Option<String>,
 }
 
 pub(super) fn routes() -> Router<Arc<App>> {
@@ -33,7 +107,9 @@ pub(super) fn routes() -> Router<Arc<App>> {
         )
         .route(
             "/network-v2/files/chunks",
-            post(upload_chunk).layer(DefaultBodyLimit::max(CHUNK_SIZE)),
+            get(upload_status)
+                .post(upload_chunk)
+                .layer(DefaultBodyLimit::max(CHUNK_SIZE)),
         )
         .route("/network-v2/files/{id}", get(read).delete(remove))
 }
@@ -53,6 +129,28 @@ pub(super) fn start_cleanup(app: Arc<App>) {
     });
 }
 async fn cleanup_chunks(app: &App) -> std::io::Result<()> {
+    // Interrupted assemblies and regenerable previews never need indefinite storage.
+    for (directory, max_age) in [
+        ("network-staging", 24 * 3600),
+        ("network-derivatives", 30 * 86400),
+    ] {
+        if let Ok(mut entries) = tokio::fs::read_dir(app.uploads.join(directory)).await {
+            while let Some(entry) = entries.next_entry().await? {
+                if entry.file_type().await?.is_file()
+                    && entry
+                        .metadata()
+                        .await?
+                        .modified()?
+                        .elapsed()
+                        .unwrap_or_default()
+                        .as_secs()
+                        > max_age
+                {
+                    let _ = tokio::fs::remove_file(entry.path()).await;
+                }
+            }
+        }
+    }
     let base = app.uploads.join("network-chunks");
     let Ok(mut owners) = tokio::fs::read_dir(&base).await else {
         return Ok(());
@@ -192,6 +290,31 @@ fn chunk_dir(app: &App, user: &str, upload_id: &str) -> Result<std::path::PathBu
         .join(user)
         .join(upload_id))
 }
+async fn upload_status(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+    Query(q): Query<UploadQuery>,
+) -> Result<Json<Value>> {
+    let ctx = upload_context(&app, &headers, &q).await?;
+    let id = q
+        .upload_id
+        .as_deref()
+        .ok_or_else(|| bad("An upload ID is required."))?;
+    let dir = chunk_dir(&app, &ctx.actor.user, id)?;
+    let mut parts = Vec::new();
+    if let Ok(mut entries) = tokio::fs::read_dir(dir).await {
+        while let Ok(Some(entry)) = entries.next_entry().await {
+            if let Ok(part) = entry.file_name().to_string_lossy().parse::<usize>() {
+                if part < MAX_PARTS {
+                    if let Ok(meta) = entry.metadata().await {
+                        parts.push(json!({"part":part,"size":meta.len()}));
+                    }
+                }
+            }
+        }
+    }
+    Ok(Json(json!({"parts":parts})))
+}
 async fn upload_chunk(
     State(app): State<Arc<App>>,
     headers: HeaderMap,
@@ -222,7 +345,10 @@ async fn upload_chunk(
             "The upload could not be stored.",
         )
     })?;
-    let temporary = dir.join(format!("{part:03}.tmp"));
+    let nonce: String = sqlx::query_scalar("SELECT gen_random_uuid()::text")
+        .fetch_one(&app.db)
+        .await?;
+    let temporary = dir.join(format!("{part:03}-{nonce}.tmp"));
     let final_path = dir.join(format!("{part:03}"));
     tokio::fs::write(&temporary, &bytes).await.map_err(|_| {
         Error(
@@ -262,29 +388,98 @@ async fn upload(
     } else {
         None
     };
-    let bytes = if let Some((dir, parts)) = &chunk_directory {
-        let mut whole = Vec::new();
+    // A completed chunk upload may be retried after its response was lost. The
+    // part directory is removed after commit, so recover the authorized result
+    // before attempting to assemble it again. New bytes still take the hash check.
+    if let Some((dir, _)) = &chunk_directory {
+        if !tokio::fs::try_exists(dir).await.unwrap_or(true) {
+            let existing = sqlx::query("SELECT id::text,original_name,mime_type,size_bytes,width,height,company_id::text,community_id::text,purpose FROM network_files WHERE owner_user_id=$1::uuid AND client_upload_id=$2::uuid")
+                .bind(&ctx.actor.user).bind(&q.upload_id).fetch_optional(&app.db).await?;
+            if let Some(row) = existing {
+                if row.get::<String, _>("company_id") != company
+                    || row.get::<Option<String>, _>("community_id") != q.community_id
+                    || row.get::<String, _>("purpose") != purpose
+                {
+                    return Err(conflict(
+                        "This upload ID was already used for a different file.",
+                    ));
+                }
+                return Ok(Json(json!({"file":file_value(&row)})));
+            }
+        }
+    }
+    // Stage chunks on disk and hash incrementally; a 100 MB video never becomes
+    // one 100 MB allocation in the service. The guard cleans rejected attempts.
+    let staging = app.uploads.join("network-staging");
+    tokio::fs::create_dir_all(&staging)
+        .await
+        .map_err(|_| bad("The upload could not be stored."))?;
+    let staging_id: String = sqlx::query_scalar("SELECT gen_random_uuid()::text")
+        .fetch_one(&app.db)
+        .await?;
+    let staged = StagedFile(staging.join(staging_id));
+    let mut output = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&staged.0)
+        .await
+        .map_err(|_| bad("The upload could not be stored."))?;
+    let mut digest = Sha256::new();
+    let mut size = 0usize;
+    if let Some((dir, parts)) = &chunk_directory {
         for part in 0..*parts {
             let next = tokio::fs::read(dir.join(format!("{part:03}")))
                 .await
-                .map_err(|_| bad("An upload part is missing. Try the upload again."))?;
-            if next.is_empty() || next.len() > CHUNK_SIZE || whole.len() + next.len() > MAX_VIDEO {
+                .map_err(|_| bad("An upload part is missing. Retry to resume this upload."))?;
+            if next.is_empty() || next.len() > CHUNK_SIZE || size + next.len() > MAX_VIDEO {
                 return Err(bad("This upload is too large or incomplete."));
             }
-            whole.extend_from_slice(&next);
+            digest.update(&next);
+            output
+                .write_all(&next)
+                .await
+                .map_err(|_| bad("The upload was interrupted. Retry to resume."))?;
+            size += next.len();
         }
-        Bytes::from(whole)
     } else {
-        bytes
-    };
-    if bytes.is_empty() || bytes.len() > MAX_VIDEO {
+        size = bytes.len();
+        digest.update(&bytes);
+        output
+            .write_all(&bytes)
+            .await
+            .map_err(|_| bad("The upload could not be stored."))?;
+    }
+    drop(output);
+    let declared = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|h| h.to_str().ok())
+        .unwrap_or("")
+        .split(';')
+        .next()
+        .unwrap_or("");
+    let mut probe = tokio::fs::File::open(&staged.0)
+        .await
+        .map_err(|_| file_error())?;
+    let mut bytes = vec![
+        0;
+        size.min(if declared.starts_with("image/") {
+            MAX_FILE
+        } else {
+            65536
+        })
+    ];
+    probe
+        .read_exact(&mut bytes)
+        .await
+        .map_err(|_| file_error())?;
+    if size == 0 || size > MAX_VIDEO {
         return Err(bad(
             "Videos must be under 100 MB; photos and PDFs under 12 MB.",
         ));
     }
     let mime =
         media_type(&bytes).ok_or_else(|| bad("Upload a JPG, PNG, WebP, MP4, WebM or PDF file."))?;
-    if bytes.len() > MAX_FILE && !mime.starts_with("video/") {
+    if size > MAX_FILE && !mime.starts_with("video/") {
         return Err(bad("Photos and PDFs must be under 12 MB."));
     }
     let declared = headers
@@ -297,14 +492,16 @@ async fn upload(
     if mime != declared || (purpose == "cover" && !mime.starts_with("image/")) {
         return Err(bad("The file contents do not match the selected format."));
     }
-    let (width, height) = if mime == "image/png" {
-        (
-            Some(u32::from_be_bytes(bytes[16..20].try_into().unwrap()) as i64),
-            Some(u32::from_be_bytes(bytes[20..24].try_into().unwrap()) as i64),
-        )
-    } else {
-        (None, None)
-    };
+    let (width, height) = image_dimensions(&bytes, mime)
+        .or_else(|| {
+            if mime.starts_with("video/") {
+                q.width.zip(q.height).map(|(w, h)| (w as i64, h as i64))
+            } else {
+                None
+            }
+        })
+        .map(|(w, h)| (Some(w), Some(h)))
+        .unwrap_or((None, None));
     if width
         .zip(height)
         .is_some_and(|(w, h)| w < 1 || h < 1 || w > 30000 || h > 30000 || w * h > 100_000_000)
@@ -313,7 +510,7 @@ async fn upload(
             "This image is too large. Use an image under 100 megapixels.",
         ));
     }
-    let hash = format!("{:x}", Sha256::digest(&bytes));
+    let hash = format!("{:x}", digest.finalize());
     if let Some(id) = &q.upload_id {
         checked_id(id)?;
     }
@@ -354,27 +551,11 @@ async fn upload(
         )
     })?;
     let path = directory.join(&id);
-    let mut file = tokio::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&path)
+    tokio::fs::rename(&staged.0, &path)
         .await
-        .map_err(|_| {
-            Error(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "The file could not be stored.",
-            )
-        })?;
-    if file.write_all(&bytes).await.is_err() {
-        let _ = tokio::fs::remove_file(&path).await;
-        return Err(Error(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "The upload was interrupted. Please try again.",
-        ));
-    }
-    drop(file);
+        .map_err(|_| bad("The upload could not be stored."))?;
     let result=sqlx::query("INSERT INTO network_files(id,owner_user_id,company_id,community_id,purpose,original_name,storage_key,mime_type,size_bytes,content_sha256,client_upload_id,width,height) VALUES($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$1,$7,$8,$9,$10::uuid,$11,$12) RETURNING id::text,original_name,mime_type,size_bytes,width,height")
-        .bind(&id).bind(&ctx.actor.user).bind(company).bind(&q.community_id).bind(purpose).bind(&name).bind(mime).bind(bytes.len() as i64).bind(hash).bind(&q.upload_id).bind(width.map(|v|v as i32)).bind(height.map(|v|v as i32)).fetch_one(&mut *tx).await;
+        .bind(&id).bind(&ctx.actor.user).bind(company).bind(&q.community_id).bind(purpose).bind(&name).bind(mime).bind(size as i64).bind(hash).bind(&q.upload_id).bind(width.map(|v|v as i32)).bind(height.map(|v|v as i32)).fetch_one(&mut *tx).await;
     match result {
         Ok(r) => {
             if let Err(e) = tx.commit().await {
@@ -394,7 +575,7 @@ async fn upload(
 }
 async fn readable(app: &App, id: &str, ctx: &Context) -> Result<sqlx::postgres::PgRow> {
     checked_id(id)?;
-    let r=sqlx::query("SELECT id::text,owner_user_id::text,company_id::text,community_id::text,storage_key,original_name,mime_type,size_bytes,width,height FROM network_files WHERE id=$1::uuid").bind(id).fetch_optional(&app.db).await?.ok_or_else(file_error)?;
+    let r=sqlx::query("SELECT id::text,owner_user_id::text,company_id::text,community_id::text,storage_key,original_name,mime_type,size_bytes,width,height,content_sha256 FROM network_files WHERE id=$1::uuid").bind(id).fetch_optional(&app.db).await?.ok_or_else(file_error)?;
     let posts: Vec<String> =
         sqlx::query_scalar("SELECT post_id::text FROM network_post_files WHERE file_id=$1::uuid")
             .bind(id)
@@ -440,6 +621,24 @@ async fn read(
 ) -> Result<Response> {
     let ctx = context(&app, &headers).await?;
     let r = readable(&app, &id, &ctx).await?;
+    let etag = format!("\"{}\"", r.get::<String, _>("content_sha256"));
+    if q.metadata.as_deref() == Some("1") {
+        return Ok(Json(json!({"id":id,"mime_type":r.get::<String,_>("mime_type"),"sha256":r.get::<String,_>("content_sha256"),"width":r.get::<Option<i32>,_>("width"),"height":r.get::<Option<i32>,_>("height")})).into_response());
+    }
+    // Authorization above runs even for a conditional request. Revoked private
+    // membership can never be bypassed by an old browser cache validator.
+    if headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|v| v.to_str().ok())
+        == Some(etag.as_str())
+    {
+        return Ok(Response::builder()
+            .status(StatusCode::NOT_MODIFIED)
+            .header(header::ETAG, etag)
+            .header(header::CACHE_CONTROL, "private, no-cache, must-revalidate")
+            .body(Body::empty())
+            .map_err(|_| file_error())?);
+    }
     let key: String = r.get("storage_key");
     checked_id(&key)?;
     let path = app.uploads.join("network").join(key);
@@ -519,7 +718,9 @@ async fn read(
             header::CONTENT_DISPOSITION,
             format!("{disposition}; filename=\"attachment\"; filename*=UTF-8''{encoded}"),
         )
-        .header(header::CACHE_CONTROL, "private, no-store")
+        .header(header::CACHE_CONTROL, "private, no-cache, must-revalidate")
+        .header(header::ETAG, etag)
+        .header(header::VARY, "Cookie")
         .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
         .header(header::CONTENT_LENGTH, length.to_string())
         .header(header::ACCEPT_RANGES, "bytes");

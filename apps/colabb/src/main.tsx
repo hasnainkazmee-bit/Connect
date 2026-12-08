@@ -1,3 +1,4 @@
+import { ProfilePlaceholder, hasInitialProfile } from "./profile-placeholder";
 import { PublicSEO, ServiceDiscovery } from "./public-seo";
 import { RouteErrorBoundary } from "./route-error";
 import "./brand/foundation.css";
@@ -74,8 +75,8 @@ import {
 } from "./types";
 import { AppContext, useApp } from "./context";
 import { Logo, Avatar } from "./identity";
-import { TeamInvitePage } from "./team-invite";
-import { TeamSettingsPage } from "./team-access";
+const TeamInvitePage = React.lazy(() => import("./team-invite").then(m => ({ default: m.TeamInvitePage })));
+const TeamSettingsPage = React.lazy(() => import("./team-access").then(m => ({ default: m.TeamSettingsPage })));
 import { AuthExperience, Onboarding, AccountSecurity } from "./accounts";
 import { sunhubReturnTo } from "./sunhub-auth";
 import { WebUpdateNotice } from "./app-updates";
@@ -98,11 +99,11 @@ import {
   PersonalInbox,
   PersonalMessageButton,
 } from "./personal-messages";
-import { JoinCompanyPage } from "./join-company";
-import { Directory } from "./directory";
-import { ClaimCompanyPage } from "./claim-company";
-import { CompanyMatches } from "./company-matches";
-import { JobMatchesPage } from "./job-matches";
+const JoinCompanyPage = React.lazy(() => import("./join-company").then(m => ({ default: m.JoinCompanyPage })));
+const Directory = React.lazy(() => import("./directory").then(m => ({ default: m.Directory })));
+const ClaimCompanyPage = React.lazy(() => import("./claim-company").then(m => ({ default: m.ClaimCompanyPage })));
+const CompanyMatches = React.lazy(() => import("./company-matches").then(m => ({ default: m.CompanyMatches })));
+const JobMatchesPage = React.lazy(() => import("./job-matches").then(m => ({ default: m.JobMatchesPage })));
 import { CompanySettings, EmployeeInvite } from "./management";
 const JobsPage = React.lazy(() =>
   import("./jobs").then((module) => ({ default: module.JobsPage })),
@@ -113,6 +114,7 @@ const NewJobPage = React.lazy(() =>
 const JobDetailPage = React.lazy(() =>
   import("./jobs").then((module) => ({ default: module.JobDetailPage })),
 );
+const InboxHome = React.lazy(() => import("./inbox").then(m => ({default:m.InboxHome})));
 const JobInboxPage = React.lazy(() =>
   import("./job-inbox").then((module) => ({ default: module.JobInboxPage })),
 );
@@ -125,7 +127,7 @@ const NetworkPage = React.lazy(() =>
   import("./network").then((module) => ({ default: module.NetworkPage })),
 );
 import { MarketplaceLanding, ProviderDirectory } from "./providers";
-import { ProviderProfilePage } from "./provider-profile";
+const ProviderProfilePage = React.lazy(() => import("./provider-profile").then(m => ({ default: m.ProviderProfilePage })));
 import {
   DesktopPanel,
   useDesktopApp,
@@ -144,15 +146,12 @@ const CompanyProfileEditorPage = React.lazy(() =>
     default: module.CompanyProfileEditorPage,
   })),
 );
-import {
-  ColabbMarketing,
-  MarketingHeader,
-  ColabbFooter,
-} from "./brand/marketing";
+import { MarketingHeader, ColabbFooter } from "./brand/marketing-layout";
+const ColabbMarketing = React.lazy(() => import("./brand/marketing").then(m => ({ default: m.ColabbMarketing })));
 import { BrandIcon } from "./brand/icons";
-import { FindWork } from "./brand/find-work";
-import { ColabbCompanies } from "./brand/companies";
-import { ColabbHelp } from "./brand/help";
+const FindWork = React.lazy(() => import("./brand/find-work").then(m => ({ default: m.FindWork })));
+const ColabbCompanies = React.lazy(() => import("./brand/companies").then(m => ({ default: m.ColabbCompanies })));
+const ColabbHelp = React.lazy(() => import("./brand/help").then(m => ({ default: m.ColabbHelp })));
 import { commitStartupView, StartupPlaceholder } from "./brand/startup";
 
 const date = (s: string) =>
@@ -163,6 +162,7 @@ const time = (s: string) =>
     minute: "2-digit",
   });
 function Loading() {
+  if (hasInitialProfile()) return <ProfilePlaceholder/>;
   return (
     <div className="loading">
       <LoaderCircle className="spin" size={22} />
@@ -647,15 +647,15 @@ function App() {
       </NavLink>
       {session.user ? (
         <Link
-          to="/jobs/inbox"
+          to="/inbox"
           className={
-            location.pathname === "/jobs/inbox" ||
+            location.pathname === "/inbox" || location.pathname === "/jobs/inbox" ||
             location.pathname.startsWith("/inbox/")
               ? "active"
               : ""
           }
           aria-current={
-            location.pathname === "/jobs/inbox" ||
+            location.pathname === "/inbox" || location.pathname === "/jobs/inbox" ||
             location.pathname.startsWith("/inbox/")
               ? "page"
               : undefined
@@ -814,6 +814,7 @@ function App() {
               <Route path="/services/*" element={<ServiceDiscovery />} />
               <Route path="/jobs" element={<FindWork />} />
               <Route path="/jobs/mine" element={<JobsPage mine />} />
+              <Route path="/inbox" element={<InboxHome />} />
               <Route path="/jobs/inbox" element={<JobInboxPage />} />
               <Route path="/inbox/companies" element={<CompanyInboxPage />} />
               <Route path="/jobs/new" element={<NewJobPage />} />

@@ -111,3 +111,7 @@
 .mx-app-preview .nc-discussion-excerpt{font-size:13px;line-height:1.7}
 .mx-app-preview .nc-discussion footer{flex-wrap:wrap;gap:10px}
 @media(max-width:700px){.mx-app-preview .nc-community-header{padding:18px}.mx-app-preview .nc-discussion-list{padding-inline:18px}.mx-app-preview .nc-community-heading h3{font-size:20px}}
+
+/* Reserve the product preview before its interactive code loads. */
+.mx-network-demo:empty{min-height:520px;background:#fff;border:1px solid var(--line);border-radius:14px}
+@media(max-width:600px){.mx-network-demo:empty{min-height:420px}}

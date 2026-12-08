@@ -1634,15 +1634,15 @@ function Conversation({
                       {!canSend
                         ? "No messages in this conversation"
                         : other
-                          ? `Say hello to ${other.name}`
+                          ? ["in_progress", "review", "completed"].includes(detail?.job.status || "") ? `Discuss ${detail?.job.title}` : `Say hello to ${other.name}`
                           : "Start the conversation"}
                     </h2>
                     <p>
                       {canSend
-                        ? "Discuss the work, ask a question, or check when they can start."
+                        ? ["in_progress", "review", "completed"].includes(detail?.job.status || "") ? "Keep the delivery conversation here. Open Activity for progress and approvals, or Files for shared documents." : "Discuss the work, ask a question, or check when they can start."
                         : "Use Activity for job updates or Files for shared documents."}
                     </p>
-                    {canSend && (
+                    {canSend && !["in_progress", "review", "completed"].includes(detail?.job.status || "") && (
                       <div
                         className="inbox-conversation-starters"
                         aria-label="Message suggestions"

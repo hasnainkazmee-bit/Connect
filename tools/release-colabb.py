@@ -20,8 +20,8 @@ CONTAINERS = {'app': 'connect-production-app-1', 'jobs': 'connect-production-job
 NETWORK_MIGRATION = '043_network_post_types.sql'
 COMPANY_TYPES_MIGRATION = '044_company_business_types.sql'
 EVENTS_MIGRATION = '045_company_events.sql'
-RFP_MIGRATION = '046_rfps.sql'
-RFP_TABLES = ('rfps', 'rfp_versions', 'rfp_invitations', 'rfp_saved', 'rfp_proposals', 'rfp_proposal_versions', 'rfp_files')
+RFP_MIGRATION = '051_connected_rfp_workflow.sql'
+RFP_TABLES = ('rfps', 'rfp_versions', 'rfp_invitations', 'rfp_saved', 'rfp_proposals', 'rfp_proposal_versions', 'rfp_files', 'rfp_questions', 'rfp_addenda', 'rfp_addendum_acknowledgements', 'rfp_proposal_reviews')
 RFP_FUNCTIONS = ('rfp_can_read(uuid,uuid)',)
 NETWORK_TABLES = (
     'network_administrators', 'network_communities', 'network_members', 'network_invitations',
@@ -113,13 +113,15 @@ def check_rfp_schema():
         'migrationApplied', EXISTS(SELECT 1 FROM public.schema_migrations WHERE name='{RFP_MIGRATION}'),
         'missingTables', ARRAY(SELECT name FROM unnest(ARRAY[{tables}]) AS name WHERE to_regclass('public.' || name) IS NULL),
         'missingFunctions', ARRAY(SELECT name FROM unnest(ARRAY[{functions}]) AS name WHERE to_regprocedure('public.' || name) IS NULL),
-        'selectionConstraint', EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.rfps') AND conname='rfp_selected_proposal_same_rfp' AND contype='f' AND condeferrable)
+        'selectionConstraint', EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.rfps') AND conname='rfp_selected_proposal_same_rfp' AND contype='f' AND condeferrable),
+        'deliveryLink', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='jobs' AND column_name='source_rfp_id'),
+        'mailPreference', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='notification_preferences' AND column_name='rfp_email')
     )"""
     schema = json.loads(output(['docker', 'exec', DB, 'psql', '-X', '-U', 'connect', '-d', 'connect',
                                 '-v', 'ON_ERROR_STOP=1', '-Atc', query]))
     if schema.get('migrationApplied') is not True:
         raise RuntimeError('Required RFP migration ' + RFP_MIGRATION + ' has not been applied.')
-    if schema.get('missingTables') != [] or schema.get('missingFunctions') != [] or schema.get('selectionConstraint') is not True:
+    if schema.get('missingTables') != [] or schema.get('missingFunctions') != [] or not all(schema.get(key) is True for key in ['selectionConstraint', 'deliveryLink', 'mailPreference']):
         raise RuntimeError('RFP schema is incomplete: ' + json.dumps(schema, sort_keys=True))
     return {'rfpMigration': RFP_MIGRATION, 'rfpSchema': 'complete'}
 
@@ -237,6 +239,7 @@ def main():
     parser.add_argument('sha')
     parser.add_argument('--expected', required=True)
     parser.add_argument('--bundle')
+    parser.add_argument('--bundle-ref', default='main')
     args = parser.parse_args()
     if not all(re.fullmatch('[a-f0-9]{40}', s) for s in [args.sha, args.expected]):
         raise RuntimeError('Exact commit SHAs are required.')
@@ -250,7 +253,8 @@ def main():
         if args.mode == 'prepare':
             if not args.bundle:
                 raise RuntimeError('A reviewed source bundle is required.')
-            run(['git', '-C', str(BASE), 'fetch', '--no-tags', args.bundle, 'main'])
+            run(['git', 'check-ref-format', '--branch', args.bundle_ref], stdout=subprocess.DEVNULL)
+            run(['git', '-C', str(BASE), 'fetch', '--no-tags', args.bundle, args.bundle_ref])
             if output(['git', '-C', str(BASE), 'rev-parse', 'FETCH_HEAD']) != args.sha:
                 raise RuntimeError('Bundle does not match reviewed SHA.')
             if not source.exists():
@@ -267,6 +271,7 @@ if(!fs.readFileSync('/app/apps/colabb/dist/marketing-home.html','utf8').includes
 const require=createRequire('/app/apps/api/dist/server.js');for(const d of Object.keys(JSON.parse(fs.readFileSync('/app/apps/api/package.json','utf8')).dependencies)){await import(require.resolve(d))}
 console.log('Both frontends, migrations and API dependencies are readable by the runtime user.');"""
             run(['docker', 'run', '--rm', '--entrypoint', 'node', 'connect-app:' + args.sha, '--input-type=module', '-e', runtime])
+            run(['docker', 'run', '--rm', '--entrypoint', 'ffmpeg', 'connect-app:' + args.sha, '-version'], stdout=subprocess.DEVNULL)
             run(['docker', 'run', '--rm', '--entrypoint', 'sh', 'connect-jobs:' + args.sha, '-c', 'test -x /usr/local/bin/connect-jobs && test "$(id -u)" -ne 0'])
             prepared.write_text(json.dumps({'sha': args.sha, 'previous': args.expected, 'app': output(['docker', 'image', 'inspect', '--format', '{{.Id}}', 'connect-app:' + args.sha]), 'jobs': output(['docker', 'image', 'inspect', '--format', '{{.Id}}', 'connect-jobs:' + args.sha])}, indent=2))
             print(json.dumps({'prepared': args.sha, 'liveReleaseUnchanged': health().get('release')}, indent=2))

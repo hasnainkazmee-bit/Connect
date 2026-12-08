@@ -576,10 +576,21 @@ function CompanyConversation({
     [confirmBlock, setConfirmBlock] = useState(false),
     [outcome, setOutcome] = useState("");
   const [filesOpen, setFilesOpen] = useState(false);
-  const connection = network.connections.find((c) => c.company.id === target);
-  const request = [...network.incoming, ...network.sent].find(
-    (r) => r.company.id === target,
-  );
+  const [acceptedConnection, setAcceptedConnection] = useState<
+    Network["connections"][number] | null
+  >(null);
+  useEffect(() => {
+    if (network.connections.some((c) => c.company.id === target))
+      setAcceptedConnection(null);
+  }, [network, target]);
+  const connection =
+    network.connections.find((c) => c.company.id === target) ||
+    acceptedConnection;
+  const request = acceptedConnection
+    ? undefined
+    : [...network.incoming, ...network.sent].find(
+        (r) => r.company.id === target,
+      );
   const visible = useInboxVisible();
   useNotificationReadContext(
     "company_request",
@@ -616,7 +627,19 @@ function CompanyConversation({
   const connected = connection?.status === "connected" && !blocked;
   const respond = (action: "accept" | "decline" | "withdraw") =>
     void run(async () => {
-      await post(`/requests/${request!.id}/respond`, { action });
+      const result = await post<{ connectionId: string | null }>(
+        `/requests/${request!.id}/respond`,
+        { action },
+      );
+      if (action === "accept" && result.connectionId)
+        setAcceptedConnection({
+          id: result.connectionId,
+          company: c,
+          status: "connected",
+          created_at: new Date().toISOString(),
+          unread: 0,
+          blocked: false,
+        });
       setOutcome(
         action === "decline"
           ? "Request declined"

@@ -68,8 +68,8 @@ export async function queueAccountMail(
   expiresAt: Date,
   inviteId: string | null = null,
 ) {
-  await db.query(
-    "INSERT INTO email_outbox(recipient,subject,payload_encrypted,expires_at,team_invite_id) VALUES($1,$2,$3,$4,$5)",
+  const result = await db.query(
+    "INSERT INTO email_outbox(recipient,subject,payload_encrypted,expires_at,team_invite_id) VALUES($1,$2,$3,$4,$5) RETURNING id",
     [
       email,
       subject.replace(/[\r\n]/g, " ").slice(0, 250),
@@ -78,6 +78,7 @@ export async function queueAccountMail(
       inviteId,
     ],
   );
+  return result.rows[0].id as string;
 }
 export async function queueCode(
   db: PoolClient,
@@ -117,7 +118,7 @@ export async function flushMail() {
     // Short row locks prevent two API workers from delivering the same queued message.
     await tx(async (db) => {
       const { rows } = await db.query(
-        "SELECT o.* FROM email_outbox o WHERE sent_at IS NULL AND payload_encrypted IS NOT NULL AND expires_at>now() AND available_at<=now() AND attempts<6 AND (team_invite_id IS NULL OR EXISTS(SELECT 1 FROM team_invites i JOIN companies c ON c.id=i.company_id WHERE i.id=o.team_invite_id AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now() AND c.profile_archived_at IS NULL)) ORDER BY created_at LIMIT 5 FOR UPDATE OF o SKIP LOCKED",
+        "SELECT o.* FROM email_outbox o WHERE sent_at IS NULL AND payload_encrypted IS NOT NULL AND expires_at>now() AND available_at<=now() AND attempts<6 AND (team_invite_id IS NULL OR EXISTS(SELECT 1 FROM team_invites i JOIN companies c ON c.id=i.company_id WHERE i.id=o.team_invite_id AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now() AND c.profile_archived_at IS NULL)) AND (o.rfp_id IS NULL OR (EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id LEFT JOIN notification_preferences pref ON pref.user_id=u.id WHERE m.user_id=o.recipient_user_id AND m.company_id=o.recipient_company_id AND m.role IN ('owner','admin') AND u.email=o.recipient AND u.email_verified_at IS NOT NULL AND COALESCE(pref.rfp_email,true)) AND rfp_can_read(o.rfp_id,o.recipient_company_id) AND (o.event_key NOT LIKE 'rfp-deadline:%' OR EXISTS(SELECT 1 FROM rfps r WHERE r.id=o.rfp_id AND r.status='open' AND o.event_key='rfp-deadline:'||r.id::text||':'||(r.brief->>'deadline') AND r.brief->>'deadline'>=CURRENT_DATE::text AND NOT EXISTS(SELECT 1 FROM rfp_proposals p WHERE p.rfp_id=r.id AND p.company_id=o.recipient_company_id AND p.submitted IS NOT NULL))))) ORDER BY created_at LIMIT 5 FOR UPDATE OF o SKIP LOCKED",
       );
       for (const row of rows) {
         try {

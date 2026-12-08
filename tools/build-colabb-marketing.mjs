@@ -24,9 +24,12 @@ const previewBundle=await build({
 const previewModule={exports:{}};
 new Function('require','module','exports',previewBundle.outputFiles[0].text)(createRequire(import.meta.url),previewModule,previewModule.exports);
 const {renderNetworkPreview}=previewModule.exports;
+const photoSource=await read('apps/colabb/src/brand/marketing-photos.ts');
+const photoModule=ts.transpileModule(photoSource,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
+const {marketingPhoto}=await import('data:text/javascript;base64,'+Buffer.from(photoModule).toString('base64'));
 const pages={home:'/',hire:'/hire',work:'/find-work',how:'/how-it-works',story:'/our-story',network:'/network'};
 for(const page of Object.keys(pages)){
- let body=marketingView({state:{marketingPage:page},I,photo:(key,alt)=>`<img src="/brand/${key}.webp" alt="${alt}"/>`,renderNetworkPreview,companyLogo:id=>`<img src="/assets/demo-logos/demo-${id==='riverbend'?'riverbend-renewables-crew':'summit-grid-electric'}-mark.svg" alt=""/>`,publicCompanies});
+ let body=marketingView({state:{marketingPage:page},I,photo:marketingPhoto,renderNetworkPreview,companyLogo:id=>`<img src="/assets/demo-logos/demo-${id==='riverbend'?'riverbend-renewables-crew':'summit-grid-electric'}-mark.svg" alt=""/>`,publicCompanies});
  body=body.replace(/<button([^>]*data-action="([^"]+)"[^>]*)>([\s\S]*?)<\/button>/g,(all,attrs,action,label)=>{
  const value=attrs.match(/data-value="([^"]*)"/)?.[1]||'';
  const href=action==='marketing-page'?pages[value]:action==='marketing-start'?(value==='post-job'?'/jobs/new':'/claim'):action==='marketing-signin'?'/network/communities':action==='marketing-jobs'?'/jobs':action==='marketing-companies'||action==='marketing-need-companies'||action==='marketing-profile'?'/providers':null;

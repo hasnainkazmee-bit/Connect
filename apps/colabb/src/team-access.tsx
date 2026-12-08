@@ -23,7 +23,7 @@ type Team = Company & {
   can_request: boolean;
   request_status: string | null;
 };
-type Request = Company & { request_id: string; status: string };
+type Request = Company & { request_id: string; status: string; created_at: string; message: string };
 type TeamOptions = {
   companies: Team[];
   requests: Request[];
@@ -270,8 +270,7 @@ export function CompanyAccessPicker({
                     <span>
                       <strong>{request.name}</strong>
                       <small>
-                        You can explore Colabb while the team reviews your
-                        request.
+                        Sent {new Date(request.created_at).toLocaleDateString()} · Waiting for a company owner or admin. You can keep exploring while they review it.
                       </small>
                     </span>
                     <button

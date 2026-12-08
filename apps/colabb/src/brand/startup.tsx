@@ -5,6 +5,7 @@ declare global {
     colabbStartup?: { start(): void; ready(): void; fail(): void };
   }
 }
+const initialProfileDocument = typeof document !== "undefined" && document.querySelector(".seo-profile") ? document.getElementById("root")?.innerHTML : "";
 let committed = false;
 let finished = false;
 let frame = 0;
@@ -35,6 +36,7 @@ export function commitStartupView() {
 }
 
 export function StartupPlaceholder() {
+  if (initialProfileDocument) return <div dangerouslySetInnerHTML={{__html:initialProfileDocument}}/>;
   return (
     <main className="colabb-startup-placeholder" aria-label="Opening Colabb" aria-busy="true">
       <div className="colabb-startup-brand" aria-hidden="true">

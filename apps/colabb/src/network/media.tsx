@@ -103,7 +103,29 @@ export function NetworkMedia({
                   }
                 >
                   <img
-                    src={fileUrl(file)}
+                    src={
+                      Math.abs(i - index) <= 1
+                        ? fileUrl(file) +
+                          (fileUrl === networkFileUrl ? "?width=640" : "")
+                        : undefined
+                    }
+                    srcSet={
+                      Math.abs(i - index) <= 1 && fileUrl === networkFileUrl
+                        ? [320, 640, 1080]
+                            .map((w) => `${fileUrl(file)}?width=${w} ${w}w`)
+                            .join(", ")
+                        : undefined
+                    }
+                    sizes="(max-width: 600px) 100vw, 520px"
+                    width={file.width}
+                    height={file.height}
+                    onError={(event) => {
+                      const image = event.currentTarget;
+                      if (image.src.includes("?width=")) {
+                        image.removeAttribute("srcset");
+                        image.src = fileUrl(file);
+                      }
+                    }}
                     alt={file.name}
                     loading="lazy"
                     decoding="async"
@@ -204,7 +226,9 @@ function PostVideo({
   src: string;
   onOpen: (file: NetworkAttachment) => void;
 }) {
-  const [ratio, setRatio] = useState("16 / 9");
+  const [ratio, setRatio] = useState(
+    file.width && file.height ? `${file.width} / ${file.height}` : "16 / 9",
+  );
   return (
     <div className="nw-video">
       <video
@@ -213,6 +237,11 @@ function PostVideo({
         preload="metadata"
         aria-label={file.name}
         src={src}
+        poster={
+          src.startsWith("/api/network-v2/files/")
+            ? `${src}?poster=1&width=640`
+            : undefined
+        }
         style={{ aspectRatio: ratio }}
         onLoadedMetadata={(event) => {
           const video = event.currentTarget;

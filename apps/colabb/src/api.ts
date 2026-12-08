@@ -1,3 +1,6 @@
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
 export async function api<T = any>(
   path: string,
   options: RequestInit = {},
@@ -39,11 +42,12 @@ export async function api<T = any>(
     }
     const data = await response.json().catch(() => null);
     if (!response.ok)
-      throw new Error(
+      throw new ApiError(
         (response.status === 413
-          ? "This file is larger than the upload route allows. Choose a smaller file or try again after the upload service is fixed."
+          ? "This upload is too large. Choose a photo or PDF under 12 MB, or a video under 100 MB."
           : data?.error) ||
           "Colabb couldn’t complete that request. Please try again.",
+        response.status,
       );
     if (data === null)
       throw new Error(

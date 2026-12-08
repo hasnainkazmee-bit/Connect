@@ -254,6 +254,7 @@ fn company_json() -> &'static str {
 
 #[derive(Deserialize)]
 struct ProviderSearch {
+    product: Option<String>,
     credentials: Option<String>,
     participation: Option<String>,
     q: Option<String>,
@@ -292,6 +293,10 @@ async fn list_providers(
     let trade = search.trade.unwrap_or_default();
     let location = search.location.unwrap_or_default();
     let kind = search.kind.unwrap_or_default();
+    let product = search.product.unwrap_or_default();
+    if !["", "solar-modules", "inverters", "battery-storage"].contains(&product.as_str()) {
+        return Err(bad("Choose a supported product category."));
+    }
     let credentials = provider_credentials(search.credentials.as_deref().unwrap_or(""))?;
     let participation = search.participation.unwrap_or_default();
     if !matches!(participation.as_str(), "" | "managed" | "unclaimed") {
@@ -320,6 +325,7 @@ async fn list_providers(
              EXISTS(SELECT 1 FROM unnest(c.services) s WHERE s ILIKE '%'||$3||'%'))
            AND ($4='' OR c.location ILIKE '%'||$4||'%' OR
              EXISTS(SELECT 1 FROM unnest(c.service_areas) a WHERE a ILIKE '%'||$4||'%'))
+           AND ($9='' OR EXISTS(SELECT 1 FROM company_product_lines pl WHERE pl.company_id=c.id AND pl.category=$9))
            AND ($6='' OR c.type=$6)
            AND ($7='' OR (c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id))=($7='managed'))
            AND (cardinality($8::text[])=0 OR EXISTS(SELECT 1 FROM company_credentials cc WHERE cc.company_id=c.id AND cc.category IN ('certification','qualification') AND (cc.valid_until IS NULL OR cc.valid_until>=CURRENT_DATE) AND (lower(cc.catalog_key)=ANY($8::text[]) OR lower(trim(cc.title))=ANY($8::text[]) OR ('title:'||md5(lower(trim(cc.title)))||':'||cc.scope)=ANY($8::text[]))))
@@ -328,7 +334,7 @@ async fn list_providers(
            completeness.score DESC,c.name,c.id
          LIMIT 24 OFFSET $5"
     ).bind(sample).bind(&q).bind(&trade)
-     .bind(&location).bind((page-1)*24).bind(&kind).bind(&participation).bind(&credentials).fetch_all(&app.db).await?;
+     .bind(&location).bind((page-1)*24).bind(&kind).bind(&participation).bind(&credentials).bind(&product).fetch_all(&app.db).await?;
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM companies c LEFT JOIN provider_profiles p ON p.company_id=c.id
          WHERE c.is_demo=$1 AND c.profile_archived_at IS NULL
@@ -338,6 +344,7 @@ async fn list_providers(
              EXISTS(SELECT 1 FROM unnest(c.services) s WHERE s ILIKE '%'||$3||'%'))
            AND ($4='' OR c.location ILIKE '%'||$4||'%' OR
              EXISTS(SELECT 1 FROM unnest(c.service_areas) a WHERE a ILIKE '%'||$4||'%'))
+           AND ($8='' OR EXISTS(SELECT 1 FROM company_product_lines pl WHERE pl.company_id=c.id AND pl.category=$8))
            AND ($5='' OR c.type=$5)
            AND ($6='' OR (c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id))=($6='managed'))
            AND (cardinality($7::text[])=0 OR EXISTS(SELECT 1 FROM company_credentials cc WHERE cc.company_id=c.id AND cc.category IN ('certification','qualification') AND (cc.valid_until IS NULL OR cc.valid_until>=CURRENT_DATE) AND (lower(cc.catalog_key)=ANY($7::text[]) OR lower(trim(cc.title))=ANY($7::text[]) OR ('title:'||md5(lower(trim(cc.title)))||':'||cc.scope)=ANY($7::text[]))))",
@@ -349,6 +356,7 @@ async fn list_providers(
     .bind(&kind)
     .bind(&participation)
     .bind(&credentials)
+    .bind(&product)
     .fetch_one(&app.db)
     .await?;
     Ok(Json(
@@ -1960,8 +1968,8 @@ async fn edit_job(
     let postal = optional_text(&body, "postalCode", 20)?;
     let exact = optional_text(&body, "exactAddress", 300)?;
     let start = optional_text(&body, "startWindow", 120)?;
-    let visibility = body["visibility"].as_str().unwrap_or("open");
-    if !["open", "invite_only"].contains(&visibility) {
+    let visibility = body["visibility"].as_str();
+    if visibility.is_some_and(|value| !["open", "invite_only"].contains(&value)) {
         return Err(bad("Choose who can see this job."));
     }
     let budget = parse_budget(&body)?;
@@ -2002,7 +2010,7 @@ async fn edit_job(
             work_checklist::merge(&parse_json(row.get("work_checklist"))?, replacement)
         })
         .transpose()?;
-    sqlx::query("UPDATE jobs SET title=$1,description=$2,trade=$3,location=$4,postal_code=$5,exact_address=$6,start_window=$7,budget_cents=$8,visibility=$9,quote_deadline=NULLIF($10,'')::timestamptz,status=$11,project_type=$13,system_size_kw=$14,site_count=$15,materials_by=$16,requirements=$17,people_needed=$18,expected_duration=$19,work_arrangement=$20,posting_details=COALESCE($21::jsonb,posting_details),matching_preferences=CASE WHEN $23 THEN $22::jsonb ELSE matching_preferences END,questions_version=questions_version+CASE WHEN $24::jsonb IS NOT NULL AND proposal_questions<>$24::jsonb THEN 1 ELSE 0 END,proposal_questions=COALESCE($24::jsonb,proposal_questions),checklist_version=checklist_version+CASE WHEN $25::jsonb IS NOT NULL AND work_checklist<>$25::jsonb THEN 1 ELSE 0 END,work_checklist=COALESCE($25::jsonb,work_checklist),updated_at=now() WHERE id=$12::uuid")
+    sqlx::query("UPDATE jobs SET title=$1,description=$2,trade=$3,location=$4,postal_code=$5,exact_address=$6,start_window=$7,budget_cents=$8,visibility=COALESCE($9,visibility),quote_deadline=NULLIF($10,'')::timestamptz,status=$11,project_type=$13,system_size_kw=$14,site_count=$15,materials_by=$16,requirements=$17,people_needed=$18,expected_duration=$19,work_arrangement=$20,posting_details=COALESCE($21::jsonb,posting_details),matching_preferences=CASE WHEN $23 THEN $22::jsonb ELSE matching_preferences END,questions_version=questions_version+CASE WHEN $24::jsonb IS NOT NULL AND proposal_questions<>$24::jsonb THEN 1 ELSE 0 END,proposal_questions=COALESCE($24::jsonb,proposal_questions),checklist_version=checklist_version+CASE WHEN $25::jsonb IS NOT NULL AND work_checklist<>$25::jsonb THEN 1 ELSE 0 END,work_checklist=COALESCE($25::jsonb,work_checklist),updated_at=now() WHERE id=$12::uuid")
         .bind(title).bind(description).bind(trade).bind(location).bind(postal).bind(exact).bind(start).bind(budget)
         .bind(visibility).bind(deadline).bind(status).bind(&id)
         .bind(brief.project).bind(brief.size).bind(brief.sites).bind(brief.materials).bind(brief.requirements)

@@ -1,3 +1,4 @@
+import { ProfilePlaceholder } from "./profile-placeholder";
 import { OnColabbMark } from "./on-colabb-mark";
 import { CertificationBadge, isCompanyCertification, isNabcepPersonnel, NabcepPersonnelBadge } from "./certification-badge";
 import { CompanyReviews } from "./reviews";
@@ -16,7 +17,7 @@ import { NetworkFeed } from "./network/feed";
 import { NetworkState } from "./network/common";
 import { BrandIcon } from "./brand/icons";
 import { recordDate } from "./profile-records";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useRef, type FormEvent } from "react";
 import {
   Link,
   useParams,
@@ -131,36 +132,29 @@ export function ProviderProfilePage() {
     [error, setError] = useState("");
   const [jobsLoading, setJobsLoading] = useState(false),
     [jobsError, setJobsError] = useState("");
+  const loadedIdentity = useRef("");
   useEffect(() => {
     if (!slug) return;
-    let live = true;
+    const controller = new AbortController();
     setError("");
-    setProfile(null);
-    setCoverFailed(false);
-    setProvider(null);
-    setChosen("");
-    setShowInvite(false);
-    Promise.all([
-      api<Profile>("/companies/" + encodeURIComponent(slug)),
-      api<{ provider: Provider }>(
-        "/jobs/providers/" + encodeURIComponent(slug),
-      ),
-      api<Stats>("/jobs/companies/" + encodeURIComponent(slug)),
-    ])
-      .then(([a, b, c]) => {
-        if (live) {
-          setProfile(a);
-          setProvider(b.provider);
-          setStats(c);
-        }
-      })
-      .catch((e) => {
-        if (live) setError(e.message);
-      });
-    return () => {
-      live = false;
-    };
-  }, [slug, revision]);
+    const identity = `${slug}:${session.user?.id || ""}:${mine?.id || ""}`;
+    if (loadedIdentity.current !== identity) {
+      setProfile(null);setProvider(null);setStats(null);setCoverFailed(false);setChosen("");setShowInvite(false);
+      loadedIdentity.current = identity;
+    }
+    const options = { signal: controller.signal };
+    // Optional work statistics must never block the company's identity or contact actions.
+    void api<Stats>("/jobs/companies/" + encodeURIComponent(slug), options)
+      .then(value => { if (!controller.signal.aborted) setStats(value); })
+      .catch(() => {});
+    void Promise.all([
+      api<Profile>("/companies/" + encodeURIComponent(slug), options),
+      api<{provider: Provider}>("/jobs/providers/" + encodeURIComponent(slug), options),
+    ]).then(([a, b]) => {
+      if (!controller.signal.aborted) { setProfile(a); setProvider(b.provider); }
+    }).catch(e => { if (!controller.signal.aborted) setError(e.message); });
+    return () => controller.abort();
+  }, [slug, session.user?.id, mine?.id, revision]);
   useEffect(() => {
     setJobs([]);
     setChosen("");
@@ -274,7 +268,7 @@ export function ProviderProfilePage() {
     );
   if (!c || !profile)
     return (
-      <div className="jobs-page job-loading">Loading provider profile…</div>
+      <ProfilePlaceholder/>
     );
   const owner = mine?.id === c.id && admin;
   if (showInvite)
@@ -1332,6 +1326,11 @@ export function ProviderProfilePage() {
               </button>
             )}
           </section>
+          {mine?.id !== c.id && <section className="provider-aside-section company-access-note">
+            <h2>{c.on_colabb ? "Work here?" : "Manage this company"}</h2>
+            <p className="company-muted-copy">{c.on_colabb ? "Request access to your company’s team. An owner or administrator will review it." : "This is a researched directory listing. Claim the profile to receive messages, invite your team and respond to work."}</p>
+            <Link className="pd-btn" to={c.on_colabb ? `/join-company?company=${c.id}` : `/claim/${c.username || c.slug}`}>{c.on_colabb ? "Request to join the team" : "Claim this company"}<ArrowRight size={15}/></Link>
+          </section>}
           {hasRecognition && (
             <section className="provider-aside-section">
               <h2>Credentials & recognition</h2>

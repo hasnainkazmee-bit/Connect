@@ -10,6 +10,7 @@ export function InboxSections({ active }: { active: "jobs" | "companies" }) {
     network.connections.reduce((sum, c) => sum + c.unread, 0);
   return (
     <nav className="inbox-sections" aria-label="Inbox sections">
+      <Link to="/inbox">All</Link>
       <Link
         to="/jobs/inbox"
         aria-current={active === "jobs" ? "page" : undefined}

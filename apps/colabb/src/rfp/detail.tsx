@@ -1,3 +1,9 @@
+import {
+  useRfpWorkflow,
+  QuestionsPanel,
+  ProposalComparison,
+  DeliveryHandoff,
+} from "./workflow";
 import React, { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -46,6 +52,11 @@ const blank = {
   files: [] as RfpFile[],
 };
 export function RfpDetail() {
+  const { company } = useApp();
+  const { id } = useParams();
+  return <RfpDetailScreen key={`${company?.id || ""}:${id || ""}`} />;
+}
+function RfpDetailScreen() {
   const { id } = useParams(),
     [params] = useSearchParams();
   const { company, admin, toast } = useApp();
@@ -67,6 +78,7 @@ export function RfpDetail() {
     [confirm, setConfirm] = useState<RfpProposal | null>(null),
     [closing, setClosing] = useState(false);
   const viewer = useFileViewer();
+  const workflow = useRfpWorkflow(data?.rfp || null);
   const dirty = tab === "respond" && JSON.stringify(proposal) !== savedProposal;
   usePageGuard(dirty, busy || uploading);
   const [candidateLoading, setCandidateLoading] = useState(false),
@@ -414,6 +426,7 @@ export function RfpDetail() {
                 void action(async () => {
                   await post(`/rfps/${id}/select`, {
                     proposalId: confirm.id,
+                    proposalRevision: confirm.revision,
                     expectedVersion: rfp.version,
                   });
                   setConfirm(null);
@@ -539,6 +552,7 @@ export function RfpDetail() {
             items={[
               { id: "brief", label: "Project brief" },
               { id: "requirements", label: "Submission & dates" },
+              { id: "questions", label: "Questions & updates" },
               ...(owner
                 ? [
                     {
@@ -552,6 +566,10 @@ export function RfpDetail() {
                   : []),
             ]}
           />
+          <DeliveryHandoff rfp={rfp} flow={workflow} />
+          {tab === "questions" && (
+            <QuestionsPanel rfp={rfp} flow={workflow} onChanged={load} />
+          )}
           {tab === "brief" && (
             <Card className="rfp-detail-card">
               <BriefSummary draft={rfp} />
@@ -622,6 +640,15 @@ export function RfpDetail() {
                   Submitted version {own.revision}. Saved edits remain private
                   until you submit the revision.
                 </p>
+              )}
+              {workflow.data?.addenda.some((a) => !a.acknowledged) && (
+                <div className="rfp-inline-guidance" role="status">
+                  The brief has been updated. Read and acknowledge the addenda
+                  before submitting.{" "}
+                  <Button onClick={() => setTab("questions")}>
+                    Read updates
+                  </Button>
+                </div>
               )}
               <form
                 onSubmit={(e) => {
@@ -729,53 +756,13 @@ export function RfpDetail() {
                   }
                 />
               ) : (
-                data.proposals.map((p) => (
-                  <Card key={p.id} className="rfp-detail-card">
-                    <CompanyIdentity company={p.companyDetails} />
-                    <Badge>
-                      {p.status === "selected"
-                        ? "Selected"
-                        : p.status === "not_selected"
-                          ? "Not selected"
-                          : `Submitted · version ${p.revision}`}
-                    </Badge>
-                    <h3>Technical approach</h3>
-                    <p className="rfp-preserve-text">
-                      {p.approach || "Not supplied"}
-                    </p>
-                    <h3>Team and experience</h3>
-                    <p className="rfp-preserve-text">
-                      {p.team || "Not supplied"}
-                    </p>
-                    <Attachments files={p.files} onView={viewer.view} />
-                    <h3>Delivery schedule</h3>
-                    <p className="rfp-preserve-text">
-                      {p.schedule || "Not supplied"}
-                    </p>
-                    <h3>Commercial proposal</h3>
-                    <p className="rfp-preserve-text">
-                      {p.commercial || "Not supplied"}
-                    </p>
-                    <div className="rfp-proposal-footer">
-                      <Button to={`/inbox/companies?company=${p.company}`}>
-                        <MessageSquare size={17} />
-                        Message company
-                      </Button>
-                      {rfp.canManage && (
-                        <Button
-                          variant="primary"
-                          disabled={busy || !!rfp.selectedCompany}
-                          onClick={() => setConfirm(p)}
-                        >
-                          {p.status === "selected"
-                            ? "Company selected"
-                            : "Choose company"}
-                          <ArrowRight size={17} />
-                        </Button>
-                      )}
-                    </div>
-                  </Card>
-                ))
+                <ProposalComparison
+                  rfp={rfp}
+                  proposals={data.proposals}
+                  flow={workflow}
+                  onChoose={setConfirm}
+                  onView={viewer.view}
+                />
               )}
             </div>
           )}

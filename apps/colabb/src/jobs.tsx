@@ -115,6 +115,7 @@ type Job = {
   budget_cents?: number | null;
   quote_deadline?: string | null;
   visibility?: string;
+  source_rfp_id?: string | null;
   status: JobStatus;
   created_at: string;
   hiring_company_id?: string;
@@ -808,6 +809,8 @@ function NewJobForm() {
   const [postingStep, setPostingStep] = useState(0);
   const postingForm = useRef<HTMLFormElement>(null);
   const [editReady, setEditReady] = useState(!id);
+  const [visibility, setVisibility] = useState("open");
+  const [sourceRfp, setSourceRfp] = useState<string | null>(null);
   const [jobIsDraft, setJobIsDraft] = useState(!id);
   const [savedId, setSavedId] = useState(id);
   const [startMode, setStartMode] = useState("flexible"),
@@ -882,6 +885,8 @@ function NewJobForm() {
         setExistingFiles(
           storedFiles.filter((f) => !f.quote_id && !f.update_id),
         );
+        setVisibility(job.visibility || "open");
+        setSourceRfp(job.source_rfp_id || null);
         setTitle(job.title);
         setTrade(job.trade);
         setLocation(job.location);
@@ -1076,6 +1081,7 @@ function NewJobForm() {
     setError("");
     try {
       const body = {
+        visibility,
         workChecklist: checklistToSave,
         proposalQuestions: questions,
         matchingPreferences:
@@ -1242,6 +1248,7 @@ function NewJobForm() {
           Tell companies what you need. Review everything before publishing.
         </p>
       </header>
+      {sourceRfp && <p className="jobs-panel">Delivery draft from your selected proposal. <Link to={`/network/rfps/${sourceRfp}`}>View RFP, proposal and scope documents</Link>. This job is invite-only.</p>}
       <div className="posting-layout">
         <div className="aw-posting-main">
           <nav

@@ -957,7 +957,7 @@ body.nw-enabled .app-main {
   display: grid;
   grid-template-columns: 205px minmax(0, 1fr) 260px;
   width: 100%;
-  max-width: 1230px;
+  max-width: 1060px;
   height: 100%;
   padding: 18px;
   gap: 18px;

@@ -39,7 +39,6 @@ async function company(
   });
   expect(response.status()).toBe(201);
   const session = await response.json();
-  await request.post("/api/onboarding/complete", { data: { followIds: [] } });
   const db = new pg.Pool({ connectionString: dbURL.href });
   try {
     await db.query("UPDATE users SET email_verified_at=now() WHERE id=$1", [
@@ -48,6 +47,13 @@ async function company(
   } finally {
     await db.end();
   }
+  expect(
+    (
+      await request.post("/api/onboarding/complete", {
+        data: { followIds: [] },
+      })
+    ).ok(),
+  ).toBeTruthy();
   return { id: session.activeCompanyId as string, name };
 }
 const future = (days: number) =>

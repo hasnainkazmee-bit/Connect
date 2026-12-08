@@ -130,6 +130,7 @@ export function ColabbCompanies() {
     area.trim() ? n.set("location", area.trim()) : n.delete("location");
     v ? n.set(k, v) : n.delete(k);
     if (k !== "page") n.delete("page");
+    if (k === "kind") { n.delete("trade"); n.delete("product"); }
     navigate("/providers" + (n.size ? "?" + n.toString() : ""), {
       flushSync: true,
     });
@@ -198,15 +199,12 @@ export function ColabbCompanies() {
           </select>
         </label>
         <label className="company-directory-select">
-          <span className="cd-sr-only">Service</span>
-          <select
-            value={params.get("trade") || ""}
-            onChange={(e) => filter("trade", e.target.value)}
-          >
-            {services.map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
+          <span className="cd-sr-only">{params.get("kind") === "Manufacturer" ? "Product category" : "Service"}</span>
+          {params.get("kind") === "Manufacturer" ? <select value={params.get("product") || ""} onChange={e => filter("product", e.target.value)}>
+            <option value="">All products</option><option value="solar-modules">Solar panels</option><option value="inverters">Inverters</option><option value="battery-storage">Batteries & storage</option>
+          </select> : <select value={params.get("trade") || ""} onChange={e => filter("trade", e.target.value)}>
+            {(params.get("kind") === "Developer" ? [["", "All capabilities"],["Development","Project development"],["Engineering","Engineering"],["Procurement","Procurement"],["Construction","Construction"],["O&M","Operations & maintenance"]] : services).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+          </select>}
         </label>
         <label className="company-directory-area">
           <Icon name="location" size={18} />
@@ -238,6 +236,12 @@ export function ColabbCompanies() {
           Credentials{selectedCredentials.length ? ` (${selectedCredentials.length})` : ""}
           <Icon name="chevron-down" size={16} />
         </button>
+      </div>
+      <div className="company-participation-row">
+        <div role="group" aria-label="Company participation">
+          {[["","All companies"],["managed","On Colabb"],["unclaimed","Directory listings"]].map(([value,label]) => <button key={value} type="button" aria-pressed={(params.get("participation") || "") === value} onClick={()=>filter("participation", value)}>{label}</button>)}
+        </div>
+        <p>Companies on Colabb can receive messages and job invitations. Directory listings include public contact details.</p>
       </div>
       <div className="company-results-toolbar">
         <h2 aria-live="polite">
@@ -301,17 +305,6 @@ export function ColabbCompanies() {
               )}
             </div>
           </fieldset>
-          <label className="company-directory-participation">
-            Company profile
-            <select
-              value={params.get("participation") || ""}
-              onChange={(e) => filter("participation", e.target.value)}
-            >
-              <option value="">All companies</option>
-              <option value="managed">On Colabb</option>
-              <option value="unclaimed">Public listings</option>
-            </select>
-          </label>
           <label className="sample-toggle">
             <input
               type="checkbox"

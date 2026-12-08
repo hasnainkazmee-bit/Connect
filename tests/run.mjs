@@ -71,12 +71,22 @@ async function startJobsServer() {
     stdio: "inherit",
   });
   let startupError;
-  jobsServer.once("error", (error) => { startupError = error; });
+  jobsServer.once("error", (error) => {
+    startupError = error;
+  });
   for (let i = 0; i < 60; i++) {
     if (startupError) throw startupError;
-    if (jobsServer.exitCode !== null) throw new Error("Test jobs service exited.");
+    if (jobsServer.exitCode !== null)
+      throw new Error("Test jobs service exited.");
     try {
-      if ((await fetch(env.JOBS_SERVICE_URL + "/health", { signal: AbortSignal.timeout(1000) })).ok) return;
+      if (
+        (
+          await fetch(env.JOBS_SERVICE_URL + "/health", {
+            signal: AbortSignal.timeout(1000),
+          })
+        ).ok
+      )
+        return;
     } catch {}
     await wait(100);
   }
@@ -115,6 +125,7 @@ try {
     "tests/accounts.test.mjs",
     "tests/company-business-types.test.mjs",
     "tests/rfp-api.test.mjs",
+    "tests/rfp-workflow.test.mjs",
     "tests/team-invitations.test.mjs",
     "tests/team-onboarding.test.mjs",
     "tests/session-persistence.test.mjs",
@@ -136,6 +147,7 @@ try {
     env.REQUIRE_EMAIL_VERIFICATION = [
       "tests/accounts.test.mjs",
       "tests/rfp-api.test.mjs",
+      "tests/rfp-workflow.test.mjs",
       "tests/team-invitations.test.mjs",
       "tests/team-onboarding.test.mjs",
     ].includes(suite)
@@ -147,9 +159,17 @@ try {
       suite === "tests/sunhub-sso.test.mjs"
         ? "http://legacy.localhost:4101"
         : "";
+    if (suite === "tests/rfp-workflow.test.mjs") await startJobsServer();
     await startServer();
     await run(process.execPath, ["--test", suite]);
     await stopServer();
+    if (suite === "tests/rfp-workflow.test.mjs") {
+      const stopped = once(jobsServer, "exit");
+      jobsServer.kill("SIGTERM");
+      await stopped;
+      jobsServer = undefined;
+      delete env.JOBS_SERVICE_URL;
+    }
   }
   env.REQUIRE_EMAIL_VERIFICATION = "false";
   env.SUNHUB_SSO_ISSUER = "";
@@ -198,10 +218,15 @@ try {
     // tests deliberately sign in repeatedly; production limits stay unchanged.
     const suites = (await fs.readdir("tests/browser"))
       .filter((name) => name.endsWith(".spec.ts"))
-      .filter((name) => legacy ? !name.startsWith("colabb-") : name.startsWith("colabb-"))
+      .filter((name) =>
+        legacy ? !name.startsWith("colabb-") : name.startsWith("colabb-"),
+      )
       .sort();
-    if (!suites.length) throw new Error("No browser suites match the selected interface.");
-    console.log(`Browser release checks: ${legacy ? "historical Connect" : "Colabb"} (${suites.length} suites).`);
+    if (!suites.length)
+      throw new Error("No browser suites match the selected interface.");
+    console.log(
+      `Browser release checks: ${legacy ? "historical Connect" : "Colabb"} (${suites.length} suites).`,
+    );
     const failedSuites = [];
     for (const suite of suites) {
       await startServer();
@@ -219,7 +244,10 @@ try {
         await stopServer();
       }
     }
-    if (failedSuites.length) throw new Error(`Browser release checks failed: ${failedSuites.join(", ")}`);
+    if (failedSuites.length)
+      throw new Error(
+        `Browser release checks failed: ${failedSuites.join(", ")}`,
+      );
   }
   if (process.argv.includes("--rust")) {
     await startServer();

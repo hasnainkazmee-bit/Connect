@@ -515,6 +515,7 @@ export function NetworkPage() {
         {mobileNavigation}
         <main
           className="nw-main nw-content"
+          onScroll={(event) => scrolls.current.set(path, event.currentTarget.scrollTop)}
           ref={content}
           tabIndex={-1}
           aria-label="Network content"
@@ -534,7 +535,7 @@ export function NetworkPage() {
             </>
           )}
           <footer className="nw-right-footer">
-            <Link to="/about">About Colabb</Link>
+            <Link to="/our-story">About Colabb</Link>
             <Link to="/help">Help & support</Link>
             <p>© Colabb · A Sunhub company</p>
           </footer>

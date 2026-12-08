@@ -1,4 +1,6 @@
 import { Router, type Request, type Response } from "express";
+import { rfpWorkflowRoutes } from "./rfp-workflow.js";
+import { queueRfpMail } from "./rfp-notifications.js";
 import { z } from "zod";
 import multer from "multer";
 import path from "node:path";
@@ -354,6 +356,7 @@ async function notification(
       r.id,
     ],
   );
+  await queueRfpMail(db, target, r, text, key, req.auth!.userId);
 }
 const upload = multer({
   dest: os.tmpdir(),
@@ -407,6 +410,7 @@ async function sniff(file: Express.Multer.File) {
 export function rfpRoutes() {
   const router = Router();
   router.use(requireCompany);
+  router.use(rfpWorkflowRoutes({getRfp,owner,eligible,snapshot,notification}));
   router.get("/", async (req, res) => {
     const query = z
       .object({
@@ -685,6 +689,8 @@ export function rfpRoutes() {
       const r = await getRfp(db, uuid.parse(req.params.id), actor(req), true);
       open(r);
       await eligible(db, r, actor(req));
+      const amendment = (await db.query(`SELECT COALESCE(max(a.version),0) AS latest,COALESCE((SELECT version FROM rfp_addendum_acknowledgements WHERE rfp_id=$1 AND company_id=$2),0) AS acknowledged FROM rfp_addenda a WHERE a.rfp_id=$1`,[r.id,actor(req)])).rows[0];
+      if(amendment.latest>amendment.acknowledged)throw new HttpError(409,"Read and acknowledge the latest addendum in Questions & updates before submitting.");
       const {
         rows: [p],
       } = await db.query(
@@ -722,7 +728,7 @@ export function rfpRoutes() {
   });
   router.post("/:id/select", requireAdmin, async (req, res) => {
     const body = z
-      .object({ proposalId: uuid, expectedVersion: version })
+      .object({ proposalId: uuid, expectedVersion: version, proposalRevision: version.optional() })
       .strict()
       .parse(req.body);
     const result = await tx(async (db) => {
@@ -742,6 +748,7 @@ export function rfpRoutes() {
       );
       if (!p)
         throw new HttpError(400, "Choose a submitted proposal for this RFP.");
+      if (body.proposalRevision !== undefined && p.revision !== body.proposalRevision) throw new HttpError(409, "This proposal was revised. Refresh and review the latest version before choosing a company.");
       await eligible(db, r, p.company_id);
       const {
         rows: [updated],

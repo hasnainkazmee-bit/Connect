@@ -21,7 +21,7 @@
 .mx-fit-bridge{position:absolute;right:0;top:50%;transform:translate(50%,-50%);width:54px;height:54px;background:var(--ink);color:#fff;border:7px solid var(--canvas);border-radius:50%;display:grid;place-items:center;z-index:2}
 .mx-fit-bridge>svg{width:23px;height:23px}
 .mx-fit-provider{display:flex;align-items:center;gap:13px;margin-top:auto;padding-right:45px}
-.mx-fit-provider>img,.mx-company-empty-mark{height:54px;width:72px;object-fit:contain;flex:none;background:#fff;border:1px solid #edf0f1;border-radius:8px;padding:7px}
+.mx-fit-provider img,.mx-company-empty-mark{height:54px;width:72px;object-fit:contain;flex:none;background:#fff;border:1px solid #edf0f1;border-radius:8px;padding:7px}
 .mx-fit-provider strong{display:block;font-size:15px;letter-spacing:-.015em;line-height:1.5}
 .mx-fit-provider span{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
 .mx-fit-profile{position:absolute;right:24px;bottom:31px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:50%;height:44px;width:44px;transition:transform .18s,background .18s}
@@ -60,7 +60,7 @@
  .mx-fit-company{padding-left:39px}
  .mx-fit-label{margin-bottom:23px}
  .mx-fit-provider{gap:9px}
- .mx-fit-provider>img{width:36px;height:36px;padding:3px}
+ .mx-fit-provider img{width:36px;height:36px;padding:3px}
  .mx-fit-provider strong{font-size:13px}
  .mx-fit-provider span{font-size:10px}
  .mx-fit-profile{right:15px;bottom:26px;width:44px;height:44px}
@@ -91,7 +91,7 @@
  .mx-fit-provider{padding-right:44px;gap:10px;margin-top:4px}
  .mx-fit-provider strong{font-size:13px}
  .mx-fit-provider span{font-size:11px;margin-top:4px}
- .mx-fit-provider>img{height:37px;width:37px}
+ .mx-fit-provider img{height:37px;width:37px}
  .mx-fit-profile{right:14px;bottom:24px;width:44px;height:44px}
  .mx-fit-bottom{display:block;padding-top:21px}
  .mx-fit-bottom strong{font-size:14px}
@@ -121,7 +121,7 @@
 .mx-real-company{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:36px;padding:32px 0;border-bottom:1px solid #d9dfe2}
 .mx-real-identity{display:flex;align-items:center;gap:22px;min-width:0}
 .mx-real-mark{width:76px;height:64px;display:grid;place-items:center;flex:none;background:#fff}
-.mx-real-mark>img{width:100%;height:100%;object-fit:contain}
+.mx-real-mark img{width:100%;height:100%;object-fit:contain}
 .mx-real-kind{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.02em}
 .mk-site .mx-real-identity h3{font-size:28px;line-height:1.2;letter-spacing:-.04em;margin:7px 0 10px}
 .mx-real-identity p{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.5;margin:0}
@@ -149,7 +149,7 @@
 .mx-origin-heading .mk-link{font-size:13px}
 .mx-origin-scene{position:relative;isolation:isolate}
 .mx-origin-photo{position:relative;aspect-ratio:2.28;margin:0;overflow:hidden;background:#e9e9e7}
-.mx-origin-photo>img{display:block;width:100%;height:100%;object-fit:cover;object-position:58% 55%}
+.mx-origin-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:58% 55%}
 .mx-origin-photo figcaption{position:absolute;right:18px;bottom:18px;color:#fff;background:#172c38d9;border-radius:3px;padding:7px 10px;font-size:9px;line-height:1.5;letter-spacing:.015em}
 .mx-origin-note{position:absolute;left:-1px;bottom:-1px;width:38%;max-width:490px;padding:31px 34px 4px 0;background:var(--canvas);border-top-right-radius:4px}
 .mx-origin-eyebrow{display:block;font-size:9px;font-weight:750;letter-spacing:.1em;color:var(--muted);margin-bottom:17px}
@@ -162,9 +162,9 @@
 .mx-origin-brand{display:flex;align-items:center;gap:12px;height:44px;min-width:0}
 .mx-origin-brand>strong{font-size:24px;line-height:1.1;letter-spacing:-.035em;font-weight:700}
 .mx-origin-symbol{display:block;width:42px;height:42px;overflow:hidden;flex:none}
-.mx-origin-symbol>img{display:block;width:100%;height:100%;object-fit:contain}
-.mx-origin-yellowlite>img{height:42px;width:auto;max-width:none;object-fit:initial}
-.mx-origin-colabb>img{width:168px;height:auto;max-width:100%;display:block}
+.mx-origin-symbol img{display:block;width:100%;height:100%;object-fit:contain}
+.mx-origin-yellowlite img{height:42px;width:auto;max-width:none;object-fit:initial}
+.mx-origin-colabb img{width:168px;height:auto;max-width:100%;display:block}
 .mx-origin-role{display:block;margin-top:15px;color:var(--muted);font-size:12px;line-height:1.5}
 .mx-origin-connector{position:absolute;right:-16%;top:42px;color:var(--muted);display:grid;place-items:center}
 @media(min-width:1800px){
@@ -178,8 +178,8 @@
  .mx-origin-brand{height:50px;gap:15px}
  .mx-origin-brand>strong{font-size:29px}
  .mx-origin-symbol{width:48px;height:48px}
- .mx-origin-yellowlite>img{height:48px}
- .mx-origin-colabb>img{width:200px}
+ .mx-origin-yellowlite img{height:48px}
+ .mx-origin-colabb img{width:200px}
  .mx-origin-role{font-size:15px}
  .mx-origin-relationship{font-size:11px}
 }
@@ -191,9 +191,9 @@
  .mx-origin-eyebrow{font-size:8px;margin-bottom:14px}
  .mx-origin-brand{gap:9px;height:37px}
  .mx-origin-symbol{width:34px;height:34px}
- .mx-origin-yellowlite>img{height:34px}
+ .mx-origin-yellowlite img{height:34px}
  .mx-origin-brand>strong{font-size:21px}
- .mx-origin-colabb>img{width:144px}
+ .mx-origin-colabb img{width:144px}
  .mx-origin-role{font-size:11px}
  .mx-origin-connector{top:38px}
  .mx-origin-connector>svg{width:20px;height:20px}
@@ -204,7 +204,7 @@
  .mx-origin-heading .mk-kicker{font-size:8px;letter-spacing:.1em}
  .mx-origin-heading .mk-link{font-size:12px;gap:12px}
  .mx-origin-photo{aspect-ratio:1.35}
- .mx-origin-photo>img{object-position:72% 50%}
+ .mx-origin-photo img{object-position:72% 50%}
  .mx-origin-photo figcaption{font-size:8px;right:10px;bottom:10px;padding:5px 7px}
  .mx-origin-note{position:relative;left:auto;bottom:auto;width:100%;max-width:none;padding:27px 0 0;border-radius:0}
  .mx-origin-eyebrow{font-size:8px;margin-bottom:12px}
@@ -219,7 +219,7 @@
  .mx-origin-relationship{font-size:9px;margin-bottom:10px}
  .mx-origin-brand{height:36px;gap:10px}
  .mx-origin-brand>strong{font-size:23px}
- .mx-origin-colabb>img{width:151px}
+ .mx-origin-colabb img{width:151px}
  .mx-origin-role{font-size:12px;margin-top:8px}
  .mx-origin-connector{display:none}
 }

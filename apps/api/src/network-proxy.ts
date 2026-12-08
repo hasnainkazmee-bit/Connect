@@ -39,6 +39,8 @@ export const networkProxy: RequestHandler = (req, res) => {
         "content-range",
         "accept-ranges",
         "etag",
+        "cache-control",
+        "vary",
       ]) {
         if (response.headers[key]) res.setHeader(key, response.headers[key]!);
       }

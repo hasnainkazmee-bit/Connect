@@ -11,6 +11,7 @@ ENV CONNECT_RELEASE=$CONNECT_RELEASE
 RUN npm run build
 FROM node:22-alpine
 WORKDIR /app
+RUN apk add --no-cache ffmpeg
 ARG CONNECT_RELEASE=local
 ENV NODE_ENV=production
 ENV CONNECT_RELEASE=$CONNECT_RELEASE

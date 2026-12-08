@@ -30,6 +30,7 @@ import {
 import express from "express";
 import { socialRoutes } from "./social.js";
 import { networkProxy } from "./network-proxy.js";
+import { networkMedia } from "./network-media.js";
 import { profileRoutes, profileExtras, ensureUsername } from "./profiles.js";
 import {
   companyTypeSchema,
@@ -43,6 +44,7 @@ import { sunhubSsoRoutes } from "./sunhub-sso.js";
 import { allowedAppOrigins } from "./app-origin.js";
 import { sunhubIntegrationRoutes } from "./sunhub-integration.js";
 import { flushMail } from "./mail.js";
+import { queueRfpReminders } from "./rfp-notifications.js";
 import {
   storeBuffer,
   sendStored,
@@ -130,6 +132,7 @@ const networkChunkLimit = rateLimit({
   message: { error: "Too many upload parts. Please try again in a minute." },
 });
 app.use("/api/network-v2/files/chunks", networkChunkLimit);
+app.get("/api/network-v2/files/:id", networkMedia);
 app.use("/api/network-v2", networkWriteLimit, networkProxy);
 app.use("/api/jobs", (req, res) => {
   const target = new URL(
@@ -688,14 +691,16 @@ app.post("/api/relationships/:companyId", requireAdmin, async (req, res) => {
 });
 app.get("/api/network", requireCompany, async (req, res) => {
   const actor = req.auth!.companyId!;
+  const query = z.string().trim().max(200).parse(req.query.q || "");
+  const search = query ? "%" + query.replace(/[\\%_]/g, "\\$&") + "%" : "";
   const [requests, connections, blocked, notifications] = await Promise.all([
     pool.query(
-      `SELECT r.*,row_to_json(c) AS company,u.name AS author_name FROM connection_requests r JOIN companies c ON c.id=CASE WHEN r.from_id=$1 THEN r.to_id ELSE r.from_id END JOIN users u ON u.id=r.author_id WHERE (r.from_id=$1 OR r.to_id=$1) AND r.status='pending' ORDER BY r.created_at DESC`,
-      [actor],
+      `SELECT r.*,row_to_json(c) AS company,u.name AS author_name FROM connection_requests r JOIN companies c ON c.id=CASE WHEN r.from_id=$1 THEN r.to_id ELSE r.from_id END JOIN users u ON u.id=r.author_id WHERE (r.from_id=$1 OR r.to_id=$1) AND r.status='pending' AND ($2='' OR c.name ILIKE $2 OR r.note ILIKE $2) ORDER BY r.created_at DESC`,
+      [actor, search],
     ),
     pool.query(
-      `SELECT n.*,row_to_json(c) AS company,(SELECT body FROM messages WHERE connection_id=n.id ORDER BY sequence DESC LIMIT 1) AS last_message,(SELECT max(created_at) FROM messages WHERE connection_id=n.id) AS last_message_at,(SELECT count(*)::int FROM messages m WHERE m.connection_id=n.id AND m.sender_company_id<>$1 AND m.sequence>COALESCE(rd.read_sequence,0)) AS unread,EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=$1 AND blocked_id=c.id) OR (blocker_id=c.id AND blocked_id=$1)) AS blocked FROM connections n JOIN companies c ON c.id=CASE WHEN n.company_a=$1 THEN n.company_b ELSE n.company_a END LEFT JOIN conversation_reads rd ON rd.connection_id=n.id AND rd.company_id=$1 WHERE n.company_a=$1 OR n.company_b=$1 ORDER BY COALESCE((SELECT max(created_at) FROM messages WHERE connection_id=n.id),n.updated_at) DESC`,
-      [actor],
+      `SELECT n.*,row_to_json(c) AS company,(SELECT body FROM messages WHERE connection_id=n.id ORDER BY sequence DESC LIMIT 1) AS last_message,(SELECT max(created_at) FROM messages WHERE connection_id=n.id) AS last_message_at,(SELECT count(*)::int FROM messages m WHERE m.connection_id=n.id AND m.sender_company_id<>$1 AND m.sequence>COALESCE(rd.read_sequence,0)) AS unread,EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=$1 AND blocked_id=c.id) OR (blocker_id=c.id AND blocked_id=$1)) AS blocked FROM connections n JOIN companies c ON c.id=CASE WHEN n.company_a=$1 THEN n.company_b ELSE n.company_a END LEFT JOIN conversation_reads rd ON rd.connection_id=n.id AND rd.company_id=$1 WHERE (n.company_a=$1 OR n.company_b=$1) AND ($2='' OR c.name ILIKE $2 OR EXISTS(SELECT 1 FROM messages sm WHERE sm.connection_id=n.id AND sm.body ILIKE $2)) ORDER BY COALESCE((SELECT max(created_at) FROM messages WHERE connection_id=n.id),n.updated_at) DESC`,
+      [actor, search],
     ),
     pool.query(
       "SELECT b.*,row_to_json(c) AS company FROM blocks b JOIN companies c ON c.id=b.blocked_id WHERE blocker_id=$1",
@@ -1135,6 +1140,8 @@ const mailTimer = setInterval(() => {
   void cleanStorage().catch(() => {});
 }, 5000);
 mailTimer.unref();
+const rfpReminderTimer=setInterval(()=>{if(process.env.NODE_ENV!=="test")void queueRfpReminders().catch(()=>console.error("RFP reminder cycle failed."));},300000);
+rfpReminderTimer.unref();
 let deliveringPush = false;
 const pushTimer = setInterval(() => {
   if (
@@ -1184,6 +1191,7 @@ const cleanupTimer = setInterval(() => {
 cleanupTimer.unref();
 const stop = () => {
   clearInterval(mailTimer);
+  clearInterval(rfpReminderTimer);
   clearInterval(pushTimer);
   clearInterval(googleRatingTimer);
   clearInterval(cleanupTimer);

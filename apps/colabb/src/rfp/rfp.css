@@ -1957,3 +1957,233 @@
     font-size: 11px;
   }
 }
+
+/* Connected RFP discussion, evaluation and delivery use the same form/card primitives. */
+.rfp-workflow,
+.rfp-comparison {
+  min-width: 0;
+}
+.rfp-workflow-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.rfp-workflow-heading h2,
+.rfp-compare-heading h2,
+.rfp-handoff h2 {
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+}
+.rfp-workflow-heading p,
+.rfp-compare-heading p,
+.rfp-handoff p {
+  font-size: 13px;
+  color: #697278;
+  line-height: 1.65;
+}
+.rfp-addendum,
+.rfp-question {
+  border-top: 1px solid #e1e3e4;
+  padding: 22px 0;
+}
+.rfp-addendum h3,
+.rfp-question h3 {
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 9px 0;
+}
+.rfp-workflow-kicker {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: #687076;
+  font-weight: 750;
+}
+.rfp-answer {
+  border-left: 2px solid #ff6b00;
+  padding-left: 16px;
+  margin: 15px 0;
+}
+.rfp-answer strong {
+  font-size: 12px;
+}
+.rfp-answer p,
+.rfp-addendum p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.rfp-acknowledged {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.rfp-addendum-form {
+  border: 1px solid #dce1e4;
+  border-radius: 9px;
+  background: #fafafa;
+  padding: 20px;
+  margin: 20px 0;
+}
+.rfp-addendum-form .field,
+.rfp-question .field {
+  margin-bottom: 14px;
+}
+.rfp-workflow-empty {
+  text-align: center;
+  padding: 34px 10px;
+  color: #687076;
+}
+.rfp-workflow-empty h3 {
+  color: #1b2e38;
+}
+.rfp-check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px !important;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.rfp-check input {
+  width: 16px !important;
+  height: 16px !important;
+  flex: none;
+}
+.rfp-compare-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 16px 0;
+}
+.rfp-compare-picker label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: white;
+  border: 1px solid #e1e3e4;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.rfp-compare-picker input {
+  width: 15px !important;
+  height: 15px !important;
+}
+.rfp-compare-scroll {
+  overflow: auto;
+  max-width: 100%;
+  padding-bottom: 12px;
+}
+.rfp-compare-columns {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+.rfp-compare-card {
+  min-width: 0;
+  padding: 20px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rfp-compare-card details {
+  border-top: 1px solid #e1e3e4;
+  padding-top: 14px;
+}
+.rfp-compare-card summary {
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.rfp-compare-card details p {
+  font-size: 12px;
+  line-height: 1.7;
+  max-height: 210px;
+  overflow: auto;
+}
+.rfp-review-form {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid #dce1e3;
+  padding-top: 18px;
+}
+.rfp-review-form h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.rfp-review-form .field-label {
+  font-size: 12px;
+}
+.rfp-weighted-score {
+  font-size: 24px;
+}
+.rfp-weighted-score small {
+  font-size: 11px;
+  color: #687076;
+  font-weight: 500;
+}
+.rfp-review-stale {
+  font-size: 12px;
+  color: #874100;
+  background: #fff4e8;
+  padding: 10px;
+  border-radius: 6px;
+}
+.rfp-handoff {
+  padding: 24px;
+  margin: 18px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.rfp-handoff > div {
+  flex: 1;
+  min-width: 220px;
+}
+.rfp-handoff h2 {
+  margin: 8px 0;
+}
+.rfp-handoff p {
+  margin: 0;
+}
+.rfp-workflow textarea,
+.rfp-review-form textarea {
+  resize: vertical;
+  min-height: 80px;
+  max-width: 100%;
+}
+.rfp-question form {
+  margin-top: 12px;
+}
+.rfp-detail .tabs {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.rfp-detail .tabs button {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .rfp-workflow-heading h2,
+  .rfp-compare-heading h2 {
+    font-size: 20px;
+  }
+  .rfp-addendum-form {
+    padding: 14px;
+  }
+  .rfp-compare-columns {
+    grid-template-columns: 1fr !important;
+  }
+  .rfp-handoff {
+    padding: 18px;
+  }
+  .rfp-handoff > div {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+}

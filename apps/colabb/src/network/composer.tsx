@@ -1,3 +1,4 @@
+import { uploadNetworkFile } from "./upload";
 import {
   useCallback,
   useEffect,
@@ -399,38 +400,8 @@ export function NetworkComposer({
       { id, file, replaces, state: "uploading" },
     ]);
     try {
-      const q = new URLSearchParams({
-        name: file.name,
-        purpose: "post",
-        upload_id: id,
-        ...(input.community_id ? { community_id: input.community_id } : {}),
-      });
-      const chunkSize = 768 * 1024;
-      const parts = Math.ceil(file.size / chunkSize);
-      if (parts > 1) {
-        for (let part = 0; part < parts; part++) {
-          const chunkQuery = new URLSearchParams(q);
-          chunkQuery.set("part", String(part));
-          chunkQuery.set("total", String(parts));
-          await networkApi(`/files/chunks?${chunkQuery}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/octet-stream" },
-            body: file.slice(part * chunkSize, (part + 1) * chunkSize),
-          });
-          setUploads((rows) =>
-            rows.map((row) =>
-              row.id === id
-                ? { ...row, progress: Math.round(((part + 1) / parts) * 100) }
-                : row,
-            ),
-          );
-        }
-        q.set("parts", String(parts));
-      }
-      const r = await networkApi<{ file: NetworkAttachment }>(`/files?${q}`, {
-        method: "POST",
-        headers: { "Content-Type": file.type },
-        body: parts > 1 ? new Blob([], { type: file.type }) : file,
+      const r = await uploadNetworkFile(file, id, input.community_id, progress => {
+        setUploads(rows => rows.map(row => row.id === id ? {...row, progress} : row));
       });
       attachmentOrder.current.set(r.file.id, attachmentOrder.current.get(id)!);
       const position = (fileId: string) =>

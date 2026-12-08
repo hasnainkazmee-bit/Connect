@@ -442,6 +442,7 @@ type Preferences = {
   team: boolean;
   updates: boolean;
   previews: boolean;
+  rfp_email: boolean;
 };
 type Config = {
   webPush: { enabled: boolean; publicKey: string | null };
@@ -449,6 +450,7 @@ type Config = {
 };
 const labels: { key: keyof Preferences; title: string; description: string }[] =
   [
+    { key: "rfp_email", title: "RFP emails", description: "Invitations, questions, amendments, proposal decisions and deadline reminders by email." },
     {
       key: "messages",
       title: "Job messages",

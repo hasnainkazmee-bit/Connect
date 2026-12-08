@@ -24,15 +24,31 @@ async function fixture(request: APIRequestContext, baseURL: string) {
   });
   expect(register.status()).toBe(201);
   const { user, activeCompanyId } = await register.json();
-  await request.post("/api/onboarding/complete", { data: { followIds: [] } });
   const db = new pg.Pool({ connectionString: dbURL.href });
   try {
     await db.query("UPDATE users SET email_verified_at=now() WHERE id=$1", [
       user.id,
     ]);
+    await db.query(
+      "UPDATE companies SET description=$2,website=$3,location=$4,logo_url=$5 WHERE id=$1",
+      [
+        activeCompanyId,
+        "A solar installation company sharing practical project experience with other companies on Colabb.",
+        "https://example.test",
+        "Cleveland, OH",
+        "/assets/solar.jpg",
+      ],
+    );
   } finally {
     await db.end();
   }
+  expect(
+    (
+      await request.post("/api/onboarding/complete", {
+        data: { followIds: [] },
+      })
+    ).ok(),
+  ).toBeTruthy();
   const image = await request.post("/api/network-v2/files?name=roof.jpg", {
     headers: { "content-type": "image/jpeg" },
     data: await readFile("apps/colabb/public/assets/solar.jpg"),
@@ -85,8 +101,23 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
   const f = await fixture(request, baseURL!);
   await page.context().addCookies((await request.storageState()).cookies);
   // The refill assertion needs at least four other companies, even on a fresh DB.
-  for (let i = 0; i < 4; i++) {
-    await fixture(request, baseURL!);
+  const suggestionsDb = new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+  });
+  try {
+    await suggestionsDb.query(`WITH seed AS MATERIALIZED (
+      SELECT gen_random_uuid() AS user_id,gen_random_uuid() AS company_id,gen_random_uuid()::text AS suffix FROM generate_series(1,4)
+    ), people AS (
+      INSERT INTO users(id,email,name,password_hash,email_verified_at,onboarding_completed_at)
+      SELECT user_id,suffix||'@example.test','Suggested owner','test',now(),now() FROM seed RETURNING id
+    ), companies AS (
+      INSERT INTO companies(id,slug,username,name,description,website,logo_url,location,listing_status)
+      SELECT company_id,'suggested-'||left(suffix,16),'suggested-'||left(suffix,16),'Suggested solar '||left(suffix,8),
+        'A solar company sharing installation knowledge, project experience and useful industry updates.',
+        'https://example.test','/assets/solar.jpg','Cleveland, OH','managed' FROM seed RETURNING id
+    ) INSERT INTO memberships(user_id,company_id,role) SELECT s.user_id,s.company_id,'owner' FROM seed s JOIN people u ON u.id=s.user_id JOIN companies c ON c.id=s.company_id`);
+  } finally {
+    await suggestionsDb.end();
   }
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -162,7 +193,7 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
     await openReady(page, "/network");
     const header = page.locator(".jobs-site-header");
     await expect(
-      header.getByRole("link", { name: "Colabb home", exact: true }),
+      header.getByRole("link", { name: "Colabb beta, home", exact: true }),
     ).toBeVisible();
     await expect(
       header.getByRole("link", { name: "Post a job", exact: true }),
@@ -284,6 +315,16 @@ test("Saved posts and focused comments persist through reload", async ({
     .getByRole("button", { name: "Read 1 comment", exact: true })
     .click();
   await expect(page.locator("#network-comment")).toBeFocused();
+  // Focusing a comment must scroll only its pane, never tuck the fixed shell
+  // underneath the navigation as the browser's scrollIntoView previously did.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const shellTop = await page
+    .locator(".nw-sidebar")
+    .evaluate((e) => e.getBoundingClientRect().top);
+  const headerBottom = await page
+    .locator(".jobs-site-header")
+    .evaluate((e) => e.getBoundingClientRect().bottom);
+  expect(shellTop).toBeGreaterThanOrEqual(headerBottom);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const comment = page
     .locator(".nw-comment")
@@ -511,19 +552,16 @@ test("Composer attachment controls never publish and edited posts warn before le
     })
     .click();
   await page
-    .getByLabel("Your post", { exact: true })
+    .getByLabel("Caption", { exact: true })
     .fill("A draft that must stay private while previewing its photos.");
   const photo = await readFile("apps/colabb/public/assets/solar.jpg");
   await page.locator('input[type="file"]').setInputFiles([
     { name: "roof-one.jpg", mimeType: "image/jpeg", buffer: photo },
     { name: "roof-two.jpg", mimeType: "image/jpeg", buffer: photo },
-    {
-      name: "plans.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-1.7\nNetwork draft preview\n%%EOF"),
-    },
   ]);
-  await expect(page.locator(".nw-attachment-manager>div")).toHaveCount(3);
+  await expect(page.locator(".nw-compose-card .nw-gallery-slide")).toHaveCount(
+    2,
+  );
   await expect(page.getByText("Draft saved", { exact: true })).toBeVisible();
   const draftURL = page.url(),
     publishes: string[] = [];
@@ -558,23 +596,20 @@ test("Composer attachment controls never publish and edited posts warn before le
     "1 / 2",
   );
   await page.locator(".nw-compose-card .nw-gallery-slide").first().click();
-  await expect(page.locator(".nw-file-viewer")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Adjust photo", exact: true }),
+  ).toBeVisible();
   expect(publishes).toEqual([]);
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Back to post", exact: true }).click();
   await expect(page).toHaveURL(draftURL);
-  await expect(page.getByLabel("Your post", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Caption", { exact: true })).toHaveValue(
     "A draft that must stay private while previewing its photos.",
   );
-  await page.locator(".nw-compose-card .nw-documents .nw-file").click();
-  await expect(page.locator(".nw-file-viewer iframe")).toBeVisible();
-  expect(publishes).toEqual([]);
-  await page.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(page).toHaveURL(draftURL);
   await openReady(page, `/network/posts/${f.post.id}/edit`);
   await page
-    .getByLabel("Your post", { exact: true })
+    .getByLabel("Caption", { exact: true })
     .fill("An unsaved edit that must not disappear silently.");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(
     page.getByRole("button", { name: /Keep editing|Stay/ }),
   ).toBeVisible();
@@ -599,24 +634,27 @@ test("Photo selection order survives parallel uploads and photo adjustments", as
     await page.setViewportSize({ width, height: 900 });
     await openReady(page, `/network/compose/${randomUUID()}`);
     await page
-      .getByLabel("Your post", { exact: true })
+      .getByLabel("Caption", { exact: true })
       .fill("Local photo-order check.");
     const pickerPromise = page.waitForEvent("filechooser");
-    await page.locator(".nw-upload").click();
+    await page.locator(".nw-media-dropzone").click();
     await (
       await pickerPromise
     ).setFiles([
       { name: "first.jpg", mimeType: "image/jpeg", buffer: photo },
       { name: "second.jpg", mimeType: "image/jpeg", buffer: photo },
     ]);
-    const attachments = page.locator(".nw-attachment-manager > div");
+    const attachments = page.locator(".nw-compose-card .nw-gallery-slide");
     await expect(attachments).toHaveCount(2);
-    await expect(attachments.nth(0)).toContainText("first.jpg");
-    await expect(attachments.nth(1)).toContainText("second.jpg");
-    await attachments
-      .nth(0)
-      .getByRole("button", { name: "Adjust", exact: true })
-      .click();
+    await expect(attachments.nth(0).locator("img")).toHaveAttribute(
+      "alt",
+      "first.jpg",
+    );
+    await expect(attachments.nth(1).locator("img")).toHaveAttribute(
+      "alt",
+      "second.jpg",
+    );
+    await attachments.nth(0).click();
     await page
       .getByRole("radio", { name: "Fit whole photo", exact: true })
       .check();
@@ -630,15 +668,17 @@ test("Photo selection order survives parallel uploads and photo adjustments", as
     await page
       .getByRole("button", { name: "Use this photo", exact: true })
       .click();
-    await expect(
-      page.getByRole("heading", { name: /^Share something from/ }),
-    ).toBeVisible();
+    await expect(page.getByLabel("Caption", { exact: true })).toBeVisible();
     await expect(attachments).toHaveCount(2);
-    await expect(attachments.nth(0)).toContainText("first.jpg");
-    await expect(attachments.nth(1)).toContainText("second.jpg");
-    await page
-      .getByRole("button", { name: "Publish post", exact: true })
-      .click();
+    await expect(attachments.nth(0).locator("img")).toHaveAttribute(
+      "alt",
+      "first.jpg",
+    );
+    await expect(attachments.nth(1).locator("img")).toHaveAttribute(
+      "alt",
+      "second.jpg",
+    );
+    await page.getByRole("button", { name: "Post", exact: true }).click();
     await expect(page).toHaveURL(/\/network\/posts\//);
     const postId = new URL(page.url()).pathname.split("/").at(-1);
     const result = await request.get(`/api/network-v2/posts/${postId}`);
