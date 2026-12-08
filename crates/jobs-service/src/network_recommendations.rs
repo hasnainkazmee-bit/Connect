@@ -391,6 +391,10 @@ fn feed_group(
         }
         add(theme_title(theme).into(), group, false);
     }
+    // Relevance comes before batch size. A strong pair of useful partners is
+    // preferable to eight weak matches simply because that category is larger.
+    let best = groups.iter().map(|g| g.merit).fold(0., f64::max);
+    groups.retain(|g| g.merit >= best * 0.65);
     let minimum = if groups.iter().any(|g| g.cards.len() >= 5) {
         5
     } else if groups.iter().any(|g| g.cards.len() >= 2) {
@@ -929,6 +933,33 @@ mod tests {
         );
         assert_eq!(cards.len(), 8);
         assert_eq!(heading["title"], "Battery storage suppliers");
+    }
+    #[test]
+    fn strong_sparse_group_beats_a_large_weak_category() {
+        let own = json!({"type":"Installer","services":["Battery storage"]});
+        let mut candidates: Vec<_> = (0..2)
+            .map(|i| {
+                candidate(
+                    json!({"id":i.to_string(),"type":"Distributor","services":["Battery storage"]}),
+                    0.9,
+                )
+            })
+            .collect();
+        candidates.extend((0..8).map(|i| {
+            candidate(
+                json!({"id":format!("engineer-{i}"),"type":"Other","services":["Engineering"]}),
+                0.1,
+            )
+        }));
+        let (cards, heading) = feed_group(
+            &own,
+            &[],
+            &candidates,
+            &HashSet::new(),
+            &DiscoveryHistory::default(),
+        );
+        assert_eq!(cards.len(), 2);
+        assert_eq!(heading["theme"], "battery");
     }
     #[test]
     fn business_learning_weights_outcomes_and_shrinks_sparse_history() {
