@@ -18,6 +18,7 @@ RELEASES = Path('/opt/sunhub/connect-releases')
 DB = 'connect-production-db-1'
 CONTAINERS = {'app': 'connect-production-app-1', 'jobs': 'connect-production-jobs-1'}
 NETWORK_MIGRATION = '043_network_post_types.sql'
+NETWORK_NOTIFICATIONS_MIGRATION = '053_network_reaction_notifications.sql'
 COMPANY_TYPES_MIGRATION = '044_company_business_types.sql'
 EVENTS_MIGRATION = '045_company_events.sql'
 RFP_MIGRATION = '051_connected_rfp_workflow.sql'
@@ -61,6 +62,8 @@ def check_network_schema():
     functions = ','.join("'" + name + "'" for name in NETWORK_FUNCTIONS)
     query = f"""SELECT json_build_object(
         'migrationApplied', EXISTS(SELECT 1 FROM public.schema_migrations WHERE name='{NETWORK_MIGRATION}'),
+        'notificationMigrationApplied', EXISTS(SELECT 1 FROM public.schema_migrations WHERE name='{NETWORK_NOTIFICATIONS_MIGRATION}'),
+        'likesPreference', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='network_notification_preferences' AND column_name='likes'),
         'missingTables', ARRAY(SELECT name FROM unnest(ARRAY[{tables}]) AS name WHERE to_regclass('public.' || name) IS NULL),
         'missingFunctions', ARRAY(SELECT name FROM unnest(ARRAY[{functions}]) AS name WHERE to_regprocedure('public.' || name) IS NULL)
     )"""
@@ -68,6 +71,8 @@ def check_network_schema():
                                 '-v', 'ON_ERROR_STOP=1', '-Atc', query]))
     if schema.get('migrationApplied') is not True:
         raise RuntimeError('Required Network migration ' + NETWORK_MIGRATION + ' has not been applied.')
+    if not schema.get('notificationMigrationApplied') or not schema.get('likesPreference'):
+        raise RuntimeError('Network reaction notification migration is missing.')
     if schema.get('missingTables') != [] or schema.get('missingFunctions') != []:
         raise RuntimeError('Network schema is incomplete: ' + json.dumps(schema, sort_keys=True))
     return {'networkMigration': NETWORK_MIGRATION, 'networkSchema': 'complete'}

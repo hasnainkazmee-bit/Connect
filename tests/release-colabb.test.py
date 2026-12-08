@@ -35,19 +35,23 @@ class NetworkReleaseChecks(unittest.TestCase):
                     release.check_company_type_schema()
 
     def test_schema_requires_recorded_migration_and_all_tables_and_acl_functions(self):
-        state = {'migrationApplied': True, 'missingTables': [], 'missingFunctions': []}
+        state = {'migrationApplied': True, 'notificationMigrationApplied': True,
+                 'likesPreference': True, 'missingTables': [], 'missingFunctions': []}
         with patch.object(release, 'output', return_value=json.dumps(state)) as output:
             self.assertEqual(release.check_network_schema()['networkMigration'], '043_network_post_types.sql')
         command = output.call_args.args[0]
         self.assertEqual(command[:4], ['docker', 'exec', release.DB, 'psql'])
         self.assertIn('ON_ERROR_STOP=1', command)
-        for name in ('043_network_post_types.sql', *release.NETWORK_TABLES, *release.NETWORK_FUNCTIONS):
+        for name in ('043_network_post_types.sql', '053_network_reaction_notifications.sql',
+                     *release.NETWORK_TABLES, *release.NETWORK_FUNCTIONS):
             self.assertIn(name, command[-1])
         for invalid, message in [
             ({**state, 'migrationApplied': False}, 'has not been applied'),
+            ({**state, 'notificationMigrationApplied': False}, 'notification migration is missing'),
+            ({**state, 'likesPreference': False}, 'notification migration is missing'),
             ({**state, 'missingTables': ['network_post_files']}, 'network_post_files'),
             ({**state, 'missingFunctions': ['network_can_read_post(uuid,uuid,boolean)']}, 'network_can_read_post'),
-            ({'migrationApplied': True}, 'incomplete'),
+            ({'migrationApplied': True, 'notificationMigrationApplied': True, 'likesPreference': True}, 'incomplete'),
         ]:
             with self.subTest(invalid=invalid), patch.object(release, 'output', return_value=json.dumps(invalid)):
                 with self.assertRaisesRegex(RuntimeError, message):

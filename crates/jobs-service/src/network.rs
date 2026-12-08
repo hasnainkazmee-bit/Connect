@@ -159,13 +159,15 @@ async fn notify(
     }
     // Notification copy never carries private post text, company names or filenames.
     let title = match kind {
-        "reply" => "New reply in Network",
+        "like" => "Someone liked your post",
+        "comment" => "New comment on your post",
+        "reply" => "New reply to your comment",
         "mention" => "You were mentioned",
         "invitation" => "Community invitation",
         "request" => "Community membership request",
         _ => "New activity in Network",
     };
-    sqlx::query("INSERT INTO user_notifications(user_id,company_id,actor_user_id,actor_company_id,event_key,type,category,title,text,url,source_kind,source_id) SELECT $1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,'network_'||$6,'social',$7,'Open Network to view this activity.',$8,$9,$10::uuid WHERE COALESCE((SELECT CASE $6 WHEN 'reply' THEN replies WHEN 'mention' THEN mentions WHEN 'community_post' THEN community_posts WHEN 'company_post' THEN company_posts ELSE true END FROM network_notification_preferences WHERE user_id=$1::uuid),true) ON CONFLICT(user_id,event_key) DO NOTHING")
+    sqlx::query("INSERT INTO user_notifications(user_id,company_id,actor_user_id,actor_company_id,event_key,type,category,title,text,url,source_kind,source_id) SELECT $1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,'network_'||$6,'social',$7,'Open Network to view this activity.',$8,$9,$10::uuid WHERE COALESCE((SELECT CASE $6 WHEN 'like' THEN likes WHEN 'comment' THEN replies WHEN 'reply' THEN replies WHEN 'mention' THEN mentions WHEN 'community_post' THEN community_posts WHEN 'company_post' THEN company_posts ELSE true END FROM network_notification_preferences WHERE user_id=$1::uuid),true) ON CONFLICT(user_id,event_key) DO NOTHING")
         .bind(user).bind(company).bind(&ctx.actor.user).bind(ctx.actor.company.as_deref()).bind(format!("{event}:{}",company.unwrap_or("personal"))).bind(kind).bind(title).bind(url).bind(source).bind(source_id).execute(&mut **tx).await?;
     Ok(())
 }
@@ -379,7 +381,7 @@ async fn preferences(State(app): State<Arc<App>>, headers: HeaderMap) -> Result<
     let c = context(&app, &headers).await?;
     let value:Option<String>=sqlx::query_scalar("SELECT (to_jsonb(p)-'user_id')::text FROM network_notification_preferences p WHERE user_id=$1::uuid").bind(&c.actor.user).fetch_optional(&app.db).await?;
     Ok(Json(
-        json!({"preferences":match value{Some(v)=>parse_json(v)?,None=>json!({"replies":true,"mentions":true,"community_posts":true,"company_posts":true})}}),
+        json!({"preferences":match value{Some(v)=>parse_json(v)?,None=>json!({"likes":true,"replies":true,"mentions":true,"community_posts":true,"company_posts":true})}}),
     ))
 }
 async fn save_preferences(
@@ -395,7 +397,15 @@ async fn save_preferences(
                 .ok_or_else(|| bad("Check notification preferences."))?,
         );
     }
-    sqlx::query("INSERT INTO network_notification_preferences(user_id,replies,mentions,community_posts,company_posts) VALUES($1::uuid,$2,$3,$4,$5) ON CONFLICT(user_id) DO UPDATE SET replies=$2,mentions=$3,community_posts=$4,company_posts=$5").bind(&c.actor.user).bind(values[0]).bind(values[1]).bind(values[2]).bind(values[3]).execute(&app.db).await?;
+    let likes = match v.get("likes") {
+        None => None, // Older clients must preserve the member's existing choice.
+        Some(value) => Some(
+            value
+                .as_bool()
+                .ok_or_else(|| bad("Check notification preferences."))?,
+        ),
+    };
+    sqlx::query("INSERT INTO network_notification_preferences(user_id,replies,mentions,community_posts,company_posts,likes) VALUES($1::uuid,$2,$3,$4,$5,COALESCE($6,true)) ON CONFLICT(user_id) DO UPDATE SET replies=$2,mentions=$3,community_posts=$4,company_posts=$5,likes=COALESCE($6,network_notification_preferences.likes)").bind(&c.actor.user).bind(values[0]).bind(values[1]).bind(values[2]).bind(values[3]).bind(likes).execute(&app.db).await?;
     Ok(Json(json!({"preferences":v})))
 }
 pub(super) fn routes() -> Router<Arc<App>> {

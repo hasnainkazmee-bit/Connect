@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   LoaderCircle,
   Maximize2,
   Minimize2,
-  Pause,
   Play,
   RotateCcw,
   Volume2,
@@ -22,33 +21,65 @@ export function PostVideo({
   file,
   src,
   onOpen,
+  actions,
 }: {
   file: NetworkAttachment;
   src: string;
   onOpen?: (file: NetworkAttachment) => void;
+  actions?: ReactNode;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const visible = useRef(false);
   const manuallyPaused = useRef(false);
   const manuallyStarted = useRef(false);
+  const prefersMuted = useRef(false);
+  const playAttempt = useRef(0);
   const [loaded, setLoaded] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [soundBlocked, setSoundBlocked] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [failed, setFailed] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [ratio, setRatio] = useState(
-    file.width && file.height ? `${file.width} / ${file.height}` : "16 / 9",
+    file.width && file.height ? file.width / file.height : 16 / 9,
   );
 
-  function play() {
+  async function play() {
     const element = video.current;
     if (!element?.getAttribute("src")) return;
-    // Browsers may reject autoplay. Leave a working play button in that case.
-    void element.play().catch(() => setBuffering(false));
+    const attempt = ++playAttempt.current;
+    element.muted = prefersMuted.current;
+    setMuted(element.muted);
+    try {
+      await element.play();
+      if (attempt === playAttempt.current) setSoundBlocked(false);
+    } catch (error) {
+      if (
+        attempt !== playAttempt.current ||
+        !visible.current ||
+        document.hidden
+      )
+        return;
+      // Audible autoplay requires browser permission. Keep the video usable
+      // with a silent fallback and a deliberate, accessible sound control.
+      if (
+        (error as DOMException).name === "NotAllowedError" &&
+        !element.muted
+      ) {
+        element.muted = true;
+        setMuted(true);
+        setSoundBlocked(true);
+        try {
+          await element.play();
+        } catch {
+          setBuffering(false);
+        }
+      } else setBuffering(false);
+    }
   }
   function syncPlayback() {
     const saveData = (
@@ -62,8 +93,13 @@ export function PostVideo({
         (!saveData &&
           !window.matchMedia("(prefers-reduced-motion: reduce)").matches))
     )
-      play();
-    else video.current?.pause();
+      void play();
+    else {
+      playAttempt.current++;
+      video.current?.pause();
+      if (video.current) video.current.muted = true;
+      setMuted(true);
+    }
   }
   useEffect(() => {
     const element = video.current;
@@ -88,6 +124,8 @@ export function PostVideo({
       motion.removeEventListener("change", syncPlayback);
       document.removeEventListener("fullscreenchange", changed);
       element?.pause();
+      if (element) element.muted = true;
+      playAttempt.current++;
       if (activeVideo === element) activeVideo = null;
     };
   }, [src]);
@@ -101,7 +139,7 @@ export function PostVideo({
       manuallyPaused.current = false;
       manuallyStarted.current = true;
       setLoaded(true);
-      play();
+      void play();
     } else {
       manuallyPaused.current = true;
       video.current.pause();
@@ -120,7 +158,7 @@ export function PostVideo({
   }
   return (
     <div
-      className={`nw-video nw-video-player${playing ? " is-playing" : ""}`}
+      className={`nw-video nw-video-player${playing ? " is-playing" : ""}${ratio < 1 ? " is-portrait" : " is-landscape"}`}
       ref={frame}
       role="group"
       aria-label={`Video: ${file.name}`}
@@ -142,12 +180,14 @@ export function PostVideo({
         onLoadedMetadata={(event) => {
           const element = event.currentTarget;
           if (element.videoWidth && element.videoHeight)
-            setRatio(`${element.videoWidth} / ${element.videoHeight}`);
+            setRatio(element.videoWidth / element.videoHeight);
           setDuration(Number.isFinite(element.duration) ? element.duration : 0);
         }}
         onPlay={(event) => {
-          if (activeVideo && activeVideo !== event.currentTarget)
+          if (activeVideo && activeVideo !== event.currentTarget) {
             activeVideo.pause();
+            activeVideo.muted = true;
+          }
           activeVideo = event.currentTarget;
           setPlaying(true);
           setFailed(false);
@@ -185,6 +225,7 @@ export function PostVideo({
           type="button"
           className="nw-video-surface"
           aria-label={playing ? "Pause video" : "Play video"}
+          title={playing ? "Pause" : "Play"}
           onClick={togglePlay}
         >
           {buffering ? (
@@ -198,23 +239,28 @@ export function PostVideo({
               </span>
             )
           )}
-          {playing && (
-            <span className="nw-video-hover-pause">
-              <Pause size={28} fill="currentColor" />
-            </span>
-          )}
         </button>
       )}
+      <div className="nw-video-shade" aria-hidden="true" />
+      {actions}
       <div className="nw-video-toolbar">
         <button
           type="button"
-          className="nw-video-control"
+          className={`nw-video-control nw-video-sound${soundBlocked ? " needs-sound" : ""}`}
           aria-label={muted ? "Unmute video" : "Mute video"}
+          title={muted ? "Turn sound on" : "Mute"}
           onClick={() => {
-            if (video.current) video.current.muted = !video.current.muted;
+            const element = video.current;
+            if (!element) return;
+            prefersMuted.current = !element.muted;
+            element.muted = prefersMuted.current;
+            setMuted(element.muted);
+            setSoundBlocked(false);
+            if (!element.muted && !manuallyPaused.current) void play();
           }}
         >
-          {muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
+          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          {soundBlocked && <span>Sound on</span>}
         </button>
         <span className="nw-video-time" aria-hidden="true">
           {timeLabel(time)} / {timeLabel(duration)}

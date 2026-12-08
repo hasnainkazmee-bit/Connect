@@ -70,7 +70,15 @@ export function NetworkPostCard({
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentFocus, setCommentFocus] = useState(0);
   const commentButton = useRef<HTMLButtonElement>(null);
-  function openComments() {
+  async function openComments() {
+    if (
+      commentButton.current &&
+      document.fullscreenElement?.contains(commentButton.current)
+    ) {
+      try {
+        await document.exitFullscreen();
+      } catch {}
+    }
     if (!detail && viewer) {
       setCommentsOpen(true);
       setCommentFocus((n) => n + 1);
@@ -133,6 +141,57 @@ export function NetworkPostCard({
       setBusy("");
     }
   }
+  const hasVideo = post.files?.some((file) =>
+    file.mime_type.startsWith("video/"),
+  );
+  const reactions = (
+    <div
+      className={
+        hasVideo
+          ? "nw-video-social"
+          : `nw-reactions${detail && post.community_id ? " nw-community-reactions" : ""}`
+      }
+      aria-label="Post actions"
+    >
+      <button
+        aria-label={post.liked ? "Unlike post" : "Like post"}
+        aria-pressed={post.liked}
+        disabled={!!busy}
+        onClick={() => state("like", !post.liked)}
+      >
+        <Heart size={21} fill={post.liked ? "currentColor" : "none"} />
+        <span className="nw-reaction-total">{post.reaction_count}</span>
+      </button>
+      <button
+        aria-label={
+          post.comment_count > 0
+            ? `Read ${post.comment_count} ${post.comment_count === 1 ? "comment" : "comments"}`
+            : "Read comments"
+        }
+        aria-expanded={!detail && viewer ? commentsOpen : undefined}
+        aria-controls={commentsOpen ? `comments-${post.id}` : undefined}
+        onClick={(event) => {
+          commentButton.current = event.currentTarget;
+          openComments();
+        }}
+      >
+        <MessageCircle size={21} />
+        {
+          <span className="nw-comment-total" aria-hidden="true">
+            {post.comment_count}
+          </span>
+        }
+      </button>
+      <button
+        aria-label={post.saved ? "Unsave post" : "Save post"}
+        aria-pressed={post.saved}
+        disabled={!!busy}
+        onClick={() => state("save", !post.saved)}
+      >
+        <Bookmark size={21} fill={post.saved ? "currentColor" : "none"} />
+      </button>
+    </div>
+  );
   if (hidden)
     return (
       <div className="nw-hidden">
@@ -330,66 +389,31 @@ export function NetworkPostCard({
         files={(post.files || []).filter(
           (file) => !file.mime_type.startsWith("image/"),
         )}
+        videoActions={hasVideo ? reactions : undefined}
         format={post.media_format}
         onOpen={actions.onFile}
         fileUrl={actions.fileUrl}
         onOpenPost={detail ? undefined : () => actions.onPost(post.id)}
       />
-      <footer className="nw-post-footer">
-        <div
-          className={`nw-reactions${detail && post.community_id ? " nw-community-reactions" : ""}`}
-        >
-          <button
-            aria-label={post.liked ? "Unlike post" : "Like post"}
-            aria-pressed={post.liked}
-            disabled={!!busy}
-            onClick={() => state("like", !post.liked)}
-          >
-            <Heart size={21} fill={post.liked ? "currentColor" : "none"} />
-            <span className="nw-reaction-total">{post.reaction_count}</span>
-          </button>
-          <button
-            ref={commentButton}
-            aria-label={
-              post.comment_count > 0
-                ? `Read ${post.comment_count} ${post.comment_count === 1 ? "comment" : "comments"}`
-                : "Read comments"
-            }
-            aria-expanded={!detail && viewer ? commentsOpen : undefined}
-            aria-controls={commentsOpen ? `comments-${post.id}` : undefined}
-            onClick={openComments}
-          >
-            <MessageCircle size={21} />
-            {
-              <span className="nw-comment-total" aria-hidden="true">
-                {post.comment_count}
-              </span>
-            }
-          </button>
-          <button
-            aria-label={post.saved ? "Unsave post" : "Save post"}
-            aria-pressed={post.saved}
-            disabled={!!busy}
-            onClick={() => state("save", !post.saved)}
-          >
-            <Bookmark size={21} fill={post.saved ? "currentColor" : "none"} />
-          </button>
-        </div>
-        {!detail && !commentsOpen && (
-          <button className="nw-comment-count" onClick={openComments}>
-            {post.comment_count
-              ? `View ${post.comment_count === 1 ? "1 comment" : `all ${post.comment_count} comments`}`
-              : post.comments_open
-                ? "Be the first to comment"
-                : "Comments are turned off"}
-          </button>
-        )}
-        {error && (
-          <p className="nw-error" role="alert">
-            {error}
-          </p>
-        )}
-      </footer>
+      {(!hasVideo || error) && (
+        <footer className="nw-post-footer">
+          {!hasVideo && reactions}
+          {!hasVideo && !detail && !commentsOpen && (
+            <button className="nw-comment-count" onClick={openComments}>
+              {post.comment_count
+                ? `View ${post.comment_count === 1 ? "1 comment" : `all ${post.comment_count} comments`}`
+                : post.comments_open
+                  ? "Be the first to comment"
+                  : "Comments are turned off"}
+            </button>
+          )}
+          {error && (
+            <p className="nw-error" role="alert">
+              {error}
+            </p>
+          )}
+        </footer>
+      )}
       {!detail && viewer && commentsOpen && (
         <PostComments
           key={`${post.id}:${viewer.company?.id || "none"}`}

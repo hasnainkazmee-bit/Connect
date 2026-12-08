@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Bell, Check, ChevronRight, Settings2 } from "lucide-react";
+import {
+  AtSign,
+  Bell,
+  Check,
+  ChevronRight,
+  Heart,
+  MessageCircle,
+  Settings2,
+} from "lucide-react";
 import { useApp } from "../context";
 import { confirmedNotificationsRead } from "../web-push";
 import { NetworkState, useNetworkResource } from "./common";
@@ -24,6 +32,20 @@ export function NetworkNotifications({
     >(`/notifications?limit=30${tab === "unread" ? "&unread=true" : ""}`),
     root = useRef<HTMLDivElement>(null),
     pending = useRef(new Set<string>());
+  const refresh = useRef(resource.retry);
+  refresh.current = resource.retry;
+  useEffect(() => {
+    let timer = 0;
+    const update = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => refresh.current(), 250);
+    };
+    window.addEventListener("connect:network-activity", update);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("connect:network-activity", update);
+    };
+  }, []);
   useEffect(() => {
     const changed = () => {
       if (!document.hidden && document.hasFocus()) setVisibility((v) => v + 1);
@@ -123,7 +145,7 @@ export function NetworkNotifications({
       <div className="nw-section-heading nw-heading-actions">
         <div>
           <h1>Notifications</h1>
-          <p>Replies, mentions and updates from your network.</p>
+          <p>Likes, comments, mentions and updates from your network.</p>
         </div>
         <button
           className="nw-icon"
@@ -147,7 +169,7 @@ export function NetworkNotifications({
           Unread
         </button>
       </div>
-      {resource.loading || resource.error ? (
+      {(resource.loading && !resource.data) || resource.error ? (
         <NetworkState
           loading={resource.loading}
           error={resource.error}
@@ -199,7 +221,15 @@ export function NetworkNotifications({
               }}
             >
               <span className="nw-notification-icon">
-                <Bell size={19} />
+                {item.type === "network_like" ? (
+                  <Heart size={19} />
+                ) : item.type === "network_mention" ? (
+                  <AtSign size={19} />
+                ) : ["network_comment", "network_reply"].includes(item.type) ? (
+                  <MessageCircle size={19} />
+                ) : (
+                  <Bell size={19} />
+                )}
               </span>
               <span>
                 <strong>{item.title}</strong>
@@ -229,6 +259,7 @@ export function NetworkNotifications({
 }
 function NotificationPreferences({ onBack }: { onBack: () => void }) {
   type Preferences = {
+    likes: boolean;
     replies: boolean;
     mentions: boolean;
     community_posts: boolean;
@@ -280,9 +311,10 @@ function NotificationPreferences({ onBack }: { onBack: () => void }) {
           <form className="nw-panel" onSubmit={save}>
             {(
               [
+                ["likes", "Likes", "When someone likes your post."],
                 [
                   "replies",
-                  "Replies to your posts",
+                  "Comments and replies",
                   "Know when someone adds to the conversation.",
                 ],
                 [

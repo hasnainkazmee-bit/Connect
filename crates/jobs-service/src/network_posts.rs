@@ -330,8 +330,26 @@ async fn state(
                 "like" => "liked",
                 _ => "hidden",
             };
-            sqlx::query(&format!("INSERT INTO network_post_states(post_id,user_id,company_id,{column}) VALUES($1::uuid,$2::uuid,$3::uuid,$4) ON CONFLICT(post_id,user_id,company_id) DO UPDATE SET {column}=$4,updated_at=now()"))
- .bind(&id).bind(&c.actor.user).bind(company).bind(value).execute(&app.db).await?;
+            let mut tx = app.db.begin().await?;
+            let changed = sqlx::query(&format!("INSERT INTO network_post_states(post_id,user_id,company_id,{column}) VALUES($1::uuid,$2::uuid,$3::uuid,$4) ON CONFLICT(post_id,user_id,company_id) DO UPDATE SET {column}=$4,updated_at=now() WHERE network_post_states.{column} IS DISTINCT FROM $4"))
+ .bind(&id).bind(&c.actor.user).bind(company).bind(value).execute(&mut *tx).await?;
+            if action == "like" && value && changed.rows_affected() > 0 {
+                // The stable event key also prevents repeated unlike/re-like taps
+                // from generating multiple alerts for the same person's like.
+                notify(
+                    &mut tx,
+                    &c,
+                    p["author_id"].as_str().unwrap(),
+                    p["company_id"].as_str(),
+                    &format!("network:like:{id}:{}:{company}", c.actor.user),
+                    "like",
+                    "network_post",
+                    &id,
+                    &format!("/network/posts/{id}"),
+                )
+                .await?;
+            }
+            tx.commit().await?;
         }
         "comments" | "sourcing" | "pin" | "moderate" => {
             let moderator = p["can_moderate"] == true;
@@ -495,7 +513,11 @@ async fn add_comment(
                 &user,
                 Some(&company),
                 &format!("network:comment:{cid}"),
-                "reply",
+                if p["author_id"] == user {
+                    "comment"
+                } else {
+                    "reply"
+                },
                 "network_post",
                 &id,
                 &format!("/network/posts/{id}?comment={cid}"),

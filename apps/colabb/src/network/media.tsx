@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -27,6 +27,7 @@ export function NetworkMedia({
   onOpenPost,
   imageActionLabel,
   onIndexChange,
+  videoActions,
   fileUrl = networkFileUrl,
 }: {
   files: NetworkAttachment[];
@@ -35,6 +36,7 @@ export function NetworkMedia({
   onOpenPost?: () => void;
   imageActionLabel?: (file: NetworkAttachment) => string;
   onIndexChange?: (index: number) => void;
+  videoActions?: ReactNode;
   fileUrl?: (file: NetworkAttachment) => string;
 }) {
   const images = files.filter((f) => f.mime_type.startsWith("image/")),
@@ -189,6 +191,7 @@ export function NetworkMedia({
         <PostVideo
           key={file.id}
           file={file}
+          actions={videoActions}
           src={fileUrl(file)}
           onOpen={onOpen}
         />

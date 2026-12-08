@@ -938,9 +938,16 @@ test("MP4 upload resumes failed parts, publishes and plays", async ({
   await expect(video).toBeVisible();
   await expect(video).not.toHaveAttribute("controls");
   await expect
-    .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused && v.muted))
+    .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused))
     .toBe(true);
-  await page.getByRole("button", { name: "Unmute video", exact: true }).click();
+  if (
+    await page
+      .getByRole("button", { name: "Unmute video", exact: true })
+      .isVisible()
+  )
+    await page
+      .getByRole("button", { name: "Unmute video", exact: true })
+      .click();
   await expect
     .poll(() => video.evaluate((v: HTMLVideoElement) => v.muted))
     .toBe(false);
@@ -1082,14 +1089,14 @@ test("Video autoplay follows visibility and respects manual pause and reduced mo
   const video = first.locator("video"),
     lastVideo = last.locator("video");
   await expect
-    .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused && v.muted))
+    .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused))
     .toBe(true);
   await lastVideo.scrollIntoViewIfNeeded();
   await expect
     .poll(() => lastVideo.evaluate((v: HTMLVideoElement) => !v.paused))
     .toBe(true);
   await expect
-    .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused))
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused && v.muted))
     .toBe(true);
   expect(
     await page
@@ -1108,7 +1115,7 @@ test("Video autoplay follows visibility and respects manual pause and reduced mo
     last.getByRole("button", { name: "Play video", exact: true }),
   ).toBeVisible();
   await expect
-    .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused))
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused && v.muted))
     .toBe(true);
   await last
     .getByRole("button", {
@@ -1147,4 +1154,347 @@ test("Video autoplay follows visibility and respects manual pause and reduced mo
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
+});
+
+test("Portrait video fills the card, overlays actions and restores sound only in view", async ({
+  request,
+  baseURL,
+  playwright,
+}) => {
+  await fixture(request, baseURL!);
+  const upload = await request.post(
+    "/api/network-v2/files?name=portrait-audio.mp4",
+    {
+      headers: { "content-type": "video/mp4" },
+      data: await readFile("tests/fixtures/portrait-audio.mp4"),
+    },
+  );
+  expect(upload.ok()).toBeTruthy();
+  const { file } = await upload.json();
+  const published = await request.post("/api/network-v2/posts", {
+    data: {
+      client_id: randomUUID(),
+      kind: "post",
+      body: "Portrait video with sound",
+      file_ids: [file.id],
+      comments_open: true,
+    },
+  });
+  expect(published.ok()).toBeTruthy();
+  const { post } = await published.json();
+  const browser = await playwright.chromium.launch({
+    channel: "chrome",
+    args: ["--autoplay-policy=no-user-gesture-required"],
+  });
+  try {
+    const context = await browser.newContext({
+      baseURL,
+      storageState: await request.storageState(),
+    });
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1366, height: 844 });
+    await openReady(page, "/network");
+    const card = page
+      .locator(".nw-post")
+      .filter({ hasText: "Portrait video with sound" });
+    const video = card.locator("video");
+    await expect
+      .poll(() =>
+        video.evaluate(
+          (v: HTMLVideoElement) =>
+            !v.paused && !v.muted && v.videoHeight > v.videoWidth,
+        ),
+      )
+      .toBe(true);
+    for (const width of [1366, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await video.scrollIntoViewIfNeeded();
+      const frame = await card.locator(".nw-video-player").boundingBox();
+      const media = await video.boundingBox();
+      expect(Math.abs(frame!.width - media!.width)).toBeLessThan(1);
+      expect(await video.evaluate((v) => getComputedStyle(v).objectFit)).toBe(
+        "cover",
+      );
+      await expect(card.locator(".nw-post-footer")).toHaveCount(0);
+      for (const name of ["Like post", "Read comments", "Save post"]) {
+        const button = card.getByRole("button", { name, exact: true });
+        const box = await button.boundingBox();
+        expect(box!.x).toBeGreaterThanOrEqual(frame!.x);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(
+          frame!.x + frame!.width,
+        );
+        expect(box!.y + box!.height).toBeLessThanOrEqual(
+          frame!.y + frame!.height,
+        );
+      }
+      if (width === 390) {
+        const navigation = await page
+          .getByRole("navigation", { name: "Mobile navigation" })
+          .boundingBox();
+        const controls = await card.locator(".nw-video-toolbar").boundingBox();
+        expect(controls!.y + controls!.height).toBeLessThanOrEqual(
+          navigation!.y,
+        );
+      }
+      await page.screenshot({
+        path: test.info().outputPath(`portrait-video-${width}.png`),
+      });
+    }
+    await card.getByRole("button", { name: "Like post", exact: true }).click();
+    await expect(
+      card.getByRole("button", { name: "Unlike post", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await card.getByRole("button", { name: "Save post", exact: true }).click();
+    await expect(
+      card.getByRole("button", { name: "Unsave post", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await card
+      .getByRole("button", {
+        name: "Open portrait-audio.mp4 full screen",
+        exact: true,
+      })
+      .click();
+    await expect
+      .poll(() => page.evaluate(() => !!document.fullscreenElement))
+      .toBe(true);
+    await card
+      .getByRole("button", { name: "Read comments", exact: true })
+      .click();
+    await expect
+      .poll(() => page.evaluate(() => !!document.fullscreenElement))
+      .toBe(false);
+    await expect(page).toHaveURL(/\/network$/);
+    await expect(
+      card.getByRole("textbox", { name: "Write a comment" }),
+    ).toBeFocused();
+    await card
+      .getByRole("button", { name: "Close comments", exact: true })
+      .click();
+    await page
+      .locator(".nw-post")
+      .filter({ hasText: "A rooftop installation" })
+      .scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused && v.muted))
+      .toBe(true);
+    await video.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        video.evaluate((v: HTMLVideoElement) => !v.paused && !v.muted),
+      )
+      .toBe(true);
+    await card.getByRole("button", { name: "Mute video", exact: true }).click();
+    await page
+      .locator(".nw-post")
+      .filter({ hasText: "A rooftop installation" })
+      .scrollIntoViewIfNeeded();
+    await video.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused && v.muted))
+      .toBe(true);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+  const restricted = await playwright.chromium.launch({
+    channel: "chrome",
+    args: ["--autoplay-policy=document-user-activation-required"],
+  });
+  try {
+    const context = await restricted.newContext({
+      baseURL,
+      storageState: await request.storageState(),
+    });
+    const page = await context.newPage();
+    // Headless Chrome can allow audible autoplay even under its restrictive
+    // flag. Exercise the exact platform rejection deterministically while
+    // keeping real MP4 decoding, silent playback, and gesture recovery.
+    await page.addInitScript(() => {
+      const nativePlay = HTMLMediaElement.prototype.play;
+      let soundAllowed = false;
+      document.addEventListener(
+        "pointerdown",
+        () => {
+          soundAllowed = true;
+        },
+        { once: true, capture: true },
+      );
+      HTMLMediaElement.prototype.play = function () {
+        if (!this.muted && !soundAllowed)
+          return Promise.reject(
+            new DOMException("User activation required", "NotAllowedError"),
+          );
+        return nativePlay.call(this);
+      };
+    });
+    await openReady(page, `/network/posts/${post.id}`);
+    const video = page.locator(".nw-post video");
+    await expect
+      .poll(() =>
+        video.evaluate((v: HTMLVideoElement) => ({
+          paused: v.paused,
+          muted: v.muted,
+          ready: v.readyState,
+          width: v.videoWidth,
+          height: v.videoHeight,
+          visibility: document.visibilityState,
+          policy: navigator.userActivation.hasBeenActive,
+        })),
+      )
+      .toMatchObject({ paused: false, muted: true });
+    await page
+      .getByRole("button", { name: "Unmute video", exact: true })
+      .click();
+    await expect
+      .poll(() =>
+        video.evaluate((v: HTMLVideoElement) => !v.paused && !v.muted),
+      )
+      .toBe(true);
+  } finally {
+    await restricted.close();
+  }
+});
+
+test("Network engagement reaches the bell and sidebar live with preferences and duplicate protection", async ({
+  page,
+  request,
+  baseURL,
+  playwright,
+}) => {
+  const owner = await fixture(request, baseURL!);
+  const actor = await playwright.request.newContext({ baseURL });
+  try {
+    const visitor = await fixture(actor, baseURL!);
+    await page.context().addCookies((await request.storageState()).cookies);
+    await page.setViewportSize({ width: 1366, height: 844 });
+    await openReady(page, "/network");
+    const state = (value: boolean) =>
+      actor.post(`/api/network-v2/posts/${owner.post.id}/state`, {
+        data: { action: "like", value },
+      });
+    expect((await state(true)).ok()).toBeTruthy();
+    await expect(page.locator(".notifications .notification-count")).toHaveText(
+      "1",
+    );
+    await expect(
+      page
+        .locator(".nw-sidebar")
+        .getByRole("button", { name: "Notifications 1", exact: true }),
+    ).toBeVisible();
+    for (const value of [true, false, true])
+      expect((await state(value)).ok()).toBeTruthy();
+    const inbox = async (client = request) =>
+      (await (await client.get("/api/network-v2/notifications")).json()).items;
+    expect(
+      (await inbox()).filter(
+        (n: { type: string }) => n.type === "network_like",
+      ),
+    ).toHaveLength(1);
+    // Self-likes never notify the author.
+    await request.post(`/api/network-v2/posts/${owner.post.id}/state`, {
+      data: { action: "like", value: true },
+    });
+    expect(
+      (await inbox()).filter(
+        (n: { type: string }) => n.type === "network_like",
+      ),
+    ).toHaveLength(1);
+    const comment = await actor.post(
+      `/api/network-v2/posts/${owner.post.id}/comments`,
+      {
+        data: {
+          client_id: randomUUID(),
+          body: "What a useful project update.",
+        },
+      },
+    );
+    expect(comment.ok()).toBeTruthy();
+    const { comment: added } = await comment.json();
+    await expect(page.locator(".notifications .notification-count")).toHaveText(
+      "2",
+    );
+    await page
+      .locator(".nw-sidebar")
+      .getByRole("button", { name: "Notifications 2", exact: true })
+      .click();
+    await expect(
+      page
+        .locator(".nw-notifications")
+        .getByText("Someone liked your post", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .locator(".nw-notifications")
+        .getByText("New comment on your post", { exact: true }),
+    ).toBeVisible();
+    await request.post(`/api/network-v2/posts/${owner.post.id}/comments`, {
+      data: {
+        client_id: randomUUID(),
+        body: "Thanks for commenting.",
+        parent_id: added.id,
+      },
+    });
+    expect(
+      (await inbox(actor)).some(
+        (n: { type: string }) => n.type === "network_reply",
+      ),
+    ).toBe(true);
+    await actor.post(`/api/network-v2/posts/${visitor.post.id}/comments`, {
+      data: {
+        client_id: randomUUID(),
+        body: "@Network Owner have a look.",
+        mention_user_ids: [owner.post.author_id],
+      },
+    });
+    await expect(
+      page
+        .locator(".nw-notifications")
+        .getByText("You were mentioned", { exact: true }),
+    ).toBeVisible();
+    const preferences = (
+      await (
+        await request.get("/api/network-v2/notification-preferences")
+      ).json()
+    ).preferences;
+    expect(preferences.likes).toBe(true);
+    expect(
+      (
+        await request.put("/api/network-v2/notification-preferences", {
+          data: { ...preferences, likes: false, replies: false },
+        })
+      ).ok(),
+    ).toBeTruthy();
+    // An older client must preserve the new likes preference when it omits it.
+    const { likes: _likes, ...legacy } = preferences;
+    await request.put("/api/network-v2/notification-preferences", {
+      data: { ...legacy, replies: false },
+    });
+    expect(
+      (
+        await (
+          await request.get("/api/network-v2/notification-preferences")
+        ).json()
+      ).preferences.likes,
+    ).toBe(false);
+    const next = await request.post("/api/network-v2/posts", {
+      data: {
+        client_id: randomUUID(),
+        kind: "post",
+        body: "Preference check",
+        comments_open: true,
+      },
+    });
+    const nextId = (await next.json()).post.id;
+    await actor.post(`/api/network-v2/posts/${nextId}/state`, {
+      data: { action: "like", value: true },
+    });
+    await actor.post(`/api/network-v2/posts/${nextId}/comments`, {
+      data: { client_id: randomUUID(), body: "Notification preference check" },
+    });
+    expect(
+      (await inbox()).some((n: { post_id: string }) => n.post_id === nextId),
+    ).toBe(false);
+  } finally {
+    await actor.dispose();
+  }
 });

@@ -39,7 +39,7 @@ import {
   companyPath,
   useNetworkResource,
 } from "./common";
-import { networkPost, networkError } from "./client";
+import { networkApi, networkPost, networkError } from "./client";
 import { NetworkFeed, CompanySuggestions, type PostActions } from "./feed";
 import { NetworkComposer } from "./composer";
 import { PostDetail } from "./post-detail";
@@ -82,6 +82,33 @@ export function NetworkPage() {
       session.activeCompanyId || "",
     ),
     path = location.pathname.replace(/^\/network/, "") || "/";
+  useEffect(() => {
+    if (!session.user) return;
+    const controller = new AbortController();
+    let timer = 0;
+    const update = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void networkApi<{ unread_count: number }>("/notifications?limit=1", {
+          signal: controller.signal,
+        })
+          .then(({ unread_count }) =>
+            bootstrap.setData((data) =>
+              data ? { ...data, unread_count } : data,
+            ),
+          )
+          .catch(() => {});
+      }, 200);
+    };
+    window.addEventListener("connect:network-activity", update);
+    window.addEventListener("connect:notifications-read", update);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      window.removeEventListener("connect:network-activity", update);
+      window.removeEventListener("connect:notifications-read", update);
+    };
+  }, [session.user?.id, session.activeCompanyId]);
   const content = useRef<HTMLDivElement>(null),
     scrolls = useRef(new Map<string, number>()),
     [companyContext, setCompanyContext] = useState<NetworkCompany | null>(null);

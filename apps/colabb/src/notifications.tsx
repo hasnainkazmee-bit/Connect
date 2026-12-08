@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import {
   Bell,
   BellOff,
+  Heart,
+  AtSign,
   Check,
   ChevronRight,
   MessageSquare,
@@ -120,9 +122,13 @@ export function useNotificationInbox(userId: string | null, revision: number) {
     const changed = () => {
       void load();
       window.dispatchEvent(new Event("connect:job-activity"));
+      window.dispatchEvent(new Event("connect:network-activity"));
     };
     const visible = () => {
-      if (!document.hidden) void load();
+      if (!document.hidden) {
+        void load();
+        window.dispatchEvent(new Event("connect:network-activity"));
+      }
     };
     stream.addEventListener("changed", changed);
     document.addEventListener("visibilitychange", visible);
@@ -197,7 +203,11 @@ type InboxState = ReturnType<typeof useNotificationInbox> & {
 };
 export const NotificationContext = createContext<InboxState | null>(null);
 export function useNotificationReadContext(
-  kind: "company_conversation" | "company_request" | "personal_conversation" | "post",
+  kind:
+    | "company_conversation"
+    | "company_request"
+    | "personal_conversation"
+    | "post",
   id: string | null,
 ) {
   const { session } = useApp();
@@ -351,13 +361,19 @@ export function NotificationContents({
       <div className="notification-inbox-list" ref={list}>
         {inbox.items.map((item) => {
           const Icon =
-            item.category === "messages"
-              ? MessageSquare
-              : ["requests", "team"].includes(item.category)
-                ? UserPlus
-                : item.category === "updates"
-                  ? RefreshCw
-                  : Sparkles;
+            item.type === "network_like"
+              ? Heart
+              : item.type === "network_mention"
+                ? AtSign
+                : ["network_comment", "network_reply"].includes(item.type)
+                  ? MessageSquare
+                  : item.category === "messages"
+                    ? MessageSquare
+                    : ["requests", "team"].includes(item.category)
+                      ? UserPlus
+                      : item.category === "updates"
+                        ? RefreshCw
+                        : Sparkles;
           const destination = notificationDestination(
             item.url,
             item.company_id,
@@ -450,7 +466,12 @@ type Config = {
 };
 const labels: { key: keyof Preferences; title: string; description: string }[] =
   [
-    { key: "rfp_email", title: "RFP emails", description: "Invitations, questions, amendments, proposal decisions and deadline reminders by email." },
+    {
+      key: "rfp_email",
+      title: "RFP emails",
+      description:
+        "Invitations, questions, amendments, proposal decisions and deadline reminders by email.",
+    },
     {
       key: "messages",
       title: "Job messages",
