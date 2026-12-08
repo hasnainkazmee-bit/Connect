@@ -539,23 +539,23 @@ test("Compact comments support mentions, multiline text and phone editing", asyn
   const input = page.getByLabel("Write a comment", { exact: true });
   const send = page.getByRole("button", { name: "Post comment", exact: true });
   await expect(send).toBeDisabled();
-  await expect.poll(() => initialCommentsFetched).toBe(true);
-  await input.fill(`@${f.companyName.slice(0, 30)}`);
-  await expect(
-    page.getByRole("option").filter({ hasText: f.companyName }),
-  ).toBeVisible();
-  await input.press("Enter");
-  await expect(input).toHaveValue(`@${f.companyName} `);
-  // Selecting a mention must not submit the comment.
-  await expect(page.locator(".nw-comment-thread")).toHaveCount(0);
-  await input.press("Shift+Enter");
-  await input.pressSequentially("Can you share the plans?");
-  await expect(input).toHaveValue(
-    `@${f.companyName} \nCan you share the plans?`,
-  );
-  await input.press("Enter");
   const comment = page.locator(".nw-comment-thread");
   try {
+    await expect.poll(() => initialCommentsFetched).toBe(true);
+    await input.fill(`@${f.companyName.slice(0, 30)}`);
+    await expect(
+      page.getByRole("option").filter({ hasText: f.companyName }),
+    ).toBeVisible();
+    await input.press("Enter");
+    await expect(input).toHaveValue(`@${f.companyName} `);
+    // Selecting a mention must not submit the comment.
+    await expect(page.locator(".nw-comment-thread")).toHaveCount(0);
+    await input.press("Shift+Enter");
+    await input.pressSequentially("Can you share the plans?");
+    await expect(input).toHaveValue(
+      `@${f.companyName} \nCan you share the plans?`,
+    );
+    await input.press("Enter");
     await expect(comment).toBeVisible();
   } finally {
     releaseComments();
@@ -1042,17 +1042,18 @@ test("Video autoplay follows visibility and respects manual pause and reduced mo
   baseURL,
 }) => {
   await fixture(request, baseURL!);
-  const upload = await request.post(
-    "/api/network-v2/files?name=visibility.mp4",
-    {
-      headers: { "content-type": "video/mp4" },
-      data: await readFile("tests/fixtures/clip.mp4"),
-    },
-  );
-  expect(upload.ok()).toBeTruthy();
-  const { file } = await upload.json();
   const ids: string[] = [];
+  const clip = await readFile("tests/fixtures/clip.mp4");
   for (let i = 0; i < 4; i++) {
+    const upload = await request.post(
+      "/api/network-v2/files?name=visibility.mp4",
+      {
+        headers: { "content-type": "video/mp4" },
+        data: clip,
+      },
+    );
+    expect(upload.ok()).toBeTruthy();
+    const { file } = await upload.json();
     const response = await request.post("/api/network-v2/posts", {
       data: {
         client_id: randomUUID(),

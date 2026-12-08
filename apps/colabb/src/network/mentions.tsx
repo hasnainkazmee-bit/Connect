@@ -36,7 +36,15 @@ export function MentionInput({
     [selected, setSelected] = useState(0);
   const ref = useRef<HTMLTextAreaElement>(null),
     start = useRef(0),
+    caretAfterMention = useRef<number | null>(null),
     blurTimer = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const caret = caretAfterMention.current;
+    if (caret === null || !ref.current) return;
+    caretAfterMention.current = null;
+    ref.current.focus({ preventScroll: true });
+    ref.current.setSelectionRange(caret, caret);
+  }, [value]);
   useLayoutEffect(() => {
     if (!autoGrow || !ref.current) return;
     ref.current.style.height = "auto";
@@ -80,17 +88,11 @@ export function MentionInput({
     if (!el) return;
     const end = el.selectionStart;
     const insert = `@${item.name} `;
+    caretAfterMention.current = start.current + insert.length;
     onChange(value.slice(0, start.current) + insert + value.slice(end));
     onMention?.(item.id, item.kind);
     setQuery(null);
     setResults([]);
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(
-        start.current + insert.length,
-        start.current + insert.length,
-      );
-    });
   };
   return (
     <div className="nw-mention-input">
