@@ -57,6 +57,13 @@ jobs:
           --mount "type=bind,source=$PWD/tests/container-runtime.mjs,target=/tmp/container-runtime.mjs,readonly" \
           --mount "type=bind,source=$PWD/apps/android/app/src/main/assets/reaction-emojis.json,target=/tmp/reaction-emojis.json,readonly" \
           connect-check /tmp/container-runtime.mjs
+      - name: Check production video posters and access revalidation
+        run: |
+          chmod 644 tests/container-network-media.mjs tests/fixtures/clip.webm
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,uid=1000,gid=1000 --entrypoint node \
+          --mount "type=bind,source=$PWD/tests/container-network-media.mjs,target=/tmp/container-network-media.mjs,readonly" \
+          --mount "type=bind,source=$PWD/tests/fixtures/clip.webm,target=/tmp/clip.webm,readonly" \
+          connect-check /tmp/container-network-media.mjs
 
   provider-matching:
     runs-on: ubuntu-latest

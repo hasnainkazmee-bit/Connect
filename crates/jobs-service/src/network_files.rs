@@ -636,6 +636,7 @@ async fn read(
             .status(StatusCode::NOT_MODIFIED)
             .header(header::ETAG, etag)
             .header(header::CACHE_CONTROL, "private, no-cache, must-revalidate")
+            .header(header::VARY, "Cookie")
             .body(Body::empty())
             .map_err(|_| file_error())?);
     }

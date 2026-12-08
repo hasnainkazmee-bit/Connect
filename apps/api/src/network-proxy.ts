@@ -39,11 +39,23 @@ export const networkProxy: RequestHandler = (req, res) => {
         "content-range",
         "accept-ranges",
         "etag",
-        "cache-control",
         "vary",
       ]) {
         if (response.headers[key]) res.setHeader(key, response.headers[key]!);
       }
+      // Only authenticated file responses may be retained by the browser, and
+      // they must revalidate access on every use. Never pass a public cache
+      // policy through this private gateway, including on error responses.
+      const revalidatedFile =
+        /^\/api\/network-v2\/files\/[^/?]+(?:\?|$)/.test(req.originalUrl) &&
+        [200, 206, 304].includes(response.statusCode || 0) &&
+        response.headers["cache-control"] ===
+          "private, no-cache, must-revalidate";
+      res.setHeader(
+        "Cache-Control",
+        revalidatedFile ? "private, no-cache, must-revalidate" : "no-store",
+      );
+      if (revalidatedFile) res.vary("Cookie");
       response.on("error", () => res.destroy());
       response.pipe(res);
     },
@@ -53,11 +65,9 @@ export const networkProxy: RequestHandler = (req, res) => {
   );
   upstream.on("error", () => {
     if (!res.headersSent)
-      res
-        .status(502)
-        .json({
-          error: "Network is temporarily unavailable. Please try again.",
-        });
+      res.status(502).json({
+        error: "Network is temporarily unavailable. Please try again.",
+      });
     else res.end();
   });
   req.on("aborted", () => upstream.destroy());

@@ -45,17 +45,20 @@ class NetworkReleaseChecks(unittest.TestCase):
                     release.check_network_schema()
 
     def test_rfp_schema_requires_migration_tables_acl_and_award_integrity(self):
-        state = {'migrationApplied': True, 'missingTables': [], 'missingFunctions': [], 'selectionConstraint': True}
+        state = {'migrationApplied': True, 'missingTables': [], 'missingFunctions': [], 'selectionConstraint': True,
+                 'deliveryLink': True, 'mailPreference': True}
         with patch.object(release, 'output', return_value=json.dumps(state)) as output:
-            self.assertEqual(release.check_rfp_schema()['rfpMigration'], '046_rfps.sql')
+            self.assertEqual(release.check_rfp_schema()['rfpMigration'], '051_connected_rfp_workflow.sql')
         query = output.call_args.args[0][-1]
-        for name in ('046_rfps.sql', *release.RFP_TABLES, *release.RFP_FUNCTIONS, 'rfp_selected_proposal_same_rfp'):
+        for name in ('051_connected_rfp_workflow.sql', *release.RFP_TABLES, *release.RFP_FUNCTIONS, 'rfp_selected_proposal_same_rfp', 'source_rfp_id', 'rfp_email'):
             self.assertIn(name, query)
         for invalid, message in [
             ({**state, 'migrationApplied': False}, 'has not been applied'),
             ({**state, 'missingTables': ['rfp_files']}, 'rfp_files'),
             ({**state, 'missingFunctions': ['rfp_can_read(uuid,uuid)']}, 'rfp_can_read'),
             ({**state, 'selectionConstraint': False}, 'incomplete'),
+            ({**state, 'deliveryLink': False}, 'incomplete'),
+            ({**state, 'mailPreference': False}, 'incomplete'),
             ({'migrationApplied': True}, 'incomplete'),
         ]:
             with self.subTest(invalid=invalid), patch.object(release, 'output', return_value=json.dumps(invalid)):
@@ -217,7 +220,7 @@ class NetworkReleaseChecks(unittest.TestCase):
                 smoke.assert_not_called()
                 self.assertEqual((base / '.env.production').read_text(), env)
                 metadata = json.loads(next(releases.glob('colabb-backup-*/release.json')).read_text())
-                self.assertIn('046_rfps.sql', metadata['database'])
+                self.assertIn('051_connected_rfp_workflow.sql', metadata['database'])
                 self.assertNotIn('041', metadata['database'])
                 self.assertIn('Uploaded attachment bytes', metadata['excludedFromBackup'])
                 self.assertIn('not backed up', metadata['excludedFromBackup'])

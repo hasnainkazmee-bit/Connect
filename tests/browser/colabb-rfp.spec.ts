@@ -326,6 +326,77 @@ test("An invitation leads to a private proposal draft, submitted proposal and de
     const providerPage = await providerContext.newPage();
     await open(providerPage, `/network/rfps/${draft.id}`);
     await providerPage
+      .getByRole("tab", { name: "Questions & updates", exact: true })
+      .click();
+    await providerPage
+      .getByLabel("Ask the project owner", { exact: true })
+      .fill("Can the warehouse remain occupied during construction?");
+    await providerPage
+      .getByRole("button", { name: "Send question", exact: true })
+      .click();
+    await expect(
+      providerPage.getByText("Waiting for the project owner’s answer.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.reload();
+    await page
+      .getByRole("tab", { name: "Questions & updates", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Answer question", exact: true })
+      .click();
+    await page
+      .getByLabel("Your answer", { exact: true })
+      .fill(
+        "Yes. Coordinate the installation with the warehouse operations team.",
+      );
+    await page
+      .getByRole("checkbox", {
+        name: "Share this question and answer with all RFP participants",
+        exact: true,
+      })
+      .check();
+    await page
+      .getByRole("button", { name: "Save answer", exact: true })
+      .click();
+    await expect(
+      page.getByText("SHARED CLARIFICATION", { exact: false }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Add an addendum", exact: true })
+      .click();
+    await page
+      .getByLabel("Addendum title", { exact: true })
+      .fill("Site access confirmation");
+    await page
+      .getByLabel("What changed?", { exact: true })
+      .fill(
+        "Work can proceed while the warehouse remains occupied. Include an access and safety plan.",
+      );
+    await page
+      .getByRole("button", { name: "Publish addendum", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", {
+        name: "Site access confirmation",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await providerPage.reload();
+    await providerPage
+      .getByRole("tab", { name: "Questions & updates", exact: true })
+      .click();
+    await providerPage
+      .getByRole("button", {
+        name: "I have read this and all earlier addenda",
+        exact: true,
+      })
+      .click();
+    await expect(
+      providerPage.getByText("Acknowledged by your company", { exact: true }),
+    ).toBeVisible();
+    await providerPage
       .getByRole("button", { name: "Prepare a proposal", exact: true })
       .click();
     const response = {
@@ -443,6 +514,48 @@ test("An invitation leads to a private proposal draft, submitted proposal and de
       page.getByText("delivery-plan.pdf", { exact: true }),
     ).toBeVisible();
     await page
+      .getByLabel(`experience score for ${provider.name}`, { exact: true })
+      .selectOption("8");
+    await page
+      .getByLabel(`approach score for ${provider.name}`, { exact: true })
+      .selectOption("9");
+    await page
+      .getByLabel(`commercial score for ${provider.name}`, { exact: true })
+      .selectOption("7");
+    await page
+      .getByLabel("Private notes", { exact: true })
+      .fill(
+        "Relevant occupied-site experience. Confirm the mobilisation plan.",
+      );
+    await page
+      .getByRole("checkbox", { name: "Add to your shortlist", exact: true })
+      .check();
+    const reviewed = page.waitForResponse(
+      (r) => /\/reviews\//.test(r.url()) && r.request().method() === "PUT",
+    );
+    await page
+      .getByRole("button", { name: "Save evaluation", exact: true })
+      .click();
+    expect((await reviewed).ok()).toBeTruthy();
+    await page.reload();
+    await page.getByRole("tab", { name: /^Proposals/ }).click();
+    await expect(page.getByLabel("Private notes", { exact: true })).toHaveValue(
+      "Relevant occupied-site experience. Confirm the mobilisation plan.",
+    );
+    await expect(page.locator(".rfp-weighted-score")).toContainText("81.0");
+    for (const width of [1366, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBeTruthy();
+      await page.screenshot({
+        path: test.info().outputPath(`rfp-review-${width}.png`),
+        fullPage: true,
+      });
+    }
+    await page
       .getByRole("button", { name: "Choose company", exact: true })
       .click();
     await expect(
@@ -463,6 +576,22 @@ test("An invitation leads to a private proposal draft, submitted proposal and de
     expect(selected.rfp.company).toBe(owner.id);
     expect(selected.rfp.selectedCompany).toBe(provider.id);
     expect(selected.rfp.status).toBe("selected");
+    await page
+      .getByRole("button", { name: "Create delivery draft", exact: true })
+      .click();
+    const deliveryLink = page.getByRole("link", {
+      name: "Open delivery draft",
+      exact: true,
+    });
+    await expect(deliveryLink).toBeVisible();
+    const deliveryUrl = await deliveryLink.getAttribute("href");
+    expect(deliveryUrl).toMatch(/^\/jobs\/[0-9a-f-]+\/edit$/);
+    await deliveryLink.click();
+    await expect(
+      page.getByText("Delivery draft from your selected proposal.", {
+        exact: false,
+      }),
+    ).toBeVisible();
     await providerPage.reload();
     await expect(
       providerPage.getByText("This RFP is no longer accepting proposals.", {
