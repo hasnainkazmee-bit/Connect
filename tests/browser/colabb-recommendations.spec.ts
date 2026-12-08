@@ -173,6 +173,21 @@ test("Company recommendations respect feed exposure, persistent feedback and dir
       .poll(() => carousel.evaluate((el) => el.scrollLeft))
       .toBeGreaterThan(100);
     await touch.detach();
+    await expect
+      .poll(() =>
+        carousel.evaluate((el) => {
+          const viewport = el.getBoundingClientRect();
+          return [...el.children].some((child) => {
+            const rect = child.getBoundingClientRect();
+            return (
+              Math.min(rect.right, viewport.right) -
+                Math.max(rect.left, viewport.left) >=
+              rect.width - 2
+            );
+          });
+        }),
+      )
+      .toBe(true);
     await page.screenshot({
       path: ".research/stabilization-20261208/recommendations-phone.png",
     });
@@ -246,11 +261,12 @@ test("Network loads more posts on scroll, retries once asked and cancels stale t
   await expect(page.locator(".nw-post")).toHaveCount(40);
   await page.locator(".nw-feed-sentinel").scrollIntoViewIfNeeded();
   await expect(page.locator(".nw-post")).toHaveCount(43);
-  await expect(
-    page.getByText("You’re all caught up.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".nw-feed-end")).toHaveText(
+    "You’re all caught up.",
+  );
   expect(cursorRequests).toBe(3);
   const bodies = await page.locator(".nw-post .nw-post-body").allTextContents();
+  expect(bodies).toHaveLength(43);
   expect(new Set(bodies).size).toBe(bodies.length);
   expect(
     await page.getByRole("region", { name: "Recommended companies" }).count(),
