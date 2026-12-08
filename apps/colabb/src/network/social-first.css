@@ -2794,10 +2794,22 @@ body.nw-enabled .app-main {
   text-transform: uppercase;
 }
 .nw-recommend-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
   gap: 12px;
   margin-top: 18px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.nw-recommend-cards::-webkit-scrollbar {
+  display: none;
+}
+.nw-recommend-cards:focus-visible {
+  outline: 2px solid #fd6a08;
+  outline-offset: 3px;
+  border-radius: 12px;
 }
 .nw-recommend-card {
   position: relative;
@@ -2805,6 +2817,9 @@ body.nw-enabled .app-main {
   flex-direction: column;
   align-items: stretch;
   min-width: 0;
+  flex: 0 0 calc((100% - 12px) / 2);
+  box-sizing: border-box;
+  scroll-snap-align: start;
   padding: 16px;
   border: 1px solid #e1e5e8;
   border-radius: 12px;
@@ -2870,6 +2885,61 @@ body.nw-enabled .app-main {
   min-height: 28px;
   color: #7e8b92;
 }
+.nw-recommend-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  color: #697780;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.nw-recommend-navigation > div {
+  display: flex;
+  gap: 6px;
+}
+.nw-recommend-navigation .nw-icon {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border: 1px solid #e1e5e8;
+  border-radius: 50%;
+  color: #233e4c;
+}
+.nw-recommend-navigation .nw-icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.nw-feed-loading,
+.nw-feed-end {
+  padding: 20px 12px;
+  color: #697780;
+  text-align: center;
+  font-size: 12px;
+}
+.nw-feed-sentinel {
+  height: 1px;
+}
+.nw-feed-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.nw-feed-loading svg {
+  animation: nw-feed-spin 1s linear infinite;
+}
+@keyframes nw-feed-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nw-feed-loading svg {
+    animation: none;
+  }
+}
 .nw-feed-recommendations > footer {
   display: flex;
   flex-direction: column;
@@ -2901,12 +2971,13 @@ body.nw-enabled .app-main {
     gap: 10px;
   }
   .nw-recommend-card {
-    padding: 12px;
+    flex-basis: 82%;
+    padding: 16px;
   }
   .nw-recommend-identity strong {
-    font-size: 13px;
+    font-size: 14px;
   }
   .nw-recommend-reason {
-    font-size: 11px;
+    font-size: 12px;
   }
 }

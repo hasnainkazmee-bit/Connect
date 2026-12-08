@@ -147,6 +147,7 @@ try {
   const localSupplier = await directory("Ohio battery supplier", "Distributor", ["Battery storage", "Equipment supply"], ["Ohio"]);
   const farSupplier = await directory("Texas battery supplier", "Distributor", ["Battery storage", "Equipment supply"], ["Texas"]);
   const roofer = await directory("Roofing specialists", "Contractor", ["Roofing"], ["Ohio"]);
+  for (let i = 0; i < 5; i++) await directory(`Battery distributor ${i}`, "Distributor", ["Battery storage", "Equipment supply"], ["Ohio"]);
   const recs = async actor => call("/companies?suggested=true&limit=50", actor);
   let recommendations = await recs(h);
   const localIndex = recommendations.items.findIndex(c => c.id === localSupplier);
@@ -155,10 +156,18 @@ try {
   assert.equal(recommendations.items[localIndex].on_colabb, false);
   assert.equal(recommendations.policy.eligible, true);
   assert.ok(recommendations.policy.after_posts >= 4 && recommendations.policy.after_posts <= 8);
+  assert.equal(recommendations.heading.title, "Battery storage suppliers serving Ohio");
+  assert.ok(recommendations.feed_items.length >= 5 && recommendations.feed_items.length <= 8);
+  assert.ok(recommendations.feed_items.every(c => c.type === "Distributor"));
   checks += 5;
   const feedbackId = randomUUID();
-  await call("/recommendations/feedback", h, "POST", {id:feedbackId,kind:"impression",company_ids:[localSupplier,farSupplier]});
-  await call("/recommendations/feedback", h, "POST", {id:feedbackId,kind:"impression",company_ids:[localSupplier,farSupplier]});
+  await call("/recommendations/feedback", h, "POST", {id:feedbackId,kind:"impression",company_ids:[]});
+  await call("/recommendations/feedback", h, "POST", {id:feedbackId,kind:"impression",company_ids:[]});
+  const viewId = randomUUID();
+  await call("/recommendations/feedback", h, "POST", {id:randomUUID(),kind:"card_view",company_ids:[]},400);
+  await call("/recommendations/feedback", h, "POST", {id:viewId,kind:"card_view",company_ids:[localSupplier]});
+  await call("/recommendations/feedback", h, "POST", {id:viewId,kind:"card_view",company_ids:[localSupplier]});
+  assert.equal((await db.query("SELECT count(*)::int n FROM network_recommendation_events WHERE user_id=$1 AND kind='card_view'",[h.user])).rows[0].n,1);
   recommendations = await recs(h);
   assert.equal(recommendations.policy.eligible, false, "Refresh respects impression cooldown");
   assert.ok(!recommendations.feed_items.some(c => c.id === localSupplier), "Seen companies do not repeat in-feed");

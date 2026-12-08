@@ -294,7 +294,7 @@ async fn bootstrap(State(app): State<Arc<App>>, headers: HeaderMap) -> Result<Js
     .fetch_one(&app.db)
     .await?;
     Ok(Json(
-        json!({"viewer":{"id":user["id"],"name":user["name"],"email_verified":c.actor.verified,"company":company,"can_publish":writer(&c,true).is_ok(),"can_host":writer(&c,true).is_ok(),"is_platform_admin":c.is_admin},"communities":comm,"suggested_companies":suggested["items"],"feed_suggested_companies":suggested["feed_items"],"recommendation_policy":suggested["policy"],"following_company_ids":following,"unread_count":unread,"draft_count":drafts}),
+        json!({"viewer":{"id":user["id"],"name":user["name"],"email_verified":c.actor.verified,"company":company,"can_publish":writer(&c,true).is_ok(),"can_host":writer(&c,true).is_ok(),"is_platform_admin":c.is_admin},"communities":comm,"suggested_companies":suggested["items"],"feed_suggested_companies":suggested["feed_items"],"recommendation_heading":suggested["heading"],"recommendation_policy":suggested["policy"],"following_company_ids":following,"unread_count":unread,"draft_count":drafts}),
     ))
 }
 async fn companies_query(app: &App, c: &Context, s: &Search) -> Result<Value> {

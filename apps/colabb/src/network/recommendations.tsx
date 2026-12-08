@@ -5,9 +5,17 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Check, Plus, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  X,
+} from "lucide-react";
 import { CompanyLogo, companyPath } from "./common";
 import { networkApi, networkError, networkPost } from "./client";
 import type { NetworkBootstrap, NetworkCompany } from "./types";
@@ -22,10 +30,12 @@ type RecommendationState = {
   exposed: boolean;
   hidden: boolean;
   policy: NetworkBootstrap["recommendation_policy"];
+  heading: NonNullable<NetworkBootstrap["recommendation_heading"]>;
   follow: (company: NetworkCompany, fromFeed?: boolean) => Promise<void>;
   dismiss: (id: string) => Promise<void>;
   hide: () => Promise<void>;
   expose: (eventId: string, ids: string[]) => Promise<void>;
+  view: (eventId: string, ids: string[]) => Promise<void>;
 };
 const Recommendations = createContext<RecommendationState | null>(null);
 
@@ -40,6 +50,13 @@ export function CompanyRecommendationsProvider({
   // Freeze this visit's batch and position. Following doesn't shuffle the feed.
   const [feed] = useState(bootstrap.feed_suggested_companies || []);
   const [policy] = useState(bootstrap.recommendation_policy);
+  const [heading] = useState(
+    bootstrap.recommendation_heading || {
+      title: "Companies matching your services",
+      description:
+        "Follow companies to see their project updates, products and news.",
+    },
+  );
   const [following, setFollowing] = useState(bootstrap.following_company_ids);
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [busy, setBusy] = useState<string[]>([]);
@@ -131,12 +148,20 @@ export function CompanyRecommendationsProvider({
     });
     if (mounted.current) setExposed(true);
   }
+  async function view(id: string, ids: string[]) {
+    await networkPost("/recommendations/feedback", {
+      id,
+      kind: "card_view",
+      company_ids: ids,
+    });
+  }
   return (
     <Recommendations.Provider
       value={{
         pool,
         feed,
         policy,
+        heading,
         following,
         dismissed,
         busy,
@@ -147,6 +172,7 @@ export function CompanyRecommendationsProvider({
         dismiss,
         hide,
         expose,
+        view,
       }}
     >
       {children}
@@ -237,20 +263,20 @@ export function CompanySuggestions({
   );
 }
 
-export function FeedCompanyRecommendations() {
-  const state = useContext(Recommendations);
-  const [allowed] = useState(() => !!state?.policy?.eligible && !state.exposed);
-  const section = useRef<HTMLElement>(null);
+// IntersectionObserver accounts for both the viewport and the carousel's clip.
+// Cards off to the side are not counted as seen just because the module loaded.
+function useVisibleRecommendation(
+  target: RefObject<HTMLElement | null>,
+  enabled: boolean,
+  record: (eventId: string) => Promise<void>,
+  threshold: number,
+) {
   const event = useRef(crypto.randomUUID());
   const recorded = useRef(false);
-  const cards = (state?.feed || [])
-    .filter((c) => !state?.dismissed.includes(c.id))
-    .slice(0, 2);
-  const ids = cards.map((c) => c.id).join(",");
-  const expose = useRef(state?.expose);
-  expose.current = state?.expose;
+  const callback = useRef(record);
+  callback.current = record;
   useEffect(() => {
-    if (!allowed || !section.current || !ids || recorded.current) return;
+    if (!enabled || !target.current || recorded.current) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let visible = false;
     let pending = false;
@@ -269,7 +295,7 @@ export function FeedCompanyRecommendations() {
         timer = setTimeout(async () => {
           pending = true;
           try {
-            await expose.current?.(event.current, ids.split(","));
+            await callback.current(event.current);
             recorded.current = true;
           } catch {
             /* A failed metric must never interrupt reading. Retry on re-entry. */
@@ -281,31 +307,145 @@ export function FeedCompanyRecommendations() {
     };
     const observer = new IntersectionObserver(
       ([entry]) => {
-        visible = entry.intersectionRatio >= 0.5;
+        visible = entry.intersectionRatio >= threshold;
         schedule();
       },
-      { threshold: [0, 0.5] },
+      { threshold: [0, threshold] },
     );
-    observer.observe(section.current);
+    observer.observe(target.current);
     document.addEventListener("visibilitychange", schedule);
     return () => {
       cancel();
       observer.disconnect();
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [allowed, ids]);
+  }, [enabled, target, threshold]);
+}
+
+function RecommendationCard({
+  company,
+  state,
+}: {
+  company: NetworkCompany;
+  state: RecommendationState;
+}) {
+  const card = useRef<HTMLElement>(null);
+  useVisibleRecommendation(
+    card,
+    !state.hidden,
+    (id) => state.view(id, [company.id]),
+    0.65,
+  );
+  return (
+    <article
+      ref={card}
+      className="nw-recommend-card"
+      data-company-id={company.id}
+    >
+      <button
+        className="nw-icon nw-recommend-dismiss"
+        aria-label={`Not interested in ${company.name}`}
+        title="Not interested"
+        disabled={state.busy.includes(company.id)}
+        onClick={() => void state.dismiss(company.id)}
+      >
+        <X size={14} />
+      </button>
+      <Link className="nw-recommend-identity" to={companyPath(company)}>
+        <CompanyLogo company={company} size={48} />
+        <strong>{company.name}</strong>
+      </Link>
+      <span className="nw-recommend-type">
+        {company.type || "Solar industry"}
+        {!company.on_colabb && <span> · Directory profile</span>}
+      </span>
+      <p className="nw-recommend-reason">
+        {company.recommendation_reason || company.location}
+      </p>
+      <Follow company={company} state={state} fromFeed />
+    </article>
+  );
+}
+
+export function FeedCompanyRecommendations() {
+  const state = useContext(Recommendations);
+  const [allowed] = useState(() => !!state?.policy?.eligible && !state.exposed);
+  const section = useRef<HTMLElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const cards = (state?.feed || [])
+    .filter((c) => !state?.dismissed.includes(c.id))
+    .slice(0, 8);
+  const ids = cards.map((c) => c.id).join(",");
+  const [range, setRange] = useState({
+    first: 1,
+    last: 2,
+    atStart: true,
+    atEnd: false,
+  });
+  useVisibleRecommendation(
+    section,
+    allowed && !state?.hidden && !!cards.length,
+    async (id) => {
+      await state?.expose(id, []);
+    },
+    0.5,
+  );
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      const visible = [...el.children].flatMap((child, i) => {
+        const r = child.getBoundingClientRect();
+        return Math.min(r.right, rect.right) - Math.max(r.left, rect.left) >
+          r.width * 0.65
+          ? [i + 1]
+          : [];
+      });
+      setRange({
+        first: visible[0] || 1,
+        last: visible.at(-1) || 1,
+        atStart: el.scrollLeft < 2,
+        atEnd: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2,
+      });
+    };
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    const resize = new ResizeObserver(measure);
+    resize.observe(el);
+    return () => {
+      el.removeEventListener("scroll", measure);
+      resize.disconnect();
+    };
+  }, [ids, state?.hidden]);
+  function slide(direction: number) {
+    const el = track.current;
+    if (!el) return;
+    const first = el.firstElementChild as HTMLElement | null;
+    const step =
+      (first?.getBoundingClientRect().width || el.clientWidth) +
+      parseFloat(getComputedStyle(el).gap || "0");
+    el.scrollBy({
+      left:
+        direction * step * Math.max(1, Math.floor((el.clientWidth + 2) / step)),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
   if (!state || !allowed || state.hidden || !cards.length) return null;
   return (
     <section
       ref={section}
       className="nw-panel nw-feed-recommendations"
       aria-label="Recommended companies"
+      aria-roledescription="carousel"
     >
       <header>
         <div>
           <span className="nw-recommend-eyebrow">Build your network</span>
-          <h2>Good companies to know</h2>
-          <p>Based on your company’s work and interests.</p>
+          <h2>{state.heading.title}</h2>
+          <p>{state.heading.description}</p>
         </div>
         <button
           className="nw-icon"
@@ -316,32 +456,52 @@ export function FeedCompanyRecommendations() {
           <X size={17} />
         </button>
       </header>
-      <div className="nw-recommend-cards">
+      <div
+        ref={track}
+        className="nw-recommend-cards"
+        tabIndex={0}
+        aria-label="Suggested companies"
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            slide(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
+      >
         {cards.map((company) => (
-          <article className="nw-recommend-card" key={company.id}>
-            <button
-              className="nw-icon nw-recommend-dismiss"
-              aria-label={`Not interested in ${company.name}`}
-              title="Not interested"
-              disabled={state.busy.includes(company.id)}
-              onClick={() => void state.dismiss(company.id)}
-            >
-              <X size={14} />
-            </button>
-            <Link className="nw-recommend-identity" to={companyPath(company)}>
-              <CompanyLogo company={company} size={48} />
-              <strong>{company.name}</strong>
-            </Link>
-            <span className="nw-recommend-type">
-              {company.type || "Solar industry"}
-              {!company.on_colabb && <span> · Directory profile</span>}
-            </span>
-            <p className="nw-recommend-reason">
-              {company.recommendation_reason || company.location}
-            </p>
-            <Follow company={company} state={state} fromFeed />
-          </article>
+          <RecommendationCard
+            key={company.id}
+            company={company}
+            state={state}
+          />
         ))}
+      </div>
+      <div className="nw-recommend-navigation">
+        <span aria-live="polite" aria-atomic="true">
+          {range.first === range.last
+            ? range.first
+            : `${range.first}–${range.last}`}{" "}
+          of {cards.length}
+        </span>
+        <div>
+          <button
+            className="nw-icon"
+            aria-label="Previous companies"
+            disabled={range.atStart}
+            onClick={() => slide(-1)}
+          >
+            <ChevronLeft size={17} />
+          </button>
+          <button
+            className="nw-icon"
+            aria-label="Next companies"
+            disabled={range.atEnd}
+            onClick={() => slide(1)}
+          >
+            <ChevronRight size={17} />
+          </button>
+        </div>
       </div>
       <footer>
         <span>

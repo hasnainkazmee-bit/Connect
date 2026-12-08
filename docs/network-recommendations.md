@@ -37,11 +37,26 @@ the module at its end; an empty feed offers it as a useful starting point. It do
 not appear in saved posts, community discussions, or a company's own post tab.
 Short feeds avoid adjacent job/RFP and company suggestion modules.
 
+Each module contains up to eight companies in a coherent group, with five to
+eight preferred when enough relevant candidates exist. Headings name the actual
+group, for example "Battery storage suppliers serving Ohio" or "Solar installers".
+The active company's business type, services and project context determine which
+groups are tried first. A location appears only when every candidate has declared
+coverage there. Sparse groups are not padded with unrelated companies. Where
+possible, the first three sidebar suggestions are excluded from the carousel.
+
+Phones show one card and a peek of the next, with native horizontal swiping and
+scroll snap. Desktop shows two cards with previous/next arrows, trackpad scrolling
+and keyboard arrows. The card count tracks the visible range. Following does not
+move the carousel; dismissed cards are removed.
+
 Only one module is allowed per Network page visit. An impression is recorded when
 at least half the module is visible in an active tab for 1.2 seconds. Server-side
 history enforces a 30-minute cooldown and a rolling maximum of three modules per
-24 hours, shared across tabs/devices. Companies seen in a module are excluded from
-feed recommendations for seven days. Following pauses new modules for four hours;
+24 hours, shared across tabs/devices. A separate card-view event requires 65% of
+that card to be visible for 1.2 seconds in the active tab. Offscreen carousel cards
+are not counted. Companies actually seen are excluded from feed recommendations
+for seven days. Following pauses new modules for four hours;
 a dismissal or "show fewer" pauses them for a day; repeated dismissals pause them
 for a week. A dismissed company stays out of both recommendation surfaces for
 90 days. Direct company search and following remain available.
@@ -50,6 +65,17 @@ Following a card keeps the visible feed card in place with a Following state. In
 the sidebar, it disappears and the next suggestion fills the third slot without
 reordering the two survivors. A sidebar follow also suppresses a module that has
 not been seen yet. Feedback failures never interrupt reading.
+
+## Infinite feed
+
+Network requests 20 posts at a time using the existing descending sequence cursor.
+An observer on the active scrolling surface preloads the next page within 600px
+of the end. A single in-flight request prevents duplicate loads; IDs are deduplicated
+on append. Tab, actor and feed changes abort obsolete requests and discard stale
+responses. Errors retain already-loaded posts and require a deliberate retry,
+rather than continuously retrying in the background. The final page shows a quiet
+end state. Additional pages do not insert extra recommendation modules or reshuffle
+the visible one. Images retain their existing lazy loading and video visibility rules.
 
 ## Follow identity
 
@@ -66,6 +92,7 @@ Rust unit tests cover vocabulary, cosine similarity and truthful location reason
 Network API tests exercise relevance ordering, own-project context, unclaimed
 follows, claim retention, access boundaries, individual follows, exposure
 idempotency, rolling caps and persistent dismissal. Browser tests cover insertion,
-visible impressions, stable follow/refill, dismissal, refresh cooldown and phone
-width. The release gate requires the recommendation event table before switching
+visible impressions, per-card exposure, desktop sliding, phone swiping, stable
+follow/refill, dismissal, refresh cooldown, pagination, retry, stale-response
+cancellation and phone width. The release gate requires the recommendation event table before switching
 services.

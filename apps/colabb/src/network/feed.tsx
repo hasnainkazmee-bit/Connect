@@ -18,6 +18,7 @@ import {
   ArrowRight,
   MapPin,
   CalendarDays,
+  LoaderCircle,
 } from "lucide-react";
 import { useApp } from "../context";
 import { api } from "../api";
@@ -27,6 +28,7 @@ import { CompanyLogo, NetworkState, companyPath } from "./common";
 import { MentionText } from "./mentions";
 import { NetworkMedia } from "./media";
 import { PostComments } from "./comments";
+import { useInfinitePosts } from "./infinite-posts";
 import {
   FeedCompanyRecommendations,
   useRecommendationPosition,
@@ -458,11 +460,6 @@ export function NetworkFeed({
   onCompose: () => void;
 }) {
   const [feedTab, setFeedTab] = useState<"discover" | "following">("following");
-  const [posts, setPosts] = useState<Post[]>([]),
-    [cursor, setCursor] = useState<string | null>(null),
-    [loading, setLoading] = useState(true),
-    [more, setMore] = useState(false),
-    [error, setError] = useState("");
   const suggestedAfter = useRecommendationPosition();
   const query = new URLSearchParams({
     limit: "20",
@@ -472,34 +469,12 @@ export function NetworkFeed({
       ? { following: "true" }
       : {}),
   }).toString();
-  const load = async (append = false, signal?: AbortSignal) => {
-    append ? setMore(true) : setLoading(true);
-    setError("");
-    try {
-      const data = await networkApi<NetworkList<Post>>(
-        `/posts?${query}${append && cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
-        { signal },
-      );
-      setPosts((p) =>
-        append
-          ? [...p, ...data.items.filter((v) => !p.some((i) => i.id === v.id))]
-          : data.items,
-      );
-      setCursor(data.next_cursor);
-    } catch (e) {
-      if (!signal?.aborted) setError(networkError(e));
-    } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-        setMore(false);
-      }
-    }
-  };
-  useEffect(() => {
-    const c = new AbortController();
-    void load(false, c.signal);
-    return () => c.abort();
-  }, [query, revision, bootstrap.viewer.company?.id]);
+  const { posts, nextCursor, loading, more, error, load, sentinel } =
+    useInfinitePosts(
+      query,
+      revision,
+      `${bootstrap.viewer.id}:${bootstrap.viewer.company?.id || "personal"}`,
+    );
   return (
     <div className="nw-feed-stream">
       {mode !== "saved" &&
@@ -625,16 +600,15 @@ export function NetworkFeed({
           </button>
         </p>
       )}
-      {cursor && (
-        <div className="nw-load-more">
-          <button
-            className="nw-button"
-            disabled={more}
-            onClick={() => load(true)}
-          >
-            {more ? "Loading…" : "More posts"}
-          </button>
+      <div ref={sentinel} className="nw-feed-sentinel" aria-hidden="true" />
+      {more && (
+        <div className="nw-feed-loading" role="status">
+          <LoaderCircle size={16} />
+          Loading more posts…
         </div>
+      )}
+      {!loading && !error && !nextCursor && posts.length > 0 && (
+        <p className="nw-feed-end">You’re all caught up.</p>
       )}
     </div>
   );

@@ -231,6 +231,150 @@ fn reason(candidate: &Value, states: &[&str], project: f64, history: f64, relate
     }
     service
 }
+
+fn public_company(mut value: Value) -> Value {
+    // Private context is never added to a candidate; internal ranking features
+    // are retained only until themed groups have been selected.
+    if let Some(o) = value.as_object_mut() {
+        for field in ["quality", "offerings", "coverage", "description"] {
+            o.remove(field);
+        }
+    }
+    value
+}
+
+fn has_service(company: &Value, term: &str) -> bool {
+    tokens(&format!(
+        "{} {}",
+        strings(company, "services").join(" "),
+        company["offerings"].as_str().unwrap_or("")
+    ))
+    .iter()
+    .any(|s| s == term)
+}
+fn supplier(company: &Value) -> bool {
+    matches!(
+        role(company).to_lowercase().as_str(),
+        "manufacturer" | "distributor" | "equipment supplier" | "supplier"
+    ) || has_service(company, "supply")
+}
+fn matches_theme(company: &Value, theme: &str) -> bool {
+    match theme {
+        "battery" | "module" | "inverter" => supplier(company) && has_service(company, theme),
+        "suppliers" => supplier(company),
+        "installers" => {
+            role(company).eq_ignore_ascii_case("installer") || has_service(company, "installation")
+        }
+        "engineers" => has_service(company, "engineering") || has_service(company, "design"),
+        "developers" => {
+            role(company).eq_ignore_ascii_case("developer")
+                || role(company).eq_ignore_ascii_case("epc")
+        }
+        _ => false,
+    }
+}
+fn theme_title(theme: &str) -> &'static str {
+    match theme {
+        "battery" => "Battery storage suppliers",
+        "module" => "Solar panel suppliers",
+        "inverter" => "Inverter suppliers",
+        "suppliers" => "Solar equipment suppliers",
+        "installers" => "Solar installers",
+        "engineers" => "Solar design and engineering companies",
+        "developers" => "Solar developers and EPCs",
+        _ => "Solar industry companies",
+    }
+}
+fn feed_group(
+    own: &Value,
+    projects: &[String],
+    unseen: &[Value],
+    sidebar: &HashSet<String>,
+) -> (Vec<Value>, Value) {
+    let mut themes = if supplier(own) {
+        vec!["installers", "developers", "engineers", "suppliers"]
+    } else {
+        let context = tokens(&format!(
+            "{} {}",
+            strings(own, "services").join(" "),
+            projects.join(" ")
+        ));
+        let mut themes = Vec::new();
+        for term in ["battery", "module", "inverter"] {
+            if context.iter().any(|s| s == term) {
+                themes.push(term);
+            }
+        }
+        themes.extend(["suppliers", "installers", "engineers", "developers"]);
+        themes
+    };
+    themes.dedup();
+    let states = {
+        let mut states = state_names(own["location"].as_str().unwrap_or(""));
+        for state in declared_states(own) {
+            if !states.contains(&state) {
+                states.push(state);
+            }
+        }
+        states
+    };
+    let mut groups: Vec<(String, Vec<Value>)> = Vec::new();
+    for theme in themes {
+        let group: Vec<_> = unseen
+            .iter()
+            .filter(|c| matches_theme(c, theme))
+            .cloned()
+            .collect();
+        for state in &states {
+            let local: Vec<_> = group.iter().filter(|c| serves(c, state)).cloned().collect();
+            groups.push((format!("{} serving {state}", theme_title(theme)), local));
+        }
+        groups.push((theme_title(theme).into(), group));
+    }
+    // Prefer a full, coherent carousel. Sparse directories get fewer useful
+    // cards rather than unrelated companies under a misleading heading.
+    let choice = groups
+        .iter()
+        .position(|(_, g)| g.len() >= 5)
+        .or_else(|| groups.iter().position(|(_, g)| g.len() >= 2));
+    let (title, mut group) = if let Some(index) = choice {
+        groups.swap_remove(index)
+    } else if let Some(service) = strings(own, "services").into_iter().find(|service| {
+        unseen
+            .iter()
+            .any(|c| strings(c, "services").contains(service))
+    }) {
+        let group = unseen
+            .iter()
+            .filter(|c| strings(c, "services").contains(&service))
+            .cloned()
+            .collect();
+        (
+            format!("Companies offering {}", service.to_lowercase()),
+            group,
+        )
+    } else if let Some((title, group)) = groups.into_iter().find(|(_, g)| !g.is_empty()) {
+        (title, group)
+    } else {
+        return (
+            Vec::new(),
+            json!({"title":"Explore solar companies", "description":"Find companies by service in the directory."}),
+        );
+    };
+    if group
+        .iter()
+        .filter(|c| !sidebar.contains(c["id"].as_str().unwrap_or("")))
+        .count()
+        >= 5
+    {
+        group.retain(|c| !sidebar.contains(c["id"].as_str().unwrap_or("")));
+    }
+    group.truncate(8);
+    (
+        group,
+        json!({"title":title,"description":"Follow companies to see their project updates, products and news."}),
+    )
+}
 async fn model(app: &App, demo: bool) -> Result<Arc<Model>> {
     let signature: String = sqlx::query_scalar("SELECT count(*)::text||':'||COALESCE(max(created_at)::text,'') FROM companies WHERE is_demo=$1").bind(demo).fetch_one(&app.db).await?;
     let mut cache = MODELS.get_or_init(Default::default).lock().await;
@@ -335,13 +479,6 @@ pub(super) async fn suggestions(app: &App, c: &Context, limit: usize) -> Result<
             let mut value = co.clone();
             value["recommendation_reason"] =
                 json!(reason(co, &states, project, followed, similar.max(partner)));
-            // Internal features and private project data do not leave the service.
-            if let Some(o) = value.as_object_mut() {
-                o.remove("quality");
-                o.remove("offerings");
-                o.remove("coverage");
-                o.remove("description");
-            }
             (score, value)
         })
         .collect();
@@ -350,14 +487,14 @@ pub(super) async fn suggestions(app: &App, c: &Context, limit: usize) -> Result<
             .then_with(|| a.1["name"].as_str().cmp(&b.1["name"].as_str()))
             .then_with(|| a.1["id"].as_str().cmp(&b.1["id"].as_str()))
     });
-    let recent: Vec<String> = sqlx::query_scalar("SELECT DISTINCT unnest(company_ids)::text FROM network_recommendation_events WHERE user_id=$1::uuid AND company_id IS NOT DISTINCT FROM $2::uuid AND kind='impression' AND created_at>now()-interval '7 days'")
+    let recent: Vec<String> = sqlx::query_scalar("SELECT DISTINCT unnest(company_ids)::text FROM network_recommendation_events WHERE user_id=$1::uuid AND company_id IS NOT DISTINCT FROM $2::uuid AND kind IN ('impression','card_view') AND created_at>now()-interval '7 days'")
         .bind(&c.actor.user).bind(c.actor.company.as_deref()).fetch_all(&app.db).await?;
 
     // Mild diminishing returns per business type keeps a supplier-heavy corpus
     // from crowding out otherwise relevant installers, engineers and developers.
     let mut items = Vec::new();
     let mut roles: HashMap<String, usize> = HashMap::new();
-    while !ranked.is_empty() && items.len() < limit.max(24) + recent.len() {
+    while !ranked.is_empty() && items.len() < limit.max(80) + recent.len() {
         let best = (0..ranked.len())
             .max_by(|&a, &b| {
                 let adjusted = |i: usize| {
@@ -373,31 +510,17 @@ pub(super) async fn suggestions(app: &App, c: &Context, limit: usize) -> Result<
     let sidebar_ids: HashSet<_> = items
         .iter()
         .take(3)
-        .filter_map(|v| v["id"].as_str())
+        .filter_map(|v| v["id"].as_str().map(str::to_owned))
         .collect();
     let unseen: Vec<_> = items
         .iter()
         .filter(|co| !recent.iter().any(|id| co["id"] == *id))
+        .cloned()
         .collect();
-    let mut feed: Vec<_> = unseen
-        .iter()
-        .filter(|co| !sidebar_ids.contains(co["id"].as_str().unwrap_or("")))
-        .take(3)
-        .map(|v| (*v).clone())
-        .collect();
-    if feed.len() < 2 {
-        for co in unseen {
-            if feed.len() >= 2 {
-                break;
-            }
-            if !feed.iter().any(|v| v["id"] == co["id"]) {
-                feed.push(co.clone());
-            }
-        }
-    }
+    let (feed, heading) = feed_group(&own, &projects, &unseen, &sidebar_ids);
     let policy = policy(app, c, follow_ids.len()).await?;
     Ok(
-        json!({"items":items.into_iter().take(limit).collect::<Vec<_>>(),"feed_items":feed,"policy":policy,"next_cursor":null}),
+        json!({"items":items.into_iter().take(limit).map(public_company).collect::<Vec<_>>(),"feed_items":feed.into_iter().map(public_company).collect::<Vec<_>>(),"heading":heading,"policy":policy,"next_cursor":null}),
     )
 }
 
@@ -431,11 +554,11 @@ pub(super) async fn feedback(
     let c = context(&app, &headers).await?;
     let id = uid(&v, "id")?.ok_or_else(|| bad("Missing feedback identifier."))?;
     let kind = txt(&v, "kind", 20)?;
-    if !matches!(kind, "impression" | "dismiss" | "hide") {
+    if !matches!(kind, "impression" | "card_view" | "dismiss" | "hide") {
         return Err(bad("Invalid feedback."));
     }
-    let ids = fields::id_list(&v, "company_ids", 3)?;
-    if kind != "hide" && ids.is_empty() {
+    let ids = fields::id_list(&v, "company_ids", 8)?;
+    if matches!(kind, "card_view" | "dismiss") && ids.is_empty() {
         return Err(bad("Choose a company."));
     }
     let mut tx = app.db.begin().await?;
@@ -465,6 +588,32 @@ pub(super) async fn feedback(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn carousel_groups_are_specific_and_bounded() {
+        let own =
+            json!({"type":"Installer","services":["Battery storage"],"location":"Cleveland, OH"});
+        let companies: Vec<_> = (0..12).map(|i| json!({"id":i.to_string(),"type":"Distributor","services":["Battery storage"],"service_areas":["Ohio"]})).collect();
+        let sidebar = HashSet::from(["0".into(), "1".into(), "2".into()]);
+        let (cards, heading) = feed_group(&own, &[], &companies, &sidebar);
+        assert_eq!(cards.len(), 8);
+        assert_eq!(heading["title"], "Battery storage suppliers serving Ohio");
+        assert!(cards
+            .iter()
+            .all(|c| !sidebar.contains(c["id"].as_str().unwrap())));
+        let supplier = json!({"type":"Manufacturer","location":"Cleveland, OH"});
+        let installers: Vec<_> = (0..6).map(|i| json!({"id":i.to_string(),"type":"Installer","services":["Solar installation"],"location":"Cleveland, OH","service_areas":["Texas"]})).collect();
+        let (cards, heading) = feed_group(&supplier, &[], &installers, &HashSet::new());
+        assert_eq!(cards.len(), 6);
+        assert_eq!(
+            heading["title"], "Solar installers",
+            "HQ alone does not imply service coverage"
+        );
+        assert_eq!(
+            feed_group(&own, &[], &companies[..3], &sidebar).0.len(),
+            3,
+            "Sparse groups are not padded"
+        );
+    }
     #[test]
     fn semantic_terms_align_without_company_names() {
         assert_eq!(

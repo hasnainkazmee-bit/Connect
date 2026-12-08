@@ -184,6 +184,7 @@ export type NetworkBootstrap = {
   communities: NetworkCommunity[];
   suggested_companies: NetworkCompany[];
   feed_suggested_companies?: NetworkCompany[];
+  recommendation_heading?: { title: string; description: string };
   recommendation_policy?: {
     eligible: boolean;
     after_posts: number;
