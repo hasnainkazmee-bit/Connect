@@ -515,10 +515,31 @@ test("Compact comments support mentions, multiline text and phone editing", asyn
 }) => {
   const f = await fixture(request, baseURL!);
   await page.context().addCookies((await request.storageState()).cookies);
+  let releaseComments!: () => void;
+  const commentsGate = new Promise<void>((resolve) => {
+    releaseComments = resolve;
+  });
+  let initialCommentsFetched = false;
+  await page.route(
+    `**/api/network-v2/posts/${f.post.id}/comments?*`,
+    async (route) => {
+      const response = await route.fetch();
+      initialCommentsFetched = true;
+      await commentsGate;
+      await route.fulfill({ response });
+    },
+  );
+  const commentsResponse = page.waitForResponse(
+    (r) =>
+      r.request().method() === "GET" &&
+      new URL(r.url()).pathname ===
+        `/api/network-v2/posts/${f.post.id}/comments`,
+  );
   await openReady(page, `/network/posts/${f.post.id}`);
   const input = page.getByLabel("Write a comment", { exact: true });
   const send = page.getByRole("button", { name: "Post comment", exact: true });
   await expect(send).toBeDisabled();
+  await expect.poll(() => initialCommentsFetched).toBe(true);
   await input.fill(`@${f.companyName.slice(0, 30)}`);
   await expect(
     page.getByRole("option").filter({ hasText: f.companyName }),
@@ -534,7 +555,14 @@ test("Compact comments support mentions, multiline text and phone editing", asyn
   );
   await input.press("Enter");
   const comment = page.locator(".nw-comment-thread");
-  await expect(comment).toBeVisible();
+  try {
+    await expect(comment).toBeVisible();
+  } finally {
+    releaseComments();
+  }
+  await commentsResponse;
+  // The older empty response must not erase the newly submitted comment.
+  await expect(comment).toHaveCount(1);
   await expect(comment).toContainText("Can you share the plans?");
   await expect(
     comment.getByRole("link", { name: `@${f.companyName}`, exact: true }),

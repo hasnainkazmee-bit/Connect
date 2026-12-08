@@ -53,6 +53,19 @@ export function PostComments({
   const [visibleThreads, setVisibleThreads] = useState(
     inline ? 3 : Number.MAX_SAFE_INTEGER,
   );
+  // An initial fetch must never overwrite a comment sent while it was in flight.
+  const [localComments, setLocalComments] = useState<
+    Record<string, NetworkComment>
+  >({});
+  const commentItems = [
+    ...new Map([
+      ...(comments.data?.items || []).map(
+        (comment) => [comment.id, comment] as const,
+      ),
+      ...Object.entries(localComments),
+    ]).values(),
+  ];
+  const counted = useRef(new Set<string>());
   const draftKey = `colabb-network-comment:${viewer.id}:${viewer.company?.id || "none"}:${id}`;
   const [draft] = useState(() => {
     let saved = "";
@@ -130,7 +143,8 @@ export function PostComments({
   }, [body, mentions, companyMentions, draftKey]);
   const attempt = useRef<{ body: string; id: string } | null>(null);
   function updateComment(updated: NetworkComment) {
-    const previous = comments.data?.items.find((c) => c.id === updated.id);
+    const previous = commentItems.find((c) => c.id === updated.id);
+    setLocalComments((current) => ({ ...current, [updated.id]: updated }));
     comments.setData((data) =>
       data
         ? {
@@ -145,7 +159,7 @@ export function PostComments({
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy || comments.loading || !body.trim()) return;
+    if (busy || !body.trim()) return;
     setBusy(true);
     setError("");
     try {
@@ -163,6 +177,10 @@ export function PostComments({
         { client_id: attempt.current.id, ...payload },
       );
       attempt.current = null;
+      setLocalComments((current) => ({
+        ...current,
+        [result.comment.id]: result.comment,
+      }));
       comments.setData((d) => ({
         items: [
           ...(d?.items || []).filter((c) => c.id !== result.comment.id),
@@ -180,11 +198,11 @@ export function PostComments({
       setReply(null);
       setMentions([]);
       setCompanyMentions([]);
-      if (!comments.data?.items.some((c) => c.id === result.comment.id))
+      if (!counted.current.has(result.comment.id)) {
+        counted.current.add(result.comment.id);
         onCountChange(1);
-      setVisibleThreads((count) =>
-        Math.max(count, (comments.data?.items.length || 0) + 1),
-      );
+      }
+      setVisibleThreads((count) => Math.max(count, commentItems.length + 1));
     } catch (e) {
       setError(networkError(e));
     } finally {
@@ -215,7 +233,6 @@ export function PostComments({
     }
   }
   const canWrite = post.can_comment;
-  const commentItems = comments.data?.items || [];
   const hasHiddenThreads =
     commentItems.filter((comment) => !comment.parent_id).length >
     visibleThreads;
@@ -253,7 +270,7 @@ export function PostComments({
         role="region"
         aria-label="Comments"
       >
-        {comments.loading ? (
+        {comments.loading && !commentItems.length ? (
           <div
             className="nw-comments-status"
             role="status"
@@ -262,7 +279,7 @@ export function PostComments({
             <LoaderCircle size={16} className="nw-spin" />
             <span>Loading comments…</span>
           </div>
-        ) : comments.error ? (
+        ) : comments.error && !commentItems.length ? (
           <div className="nw-comments-status" role="alert">
             <span>Comments couldn’t load.</span>
             <button type="button" className="nw-text" onClick={comments.retry}>
@@ -400,7 +417,7 @@ export function PostComments({
                       ? "Post reply"
                       : "Post comment"
                 }
-                disabled={busy || comments.loading || !body.trim()}
+                disabled={busy || !body.trim()}
               >
                 {busy ? (
                   <LoaderCircle size={18} className="nw-spin" />
