@@ -77,6 +77,8 @@ export function NetworkPostCard({
     } else (actions.onComments || actions.onPost)(post.id);
   }
   const menuRef = useRef<HTMLDivElement>(null);
+  const currentPost = useRef(post);
+  currentPost.current = post;
   useEffect(() => setPost(initial), [initial]);
   useEffect(() => {
     if (!menu) return;
@@ -100,26 +102,27 @@ export function NetworkPostCard({
       if (actions.onState) await actions.onState(post.id, action, value);
       else await networkPost(`/posts/${post.id}/state`, { action, value });
       if (action === "hide") setHidden(!!value);
-      let next = post;
+      const latest = currentPost.current;
+      let next = latest;
       if (action === "like")
         next = {
-          ...post,
+          ...latest,
           liked: !!value,
-          reaction_count: Math.max(0, post.reaction_count + (value ? 1 : -1)),
+          reaction_count: Math.max(0, latest.reaction_count + (value ? 1 : -1)),
         };
-      if (action === "save") next = { ...post, saved: !!value };
+      if (action === "save") next = { ...latest, saved: !!value };
       if (action === "comments")
         next = {
-          ...post,
+          ...latest,
           comments_open: !!value,
           can_comment: !!value,
-          version: post.version + 1,
+          version: latest.version + 1,
         };
       if (action === "sourcing")
         next = {
-          ...post,
+          ...latest,
           sourcing_status: value as Post["sourcing_status"],
-          version: post.version + 1,
+          version: latest.version + 1,
         };
       setPost(next);
       onUpdated?.(next);
