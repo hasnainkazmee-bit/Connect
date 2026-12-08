@@ -101,7 +101,7 @@ for (const viewport of windows) {
     await page.goto("/directory");
     await expect(page).toHaveURL(/\/providers$/);
     await expect(
-      page.getByRole("heading", { name: "Find a company" }),
+      page.getByRole("heading", { name: "Find solar industry companies" }),
     ).toBeVisible();
     // Text can already exist behind the startup cover. Wait for its real
     // interactive handoff before fill(), which can write to an inert input.
@@ -124,16 +124,16 @@ for (const viewport of windows) {
     await expect(
       cards.locator(".company-evidence:not(.company-evidence-real)"),
     ).toHaveCount(0);
-    await expect(cards.locator(".company-evidence-real")).toHaveCount(2);
-    await expect(cards.locator(".company-evidence-real strong")).toHaveText([
-      "1",
-      "1",
+    await expect(cards.locator(".company-wide-record")).toHaveCount(0);
+    await expect(cards.locator(".company-wide-capability")).toContainText([
+      "A synthetic local fixture for Colabb responsive company discovery.",
+      "A synthetic local fixture for Colabb responsive company discovery.",
     ]);
     await expect(
-      cards.filter({ hasText: names[0] }).locator(".company-evidence-real"),
+      cards.filter({ hasText: names[0] }).locator(".company-wide-details"),
     ).toContainText("Texas");
     await expect(
-      cards.filter({ hasText: names[1] }).locator(".company-evidence-real"),
+      cards.filter({ hasText: names[1] }).locator(".company-wide-details"),
     ).toContainText("Ohio");
     await expect(
       cards.filter({ hasText: names[0] }).locator(".cd-identity"),
@@ -158,7 +158,7 @@ for (const viewport of windows) {
     await expect(
       cards
         .filter({ hasText: names[1] })
-        .getByText("Personnel qualification", { exact: true }),
+        .getByText(credentialNames[1], { exact: true }),
     ).toBeVisible();
     if ([320, 1920].includes(viewport.width)) {
       await page.screenshot({
@@ -167,12 +167,12 @@ for (const viewport of windows) {
       });
     }
 
-    const service = page.getByRole("combobox", { name: "Filter by service" });
+    const service = page.getByRole("combobox", { name: "Service", exact: true });
     await service.selectOption("Electrical");
     await expect(service).toHaveValue("Electrical");
     await expect(cards).toHaveCount(2);
     await page
-      .getByRole("button", { name: "More filters", exact: true })
+      .getByRole("button", { name: "Credentials", exact: true })
       .click();
     const filters = page.getByRole("region", { name: "Company filters" });
     await expect(
@@ -190,7 +190,7 @@ for (const viewport of windows) {
         searchColor: getComputedStyle(search).backgroundColor,
         controls: [
           ".cd-search-field input",
-          ".company-extra-filters select",
+          ".company-directory-select select",
         ].map((selector) => ({ selector, ...rect(selector) })),
         icons: Array.from(document.querySelectorAll(".cd-page svg")).map(
           (element) => element.getBoundingClientRect().width,
@@ -208,38 +208,26 @@ for (const viewport of windows) {
       expect(control.width, control.selector).toBeGreaterThanOrEqual(100);
     }
     for (const width of geometry.icons) expect(width).toBeLessThanOrEqual(30);
-    // The approved directory has two company cards per row on desktop,
-    // one readable card on small screens, and a capped centered workspace.
-    expect(geometry.content.width).toBeLessThanOrEqual(1320);
+    // The approved directory uses equal-width horizontal cards stacked in one
+    // column, with a capped workspace and stacked content on smaller screens.
+    expect(geometry.content.width).toBeLessThanOrEqual(1510);
     expect(geometry.content.width).toBeGreaterThanOrEqual(
-      Math.min(1320, viewport.width * 0.8) - 1,
+      Math.min(1510, viewport.width * 0.8) - 1,
     );
     expect(geometry.content.left).toBeCloseTo(
       (viewport.width - geometry.content.width) / 2,
       0,
     );
-    if (viewport.width > 650) {
-      expect(geometry.cards[0].top).toBeCloseTo(geometry.cards[1].top, 0);
-      expect(geometry.cards[1].left).toBeGreaterThanOrEqual(
-        geometry.cards[0].right,
-      );
-    } else {
-      expect(geometry.cards[1].top).toBeGreaterThanOrEqual(
-        geometry.cards[0].bottom,
-      );
-      expect(geometry.cards[0].left).toBeCloseTo(geometry.cards[1].left, 0);
-    }
+    expect(geometry.cards[1].top).toBeGreaterThanOrEqual(geometry.cards[0].bottom);
+    expect(geometry.cards[0].left).toBeCloseTo(geometry.cards[1].left, 0);
     expect(geometry.cards[0].width).toBeCloseTo(geometry.cards[1].width, 0);
 
     // Participation, type and geography all filter the real paginated endpoint.
-    await page
-      .getByRole("combobox", { name: "Company profile", exact: true })
-      .selectOption("managed");
+    const participation = page.getByRole("group", { name: "Company participation" });
+    await participation.getByRole("button", { name: "On Colabb", exact: true }).click();
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText(names[0]);
-    await page
-      .getByRole("combobox", { name: "Company profile", exact: true })
-      .selectOption("");
+    await participation.getByRole("button", { name: "All companies", exact: true }).click();
     await expect(cards).toHaveCount(2);
     await page
       .getByLabel("Company type", { exact: true })
@@ -249,7 +237,7 @@ for (const viewport of windows) {
     await page.getByLabel("Company type", { exact: true }).selectOption("");
     await expect(cards).toHaveCount(2);
     await page
-      .getByLabel("City, state or service area", { exact: false })
+      .getByRole("searchbox", { name: "Service area", exact: true })
       .fill("Austin");
     await page
       .getByRole("button", { name: "Search companies", exact: true })
@@ -257,7 +245,7 @@ for (const viewport of windows) {
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText(names[0]);
     await page
-      .getByLabel("City, state or service area", { exact: false })
+      .getByRole("searchbox", { name: "Service area", exact: true })
       .fill("");
     await page
       .getByRole("button", { name: "Search companies", exact: true })
@@ -279,7 +267,7 @@ for (const viewport of windows) {
     await expect(secondCredential).toBeChecked();
     await expect(cards).toHaveCount(2);
     await expect(
-      page.getByRole("button", { name: "More filters (2)", exact: true }),
+      page.getByRole("button", { name: "Credentials (2)", exact: true }),
     ).toBeVisible();
     await expect(
       filters

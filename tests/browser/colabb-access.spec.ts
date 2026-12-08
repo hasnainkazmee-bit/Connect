@@ -148,7 +148,7 @@ test.describe("Colabb access and interface selection", () => {
 
     await page.goto("/_interface/colabb");
     await expect(
-      page.getByRole("link", { name: "Colabb home", exact: true }),
+      page.getByRole("link", { name: "Colabb beta, home", exact: true }),
     ).toBeVisible();
     const socialRequests: string[] = [];
     page.on("request", (sent) => {
@@ -215,7 +215,7 @@ test.describe("Colabb access and interface selection", () => {
 
     await page.goto("/_interface/colabb");
     const colabbHome = page.getByRole("link", {
-      name: "Colabb home",
+      name: "Colabb beta, home",
       exact: true,
     });
     await expect(colabbHome).toBeVisible();

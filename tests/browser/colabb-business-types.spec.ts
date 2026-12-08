@@ -130,8 +130,9 @@ test("New company requires a type, editor keeps legacy values, and discovery use
   await owner(request, page, true);
   await openReady(page, "/jobs");
   await page.locator(".account-menu>summary").click();
+  await page.getByRole("link", { name: "Find or join a company", exact: true }).click();
   await page
-    .getByRole("button", { name: "Create a company", exact: true })
+    .getByRole("button", { name: /^Create a company/ })
     .click();
   await expect(
     page.getByRole("heading", { name: "Create your company", exact: true }),
@@ -202,7 +203,6 @@ test("New company requires a type, editor keeps legacy values, and discovery use
   ).toBe("Legacy solar specialist");
 
   await openReady(page, "/providers");
-  await page.getByRole("button", { name: "More filters", exact: true }).click();
   const filters = page.getByRole("combobox", {
     name: "Company type",
     exact: true,

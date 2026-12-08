@@ -341,7 +341,7 @@ test("company-directory pagination uses clean paths and resetting filters return
     baseURL + "/providers/page/2",
   );
   await page
-    .getByRole("combobox", { name: "Filter by service", exact: true })
+    .getByRole("combobox", { name: "Service", exact: true })
     .selectOption("Installation");
   await expect(page).toHaveURL(baseURL + "/providers?trade=Installation");
   await expect(page.locator(".cd-company").first()).toBeVisible();

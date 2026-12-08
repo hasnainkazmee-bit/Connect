@@ -449,6 +449,13 @@ async fn upload(
             .await
             .map_err(|_| bad("The upload could not be stored."))?;
     }
+    // Tokio file writes can finish queuing before the blocking filesystem write
+    // completes. Flush before opening another handle to validate the upload;
+    // otherwise a fast reader can see a truncated file, especially on Linux.
+    output
+        .flush()
+        .await
+        .map_err(|_| bad("The upload was interrupted. Retry to resume."))?;
     drop(output);
     let declared = headers
         .get(header::CONTENT_TYPE)
