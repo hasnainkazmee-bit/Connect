@@ -1714,13 +1714,18 @@ function PhotoCredits() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  <RouterProvider
-    router={createBrowserRouter([
-      { path: "*", element: <App />, errorElement: <RouteErrorBoundary /> },
-    ])}
-  />,
-);
+let mounted = false;
+export function mountApp() {
+  if (mounted) return;
+  mounted = true;
+  createRoot(document.getElementById("root")!).render(
+    <RouterProvider
+      router={createBrowserRouter([
+        { path: "*", element: <App />, errorElement: <RouteErrorBoundary /> },
+      ])}
+    />,
+  );
+}
 
 function ColabbModal({ company: c }: { company: Company }) {
   const { company, session, close, refresh, open } = useApp();

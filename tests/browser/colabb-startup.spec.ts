@@ -76,8 +76,18 @@ test.describe("Colabb document startup", () => {
   });
 
   test("recovers an interrupted app download without refreshing the page", async ({ page }) => {
+    const runtimeErrors: string[] = [];
+    page.on("pageerror", error => runtimeErrors.push(error.message));
+    page.on("console", message => {
+      if (message.type() === "error" && /React|Invalid hook|removeChild/.test(message.text())) runtimeErrors.push(message.text());
+    });
+    const html = await (await page.request.get("/")).text();
+    const entry = html.match(/<script type="module"[^>]*src="([^"]+)"/)?.[1];
+    expect(entry).toBeTruthy();
     let attempts = 0;
-    await page.route(/\/assets\/index-.*\.js(?:\?|$)/, async (route) => {
+    // Lazy route chunks can also be named index-*. Only count attempts for the
+    // actual document entry, including its cache-busting recovery query.
+    await page.route(url => url.pathname === entry, async (route) => {
       attempts++;
       if (attempts === 1) await route.abort("failed");
       else await route.continue();
@@ -87,6 +97,11 @@ test.describe("Colabb document startup", () => {
     expect(attempts).toBe(2);
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.locator("#colabb-startup")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /No one builds solar alone/ })).toBeVisible();
+    await page.getByRole("banner").getByRole("link", { name: "Companies", exact: true }).click();
+    await expect(page.getByRole("searchbox", { name: "Company or service" })).toBeVisible();
+    expect(attempts).toBe(2);
+    expect(runtimeErrors).toEqual([]);
   });
 
   test("a failed bundle restores the public page and an actionable recovery link", async ({ page }) => {
