@@ -798,6 +798,10 @@ test("Hosts configure the only post types shown to members, and published labels
   await expect(
     row.getByLabel("Write a comment", { exact: true }),
   ).toBeFocused();
+  expect(
+    (await row.getByLabel("Write a comment", { exact: true }).boundingBox())!
+      .width,
+  ).toBeGreaterThan(180);
   await page.screenshot({
     path: test.info().outputPath("community-inline-comments-390.png"),
   });

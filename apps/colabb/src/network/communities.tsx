@@ -1026,27 +1026,27 @@ export function DiscussionRow({
             <time dateTime={p.created_at}>{communityTime(p.created_at)}</time>
           </button>
         </footer>
-        {open && viewer && onNavigate && (
-          <PostComments
-            key={`${p.id}:${viewer.company?.id || "none"}`}
-            post={{
-              ...p,
-              comment_count: count,
-              comments_open: p.comments_open !== false,
-              can_comment: !!p.can_comment,
-            }}
-            viewer={viewer}
-            inline
-            focusRequest={focusRequest}
-            onNavigate={onNavigate}
-            onCountChange={(delta) => setCount((n) => Math.max(0, n + delta))}
-            onClose={() => {
-              setOpen(false);
-              commentButton.current?.focus({ preventScroll: true });
-            }}
-          />
-        )}
       </div>
+      {open && viewer && onNavigate && (
+        <PostComments
+          key={`${p.id}:${viewer.company?.id || "none"}`}
+          post={{
+            ...p,
+            comment_count: count,
+            comments_open: p.comments_open !== false,
+            can_comment: !!p.can_comment,
+          }}
+          viewer={viewer}
+          inline
+          focusRequest={focusRequest}
+          onNavigate={onNavigate}
+          onCountChange={(delta) => setCount((n) => Math.max(0, n + delta))}
+          onClose={() => {
+            setOpen(false);
+            commentButton.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
     </article>
   );
 }
