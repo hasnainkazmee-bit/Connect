@@ -148,6 +148,7 @@ export function CompanyRecommendationsProvider({
       id,
       kind: "impression",
       company_ids: ids,
+      theme: heading.theme,
     });
     if (mounted.current) setExposed(true);
   }

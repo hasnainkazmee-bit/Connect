@@ -72,6 +72,7 @@ test("Company recommendations respect feed exposure, persistent feedback and dir
     expect(await exposures()).toBe(0);
     await module.scrollIntoViewIfNeeded();
     await expect.poll(exposures).toBe(1);
+    expect((await db.query("SELECT theme FROM network_recommendation_events WHERE company_id=$1 AND kind='impression'", [f.company])).rows[0].theme).toBe("battery");
     const cardCount = await module.locator(".nw-recommend-card").count();
     expect(cardCount).toBeGreaterThanOrEqual(5);
     expect(cardCount).toBeLessThanOrEqual(8);

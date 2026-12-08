@@ -13,6 +13,22 @@ normalization produce vectors compared with cosine similarity.
 
 Ranking combines the active company's profile, complementary business roles,
 its own open jobs and RFPs, and the average vector of companies the user follows.
+It also learns a weighted average of public profiles of companies with which the
+active company has had meaningful business interactions. Answered job/RFP
+invitations have weight 2, two-way company or job conversations weight 3, and
+awarded jobs or selected RFP proposals weight 4. Unanswered invitations, one-sided
+messages, draft/withdrawn proposals, cancelled jobs and disconnected conversations
+do not teach preferences. Signals expire after 180 days and decay with a 90-day
+half-life. Only the strongest decayed outcome per partner contributes; sending more
+messages cannot increase that partner's weight or refresh an old unanswered reply.
+Sparse histories are discounted by `total weight / (total weight + 4)`.
+
+The score weights are 0.26 profile similarity, 0.28 complementary role, 0.44 open
+project relevance, 0.18 follows and 0.34 confidence-adjusted business affinity.
+These are weighted ranking scores, not probabilities or a trained prediction of
+successful work. No message bodies, proposal content or other companies' private
+activity enter the learned vectors. Business outcomes are shared within the active
+company; follows and dismissals remain personal within that company context.
 Declared service coverage contributes more than a shared headquarters location.
 Profile completeness provides a small quality boost; a diminishing-return penalty
 for repeated business types diversifies the result. Popularity is not a ranking
@@ -20,7 +36,11 @@ signal. Empty profiles fall back to directory quality rather than invented needs
 
 Public vectors are cached for two minutes and rebuilt when directory membership
 changes. Follows, blocks, archives, dismissals and private project context are read
-fresh. These signals are scoped to the authenticated user and active company.
+fresh, as are business outcomes. Blocked, archived, dismissed and other-demo
+partners cannot influence either learned profile, even during the vector cache's
+lifetime. Outcome queries use indexed metadata and cap quote/proposal histories
+at 240 per side, recent job messages at 480 and distinct contributing partners at
+120. These signals are scoped to the authenticated user and active company.
 Individual users without a company have a separate personal follow scope.
 
 Company profile headers expose public follower and following totals. A company
@@ -47,8 +67,14 @@ Short feeds avoid adjacent job/RFP and company suggestion modules.
 Each module contains up to eight companies in a coherent group, with five to
 eight preferred when enough relevant candidates exist. Headings name the actual
 group, for example "Battery storage suppliers serving Ohio" or "Solar installers".
-The active company's business type, services and project context determine which
-groups are tried first. A location appears only when every candidate has declared
+The active company's business type, services, project context and learned affinity
+determine each group's relevance. On later visits, the last actually viewed
+business family yields to an alternative with at least 65% of the best group's
+merit. Seven days of category exposures further favor less-seen relevant groups,
+with a seven-day half-life. Battery, module, inverter and general equipment
+suppliers count as one family. A refresh without an exposure does not force a
+rotation; the mounted carousel never changes category. When no comparable
+alternative exists, relevance takes priority over variety. A location appears only when every candidate has declared
 coverage there. Sparse groups are not padded with unrelated companies. Where
 possible, the first three sidebar suggestions are excluded from the carousel.
 
@@ -102,11 +128,14 @@ preferences. Archived, blocked, self, and other-demo-realm targets are excluded.
 
 ## Validation
 
-Rust unit tests cover vocabulary, cosine similarity and truthful location reasons.
+Rust unit tests cover vocabulary, cosine similarity, confidence weighting, category
+rotation, sparse groups and truthful location reasons.
 Network API tests exercise relevance ordering, own-project context, unclaimed
 follows, claim retention, access boundaries, individual follows, exposure
-idempotency, rolling caps and persistent dismissal. Browser tests cover insertion,
+idempotency, rolling caps, persistent dismissal, reciprocal conversation outcomes,
+answered job/RFP invitations, selected proposals, awards, decay, company/individual
+isolation and exposure-driven rotation. Browser tests cover insertion,
 visible impressions, per-card exposure, desktop sliding, phone swiping, stable
 follow/refill, dismissal, refresh cooldown, pagination, retry, stale-response
-cancellation and phone width. The release gate requires the recommendation event table before switching
-services.
+cancellation and phone width. The release gate requires the recommendation event
+table, category column and learning migration before switching services.

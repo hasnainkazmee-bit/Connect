@@ -36,19 +36,22 @@ class NetworkReleaseChecks(unittest.TestCase):
 
     def test_schema_requires_recorded_migration_and_all_tables_and_acl_functions(self):
         state = {'migrationApplied': True, 'notificationMigrationApplied': True,
+                 'learningMigrationApplied': True, 'recommendationTheme': True,
                  'likesPreference': True, 'missingTables': [], 'missingFunctions': []}
         with patch.object(release, 'output', return_value=json.dumps(state)) as output:
             self.assertEqual(release.check_network_schema()['networkMigration'], '043_network_post_types.sql')
         command = output.call_args.args[0]
         self.assertEqual(command[:4], ['docker', 'exec', release.DB, 'psql'])
         self.assertIn('ON_ERROR_STOP=1', command)
-        for name in ('043_network_post_types.sql', '053_network_reaction_notifications.sql',
+        for name in ('043_network_post_types.sql', '053_network_reaction_notifications.sql', '056_recommendation_learning.sql',
                      *release.NETWORK_TABLES, *release.NETWORK_FUNCTIONS):
             self.assertIn(name, command[-1])
         for invalid, message in [
             ({**state, 'migrationApplied': False}, 'has not been applied'),
             ({**state, 'notificationMigrationApplied': False}, 'notification migration is missing'),
             ({**state, 'likesPreference': False}, 'notification migration is missing'),
+            ({**state, 'learningMigrationApplied': False}, 'learning schema is incomplete'),
+            ({**state, 'recommendationTheme': False}, 'learning schema is incomplete'),
             ({**state, 'missingTables': ['network_post_files']}, 'network_post_files'),
             ({**state, 'missingFunctions': ['network_can_read_post(uuid,uuid,boolean)']}, 'network_can_read_post'),
             ({'migrationApplied': True, 'notificationMigrationApplied': True, 'likesPreference': True}, 'incomplete'),

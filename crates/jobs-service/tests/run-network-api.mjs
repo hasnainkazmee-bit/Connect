@@ -52,13 +52,18 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   assert.ok(ready, "Jobs test service did not start: " + logs);
-  const test = spawn(
-    process.execPath,
-    ["crates/jobs-service/tests/network-api.mjs"],
-    { env: { ...process.env, JOBS_TEST_URL: base }, stdio: "inherit" },
-  );
-  const [code] = await once(test, "exit");
-  assert.equal(code, 0, "Network API tests failed.");
+  for (const file of [
+    "network-api.mjs",
+    "network-recommendation-learning.mjs",
+  ]) {
+    const test = spawn(
+      process.execPath,
+      ["crates/jobs-service/tests/" + file],
+      { env: { ...process.env, JOBS_TEST_URL: base }, stdio: "inherit" },
+    );
+    const [code] = await once(test, "exit");
+    assert.equal(code, 0, "Network API tests failed.");
+  }
 } finally {
   if (server.exitCode === null) {
     server.kill("SIGTERM");

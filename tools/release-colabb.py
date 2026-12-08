@@ -19,6 +19,7 @@ DB = 'connect-production-db-1'
 CONTAINERS = {'app': 'connect-production-app-1', 'jobs': 'connect-production-jobs-1'}
 NETWORK_MIGRATION = '043_network_post_types.sql'
 NETWORK_NOTIFICATIONS_MIGRATION = '053_network_reaction_notifications.sql'
+NETWORK_LEARNING_MIGRATION = '056_recommendation_learning.sql'
 COMPANY_TYPES_MIGRATION = '044_company_business_types.sql'
 EVENTS_MIGRATION = '045_company_events.sql'
 RFP_MIGRATION = '051_connected_rfp_workflow.sql'
@@ -64,6 +65,8 @@ def check_network_schema():
         'migrationApplied', EXISTS(SELECT 1 FROM public.schema_migrations WHERE name='{NETWORK_MIGRATION}'),
         'notificationMigrationApplied', EXISTS(SELECT 1 FROM public.schema_migrations WHERE name='{NETWORK_NOTIFICATIONS_MIGRATION}'),
         'likesPreference', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='network_notification_preferences' AND column_name='likes'),
+        'learningMigrationApplied', EXISTS(SELECT 1 FROM public.schema_migrations WHERE name='{NETWORK_LEARNING_MIGRATION}'),
+        'recommendationTheme', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='network_recommendation_events' AND column_name='theme'),
         'missingTables', ARRAY(SELECT name FROM unnest(ARRAY[{tables}]) AS name WHERE to_regclass('public.' || name) IS NULL),
         'missingFunctions', ARRAY(SELECT name FROM unnest(ARRAY[{functions}]) AS name WHERE to_regprocedure('public.' || name) IS NULL)
     )"""
@@ -75,7 +78,9 @@ def check_network_schema():
         raise RuntimeError('Network reaction notification migration is missing.')
     if schema.get('missingTables') != [] or schema.get('missingFunctions') != []:
         raise RuntimeError('Network schema is incomplete: ' + json.dumps(schema, sort_keys=True))
-    return {'networkMigration': NETWORK_MIGRATION, 'networkSchema': 'complete'}
+    if not schema.get('learningMigrationApplied') or not schema.get('recommendationTheme'):
+        raise RuntimeError('Network recommendation learning schema is incomplete.')
+    return {'networkMigration': NETWORK_MIGRATION, 'networkLearningMigration': NETWORK_LEARNING_MIGRATION, 'networkSchema': 'complete'}
 
 
 def check_network_http():
