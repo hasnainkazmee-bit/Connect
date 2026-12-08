@@ -329,7 +329,7 @@ test("An invitation leads to a private proposal draft, submitted proposal and de
       .getByRole("tab", { name: "Questions & updates", exact: true })
       .click();
     await providerPage
-      .getByLabel("Ask the project owner", { exact: true })
+      .getByLabel(/^Ask the project owner/)
       .fill("Can the warehouse remain occupied during construction?");
     await providerPage
       .getByRole("button", { name: "Send question", exact: true })
@@ -523,7 +523,7 @@ test("An invitation leads to a private proposal draft, submitted proposal and de
       .getByLabel(`commercial score for ${provider.name}`, { exact: true })
       .selectOption("7");
     await page
-      .getByLabel("Private notes", { exact: true })
+      .getByLabel(/^Private notes/)
       .fill(
         "Relevant occupied-site experience. Confirm the mobilisation plan.",
       );
@@ -539,7 +539,7 @@ test("An invitation leads to a private proposal draft, submitted proposal and de
     expect((await reviewed).ok()).toBeTruthy();
     await page.reload();
     await page.getByRole("tab", { name: /^Proposals/ }).click();
-    await expect(page.getByLabel("Private notes", { exact: true })).toHaveValue(
+    await expect(page.getByLabel(/^Private notes/)).toHaveValue(
       "Relevant occupied-site experience. Confirm the mobilisation plan.",
     );
     await expect(page.locator(".rfp-weighted-score")).toContainText("81.0");
