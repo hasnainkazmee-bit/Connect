@@ -24,6 +24,7 @@ type RecommendationState = {
   pool: NetworkCompany[];
   feed: NetworkCompany[];
   following: string[];
+  lastFeedFollow: string | null;
   dismissed: string[];
   busy: string[];
   error: string;
@@ -58,6 +59,7 @@ export function CompanyRecommendationsProvider({
     },
   );
   const [following, setFollowing] = useState(bootstrap.following_company_ids);
+  const [lastFeedFollow, setLastFeedFollow] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [busy, setBusy] = useState<string[]>([]);
   const [error, setError] = useState("");
@@ -82,6 +84,7 @@ export function CompanyRecommendationsProvider({
       await networkPost(`/companies/${company.id}/follow`, { following: true });
       if (!mounted.current) return;
       setFollowing((ids) => [...new Set([...ids, company.id])]);
+      if (fromFeed) setLastFeedFollow(company.id);
       if (!fromFeed && !exposed) setHidden(true);
       // Keep the surviving suggestions in place and append new candidates below.
       if (
@@ -163,6 +166,7 @@ export function CompanyRecommendationsProvider({
         policy,
         heading,
         following,
+        lastFeedFollow,
         dismissed,
         busy,
         error,
@@ -388,6 +392,7 @@ export function FeedCompanyRecommendations() {
     .filter((c) => !state?.dismissed.includes(c.id))
     .slice(0, 8);
   const ids = cards.map((c) => c.id).join(",");
+  const handledFollow = useRef(state?.lastFeedFollow);
   const [range, setRange] = useState({
     first: 1,
     last: 2,
@@ -430,6 +435,66 @@ export function FeedCompanyRecommendations() {
       resize.disconnect();
     };
   }, [ids, state?.hidden]);
+  useEffect(() => {
+    const followed = state?.lastFeedFollow;
+    if (!followed || followed === handledFollow.current) return;
+    handledFollow.current = followed;
+    const el = track.current;
+    if (!el || state.hidden) return;
+    const rect = el.getBoundingClientRect();
+    const children = [...el.children] as HTMLElement[];
+    const visible = children.filter((child) => {
+      const r = child.getBoundingClientRect();
+      return (
+        Math.min(r.right, rect.right) - Math.max(r.left, rect.left) >
+        r.width * 0.65
+      );
+    });
+    // Advance only after a successful follow completes the visible group.
+    // Returning to followed cards or resizing the viewport must not move it.
+    if (
+      !visible.some((child) => child.dataset.companyId === followed) ||
+      visible.some(
+        (child) => !state.following.includes(child.dataset.companyId!),
+      )
+    )
+      return;
+    const next = children
+      .slice(children.indexOf(visible.at(-1)!) + 1)
+      .find((child) => !state.following.includes(child.dataset.companyId!));
+    if (!next) return;
+    const start = el.scrollLeft;
+    const width = el.clientWidth;
+    const timer = window.setTimeout(() => {
+      const current = el.getBoundingClientRect();
+      if (
+        document.hidden ||
+        Math.abs(el.scrollLeft - start) > 2 ||
+        el.clientWidth !== width ||
+        Math.min(current.bottom, innerHeight) - Math.max(current.top, 0) <
+          current.height * 0.5
+      )
+        return;
+      // Keep keyboard focus within the visible carousel after its button moves.
+      if (visible.some((child) => child.contains(document.activeElement)))
+        el.focus({ preventScroll: true });
+      el.scrollTo({
+        left: start + next.getBoundingClientRect().left - current.left,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+    }, 450);
+    const cancel = () => window.clearTimeout(timer);
+    const parent = section.current;
+    for (const event of ["pointerdown", "wheel", "keydown"])
+      parent?.addEventListener(event, cancel, { passive: true });
+    return () => {
+      cancel();
+      for (const event of ["pointerdown", "wheel", "keydown"])
+        parent?.removeEventListener(event, cancel);
+    };
+  }, [state?.lastFeedFollow, state?.following, state?.hidden, ids]);
   function slide(direction: number) {
     const el = track.current;
     if (!el) return;

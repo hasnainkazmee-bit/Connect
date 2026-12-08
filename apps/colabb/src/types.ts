@@ -102,6 +102,7 @@ export type Rating = {
   distribution: { rating: number; count: number }[];
 };
 export type Profile = {
+  social?: { followers: number; following: number } | null;
   events?: CompanyEvent[];
   productLines?: {
     key: string;

@@ -440,6 +440,22 @@ export function ProviderProfilePage() {
                   .join(" · ")}
               </span>
             )}
+            {profile.social && (
+              <div
+                className="company-profile-social-counts"
+                aria-label="Company network"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                <span title="Companies and individuals following this company">
+                  <strong>{profile.social.followers.toLocaleString()}</strong>{" "}
+                  {profile.social.followers === 1 ? "follower" : "followers"}
+                </span>
+                <span title="Companies followed by this team">
+                  <strong>{profile.social.following.toLocaleString()}</strong> following
+                </span>
+              </div>
+            )}
           </div>
           <div className="company-profile-actions">
             {!owner && mine?.id !== c.id && (
@@ -447,7 +463,19 @@ export function ProviderProfilePage() {
                   className="pd-btn pp-follow-button"
                   aria-pressed={follows.following.includes(c.id)}
                   disabled={!!follows.busy || follows.loading}
-                  onClick={() => void follows.toggle(c.id)}
+                  onClick={async () => {
+                    if (!(await follows.toggle(c.id))) return;
+                    try {
+                      const social = await api<NonNullable<Profile["social"]>>(
+                        `/companies/${c.id}/social`,
+                      );
+                      setProfile((current) =>
+                        current?.company.id === c.id ? { ...current, social } : current,
+                      );
+                    } catch {
+                      // Keep the confirmed follow if a count refresh fails.
+                    }
+                  }}
                 >
                   {follows.following.includes(c.id) ? (
                     <Check size={16} />

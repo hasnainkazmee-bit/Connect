@@ -32,6 +32,7 @@ import { socialRoutes } from "./social.js";
 import { networkProxy } from "./network-proxy.js";
 import { networkMedia } from "./network-media.js";
 import { profileRoutes, profileExtras, ensureUsername } from "./profiles.js";
+import { companyFollowCounts } from "./company-follow-counts.js";
 import {
   companyTypeSchema,
   companyTypeUpdateInput,
@@ -348,6 +349,11 @@ app.post("/api/session/company", requireAuth, async (req, res) => {
 app.get("/api/companies", async (req, res) => {
   res.json(await directorySearch(req.query));
 });
+app.get("/api/companies/:id/social", async (req, res) => {
+  const counts = await companyFollowCounts(z.string().uuid().parse(req.params.id));
+  if (!counts) throw new HttpError(404, "Company not found.");
+  res.json(counts);
+});
 app.get("/api/companies/:id", async (req, res) => {
   const company = (
     await pool.query(
@@ -356,12 +362,13 @@ app.get("/api/companies/:id", async (req, res) => {
     )
   ).rows[0];
   if (!company) throw new HttpError(404, "Company not found.");
-  const [projects, team] = await Promise.all([
+  const [projects, team, social] = await Promise.all([
     pool.query("SELECT * FROM projects WHERE company_id=$1", [company.id]),
     pool.query(
       "SELECT u.id,u.name,m.title FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=$1 ORDER BY u.name",
       [company.id],
     ),
+    companyFollowCounts(company.id),
   ]);
   let relationship: any = { status: "none" };
   if (req.auth?.companyId) {
@@ -409,6 +416,7 @@ app.get("/api/companies/:id", async (req, res) => {
     company,
     projects: projects.rows,
     team: team.rows,
+    social,
     relationship,
     ...(await profileExtras(company.id)),
   });

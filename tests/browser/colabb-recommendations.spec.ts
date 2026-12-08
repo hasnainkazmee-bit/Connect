@@ -123,14 +123,46 @@ test("Company recommendations respect feed exposure, persistent feedback and dir
     ).toHaveCount(0);
     const second = module.locator(".nw-recommend-card").nth(1);
     const secondName = await second.locator("strong").innerText();
+    const secondId = await second.getAttribute("data-company-id");
+    // One successful follow keeps the other visible suggestion in place.
+    await page.waitForTimeout(700);
+    expect(await carousel.evaluate((el) => el.scrollLeft)).toBeLessThan(2);
+    await page.route(`**/companies/${secondId}/follow`, async (route) => {
+      await route.fulfill({
+        status: 503,
+        json: { error: "Please try again." },
+      });
+    });
     await second
+      .getByRole("button", { name: `Follow ${secondName}`, exact: true })
+      .click();
+    await expect(module.getByRole("alert")).toBeVisible();
+    await page.waitForTimeout(700);
+    expect(await carousel.evaluate((el) => el.scrollLeft)).toBeLessThan(2);
+    await page.unroute(`**/companies/${secondId}/follow`);
+    await second
+      .getByRole("button", { name: `Follow ${secondName}`, exact: true })
+      .click();
+    await expect(
+      second.getByRole("button", {
+        name: `Following ${secondName}`,
+        exact: true,
+      }),
+    ).toBeVisible();
+    // Completing the pair automatically reveals the next pair, with no arrow click.
+    await expect(module.locator(".nw-recommend-navigation > span")).toHaveText(
+      `3–4 of ${cardCount}`,
+    );
+    const third = module.locator(".nw-recommend-card").nth(2);
+    const thirdName = await third.locator("strong").innerText();
+    await third
       .getByRole("button", {
-        name: `Not interested in ${secondName}`,
+        name: `Not interested in ${thirdName}`,
         exact: true,
       })
       .click();
     await expect(
-      module.locator("strong").filter({ hasText: secondName }),
+      module.locator("strong").filter({ hasText: thirdName }),
     ).toHaveCount(0);
     await page.screenshot({
       path: ".research/stabilization-20261208/recommendations-desktop.png",
@@ -151,6 +183,9 @@ test("Company recommendations respect feed exposure, persistent feedback and dir
     await carousel.evaluate((el) =>
       el.scrollTo({ left: 0, behavior: "instant" }),
     );
+    // Resizing or returning to followed cards does not trigger another advance.
+    await page.waitForTimeout(700);
+    expect(await carousel.evaluate((el) => el.scrollLeft)).toBeLessThan(2);
     const box = (await carousel.boundingBox())!;
     const touch = await page.context().newCDPSession(page);
     await touch.send("Input.dispatchTouchEvent", {
@@ -190,9 +225,37 @@ test("Company recommendations respect feed exposure, persistent feedback and dir
         }),
       )
       .toBe(true);
+    const phoneCard = module.locator(".nw-recommend-card").nth(2);
+    await phoneCard.scrollIntoViewIfNeeded();
+    const phoneName = await phoneCard.locator("strong").innerText();
+    const phoneStart = await carousel.evaluate((el) => el.scrollLeft);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await phoneCard
+      .getByRole("button", { name: `Follow ${phoneName}`, exact: true })
+      .click();
+    await expect
+      .poll(() => carousel.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(phoneStart + 100);
     await page.screenshot({
       path: ".research/stabilization-20261208/recommendations-phone.png",
     });
+    await carousel.evaluate((el) =>
+      el.scrollTo({ left: el.scrollWidth, behavior: "instant" }),
+    );
+    const last = module.locator(".nw-recommend-card").last();
+    const lastName = await last.locator("strong").innerText();
+    const end = await carousel.evaluate((el) => el.scrollLeft);
+    await last
+      .getByRole("button", { name: `Follow ${lastName}`, exact: true })
+      .click();
+    await expect(
+      last.getByRole("button", { name: `Following ${lastName}`, exact: true }),
+    ).toBeVisible();
+    await page.waitForTimeout(700);
+    expect(await carousel.evaluate((el) => el.scrollLeft)).toBeCloseTo(end, 0);
+    await expect(
+      module.getByRole("button", { name: "Next companies", exact: true }),
+    ).toBeDisabled();
     await page.reload();
     await expect(page.locator(".nw-post").first()).toBeVisible();
     await expect(module).toHaveCount(0);
@@ -202,7 +265,7 @@ test("Company recommendations respect feed exposure, persistent feedback and dir
     expect(bootstrap.recommendation_policy.eligible).toBe(false);
     expect(
       bootstrap.suggested_companies.some(
-        (c: { name: string }) => c.name === secondName,
+        (c: { name: string }) => c.name === thirdName,
       ),
     ).toBe(false);
     await openReady(page, profileHref!);

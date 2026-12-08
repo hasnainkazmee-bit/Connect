@@ -23,6 +23,13 @@ changes. Follows, blocks, archives, dismissals and private project context are r
 fresh. These signals are scoped to the authenticated user and active company.
 Individual users without a company have a separate personal follow scope.
 
+Company profile headers expose public follower and following totals. A company
+counts once even if several current teammates follow the same profile. Personal
+followers count separately. Following totals include the distinct companies that
+current teammates follow while acting as that company. Archived companies,
+cross-demo follows, removed memberships and blocked company relationships do not
+contribute. Totals refresh after a successful profile follow or unfollow.
+
 The explanation on each card comes from actual profile fields. Headquarters alone
 can produce "based in Ohio", never "serves Ohio". Structured coverage is used only
 while its supporting research remains current. These are discovery suggestions,
@@ -47,8 +54,11 @@ possible, the first three sidebar suggestions are excluded from the carousel.
 
 Phones show one card and a peek of the next, with native horizontal swiping and
 scroll snap. Desktop shows two cards with previous/next arrows, trackpad scrolling
-and keyboard arrows. The card count tracks the visible range. Following does not
-move the carousel; dismissed cards are removed.
+and keyboard arrows. The card count tracks the visible range. Following every
+visible card advances to the next unfollowed suggestion after a brief confirmation:
+two cards on desktop, one on phones. A failed follow, returning to completed cards,
+or resizing does not advance it. New interaction cancels the pending movement;
+reduced-motion preferences are respected. Dismissed cards are removed.
 The module contains only its specific heading, logos, company names, one short
 relevance line, Follow buttons and navigation. There is no introductory paragraph
 or promotional footer.
@@ -64,7 +74,7 @@ a dismissal or "show fewer" pauses them for a day; repeated dismissals pause the
 for a week. A dismissed company stays out of both recommendation surfaces for
 90 days. Direct company search and following remain available.
 
-Following a card keeps the visible feed card in place with a Following state. In
+Followed cards retain their Following state and remain available by sliding back. In
 the sidebar, it disappears and the next suggestion fills the third slot without
 reordering the two survivors. A sidebar follow also suppresses a module that has
 not been seen yet. Feedback failures never interrupt reading.

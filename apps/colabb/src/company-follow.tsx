@@ -67,6 +67,7 @@ export function useCompanyFollowing() {
           ? "Company followed. Its posts will appear in your Network feed."
           : "Company unfollowed.",
       );
+      return true;
     } catch (error) {
       if (currentScope.current === requestScope) toast(networkError(error));
     } finally {
