@@ -154,7 +154,7 @@ for (const viewport of windows) {
       cards
         .filter({ hasText: names[1] })
         .getByRole("button", { name: "Follow", exact: true }),
-    ).toHaveCount(0);
+    ).toHaveAttribute("aria-pressed", "false");
     await expect(
       cards
         .filter({ hasText: names[1] })
