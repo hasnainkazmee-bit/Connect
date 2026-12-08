@@ -1,0 +1,684 @@
+{
+  "checkedAt": "2026-12-08",
+  "companies": 100,
+  "logos": 82,
+  "credentialRecords": 10,
+  "logosUnavailable": [
+    "Huasun",
+    "Premier Energies",
+    "RenewSys",
+    "Citizen Solar",
+    "GCL System Integration",
+    "ET Solar",
+    "Trina Solar",
+    "Vikram Solar",
+    "BISOL",
+    "Kalyon PV",
+    "IREX",
+    "ARTsolar",
+    "JA Solar",
+    "Adani Solar",
+    "Tongwei Solar",
+    "Talesun Solar",
+    "Risen Energy",
+    "Astronergy"
+  ],
+  "logoProvenance": [
+    {
+      "name": "Seraphim",
+      "slug": "seraphim",
+      "url": "https://seraphim-energy.com/uploads/upload/images/20240912/193fe702daebc6a9150499b58b35273e.png",
+      "source": "https://seraphim-energy.com/about-seraphim",
+      "sha256": "1bd88bb55b426ae044e5d3294c91a2eed8455a8e4486b5d772d0a25a9bcdfaf8",
+      "size": 13406
+    },
+    {
+      "name": "Sunova Solar",
+      "slug": "sunova-solar",
+      "url": "https://www.sunova-solar.com/attached/logo/Logo_di.svg",
+      "source": "https://www.sunova-solar.com/about-us/",
+      "sha256": "79797d4cdaca9a674bdc2361039435797daf50d921003ee6ed3a868d6a3dc517",
+      "size": 7234
+    },
+    {
+      "name": "Sunpro Power",
+      "slug": "sunpro-power",
+      "url": "https://www.sunpropower.com/template/en/images/logo.png",
+      "source": "https://www.sunpropower.com/about/",
+      "sha256": "bf276caa39c4a8a02917d23e8d3c06f7357fd4270e315804a8f81203f86afd78",
+      "size": 2270
+    },
+    {
+      "name": "Hanersun",
+      "slug": "hanersun",
+      "url": "https://www.hanersun.com/wp-content/uploads/2026/10/logo.png",
+      "source": "https://www.hanersun.com/products/zephyr/",
+      "sha256": "6ddebce663befd0a4ecb070f25dd40eb29c2ed2111f4e50c0bea66b365937987",
+      "size": 5890
+    },
+    {
+      "name": "Solar N Plus",
+      "slug": "solar-n-plus",
+      "url": "https://www.solarnplus.com/wp-content/uploads/2023/05/logo-en.png",
+      "source": "https://www.solarnplus.com/",
+      "sha256": "58a0e2f35fe9b0f00217de0bf0b300a15f758fe612deb5a5adb39532d1ad1243",
+      "size": 13972
+    },
+    {
+      "name": "ZNShine Solar",
+      "slug": "znshine-solar",
+      "url": "https://ikrorwxhonmrlj5p.ldycdn.com/cloud/loBpiKorljSRpjprmpjnjq/zslogo.png",
+      "source": "https://www.znshinesolar.com/products.html",
+      "sha256": "49cf51a9f01029063675fec800ae633764dd03c5127288cff5cb9b32402d42bb",
+      "size": 4946
+    },
+    {
+      "name": "AIKO",
+      "slug": "aiko",
+      "url": "https://aikosolar.com/wp-content/uploads/2023/10/logo.svg",
+      "source": "https://aikosolar.com/pk/about-us/",
+      "sha256": "d5b305fadbd7c92d35657eaea604f0d2ccd6cd76e13427a836e08b732da2caab",
+      "size": 1326
+    },
+    {
+      "name": "Eurener",
+      "slug": "eurener",
+      "url": "https://eurener.com/wp-content/uploads/2022/12/Eurener-Logos_5cm_Or.png",
+      "source": "https://eurener.com",
+      "sha256": "965df39a476d3b4791c5878ae168252e61f34d67652268c5dffcad1d318fd773",
+      "size": 5842
+    },
+    {
+      "name": "Alpex Solar",
+      "slug": "alpex-solar",
+      "url": "https://alpexsolar.com/assets/images/logo.png",
+      "source": "https://alpexsolar.com/products",
+      "sha256": "dd67abbf84d6425fc7d6465d0a59ce2c0699164147532d2bb03d1c19c3aaccdb",
+      "size": 10846
+    },
+    {
+      "name": "Saatvik Green Energy",
+      "slug": "saatvik-green-energy",
+      "url": "https://www.saatvikgroup.com/_next/image?url=%2Fimages%2Flogo-full-hires.png&w=3840&q=75&dpl=dpl_AovFzveoLmVWKW5JiUGGERZnTC4s",
+      "source": "https://www.saatvikgroup.com/about",
+      "sha256": "545ea8ca764b9201640ef14ec3bcaf44f85c9329a0677f71cf620901e30b3756",
+      "size": 27232
+    },
+    {
+      "name": "Sova Solar",
+      "slug": "sova-solar",
+      "url": "https://sovasolar.com/assets/images/logo/logo01.svg",
+      "source": "https://sovasolar.com/products.php",
+      "sha256": "7681161fcb90df7cad75a91e16979fdccec4b038d5583b05cb5f143074454d82",
+      "size": 2834
+    },
+    {
+      "name": "Goldi Solar",
+      "slug": "goldi-solar",
+      "url": "https://www.goldisolar.com/wp-content/uploads/2022/04/Goldi-Solar-Logo_white.svg",
+      "source": "https://www.goldisolar.com/",
+      "sha256": "d594d490cf3410f1c318e5e5ababf4e1ca3f0dfe2c28e0ff8f1fcbfae0d76c0a",
+      "size": 8288
+    },
+    {
+      "name": "Tata Power Solar",
+      "slug": "tata-power-solar",
+      "url": "https://www.tatapowersolar.com/wp-content/themes/tpsolar/assets/images/tata-power-solar-logo.jpg",
+      "source": "https://www.tatapowersolar.com/about-us/",
+      "sha256": "1c9c69dc0edf6262a2d7c9575ac7ae4acd56904cac0d6f89255e0cdf6aa1f34a",
+      "size": 2106
+    },
+    {
+      "name": "Jakson Solar",
+      "slug": "jakson-solar",
+      "url": "https://cdn-ilepnlh.nitrocdn.com/ZmnuExSQGgSdcKjOVDFObdErVrFIpcsY/assets/images/optimized/rev-dbdff11/jakson-solar.com/wp-content/uploads/2025/02/Jakson-solar-favicon-100x100-1.webp",
+      "source": "https://jakson-solar.com",
+      "sha256": "714926462b5f166450f244fc2ea6b4030965bff62d5c177593af9f7b79b34fa7",
+      "size": 2812
+    },
+    {
+      "name": "Credence Solar",
+      "slug": "credence-solar",
+      "url": "https://credencesolar.com/upload/assets/credence-solar-panel-manufacturer-logo.svg",
+      "source": "https://credencesolar.com",
+      "sha256": "044c0310ac41c4fc9f3e82a87ee6843a3f3a34e64078f443de5a0d4831d9042f",
+      "size": 3682
+    },
+    {
+      "name": "Gautam Solar",
+      "slug": "gautam-solar",
+      "url": "https://gautamsolar.com/gautamsolarLogo.webp",
+      "source": "https://gautamsolar.com",
+      "sha256": "fe225747926d341360ffaff6516feaa21364aa47adef11ce12956628849d34b7",
+      "size": 6494
+    },
+    {
+      "name": "PIXON",
+      "slug": "pixon",
+      "url": "https://pixonenergy.com/wp-content/uploads/2025/09/pixon-h-logo.svg",
+      "source": "https://pixonenergy.com/about-us/sustainability/",
+      "sha256": "42799ca7715a09d83bd43bc4adbaef599557979a9fd2f9068a583baae218ee7b",
+      "size": 2220
+    },
+    {
+      "name": "Solex Energy",
+      "slug": "solex-energy",
+      "url": "https://solex.in/wp-content/uploads/2024/09/Solex_Logo_Orange.svg",
+      "source": "https://solex.in",
+      "sha256": "61ad35070806aa9b979e9633b2fd083e588cb977edbd8e373e2b5577d507a55c",
+      "size": 4582
+    },
+    {
+      "name": "Novasys Greenergy",
+      "slug": "novasys-greenergy",
+      "url": "https://novasysgreen.com/wp-content/uploads/2025/07/Logo-1.svg",
+      "source": "https://novasysgreen.com",
+      "sha256": "3b834fa0a154a65152036e9a9f00102715f5d342a0f49fe8cf6bd827d33f7d5b",
+      "size": 2190
+    },
+    {
+      "name": "Servotech Renewable Power System",
+      "slug": "servotech-renewable-power",
+      "url": "https://www.servotech.in/_next/image?url=https%3A%2F%2Fwww.servotech.in%2Fblog%2Fwp-content%2Fuploads%2F2023%2F04%2Flogo.png&w=384&q=75",
+      "source": "https://www.servotech.in/",
+      "sha256": "9c01fddb505a7fe4f6a4a3c72cbe4e71d46d112f372340166c1bdc5b042c8e4b",
+      "size": 10770
+    },
+    {
+      "name": "Loom Solar",
+      "slug": "loom-solar",
+      "url": "https://www.loomsolar.com/cdn/shop/files/Loom_logo_f50a89a5-291b-4c15-9a87-303dc061554e_140x@2x.png?v=1752208604",
+      "source": "https://www.loomsolar.com/pages/about-us",
+      "sha256": "2cc0f295f87542032a6cfcc2710dfa412aae9ad86d4fe9f77a0e4ae331a43e47",
+      "size": 8844
+    },
+    {
+      "name": "Insolation Energy",
+      "slug": "insolation-energy",
+      "url": "https://insolationenergy.in/public/f/images/ina-logo.webp",
+      "source": "https://insolationenergy.in",
+      "sha256": "df4ca46c2345a90b5b114dbced836a4ce3e54ba433c1343cc99794d64780e697",
+      "size": 3766
+    },
+    {
+      "name": "Luxor Solar",
+      "slug": "luxor-solar",
+      "url": "https://www.luxor.solar/files/luxor/fav/apple-touch-icon.png?v=LX21",
+      "source": "https://www.luxor.solar/en/solar-modules-manufacturer.html",
+      "sha256": "a6265e8b5b84993e1c86ea3c29d8bf6278dd237c63effe6828cc14a3309937ac",
+      "size": 1614
+    },
+    {
+      "name": "Metsolar",
+      "slug": "metsolar",
+      "url": "https://metsolar.eu/wp-content/uploads/2017/08/Logo_h.svg",
+      "source": "https://metsolar.eu",
+      "sha256": "4f0ba283f8a3c2a464a218d74054840f2082849e461929023133b61aa0a871a0",
+      "size": 6290
+    },
+    {
+      "name": "SWELECT",
+      "slug": "swelect",
+      "url": "https://swelectes.com/images/logo-swelect.svg",
+      "source": "https://swelectes.com/products/spgs-kit.php",
+      "sha256": "5d718a27cf83cea6aaa7f8a862cc65e12305a81e696aff95e21fc1111fc194a0",
+      "size": 6496
+    },
+    {
+      "name": "HSA Energy",
+      "slug": "hsa-energy",
+      "url": "https://dcms.hsaenerji.com/storage/media/wRtvmkoNknzEqxS80pjoM8GBk6UP1eEPfcwI1ljb.png",
+      "source": "https://hsaenergy.com",
+      "sha256": "acc994813442cfe67b141f963c02b2ed4297402c59e0015a2ad995b913653523",
+      "size": 3704
+    },
+    {
+      "name": "Ulica Solar",
+      "slug": "ulica-solar",
+      "url": "https://www.ulicasolar.com/css/images/logo.png",
+      "source": "https://www.ulicasolar.com/about/",
+      "sha256": "a155e22eb2494aad8b46c2d4dcd3d2a6592ca987187cdc67694036ca5f2fcc8d",
+      "size": 6976
+    },
+    {
+      "name": "SoliTek",
+      "slug": "solitek",
+      "url": "https://www.solitek.eu/wp-content/uploads/2026/10/SOLITEK_logo_melynas_-130x34.png",
+      "source": "https://www.solitek.eu/en/",
+      "sha256": "5a38aba875c3814da16a46a3133ac4cbaeaaeae8f0ffc3bf1ffe38342df23890",
+      "size": 1736
+    },
+    {
+      "name": "Heliene",
+      "slug": "heliene",
+      "url": "https://heliene.com/wp-content/uploads/heliene-favicon.png",
+      "source": "https://heliene.com",
+      "sha256": "2aed4d9ca21e297d66eba12ea1231b30207628880a6bb96222ea27cdfbf76065",
+      "size": 978
+    },
+    {
+      "name": "Oushang Solar",
+      "slug": "oushang-solar",
+      "url": "https://image.chukouplus.com/upload/C_197/file/20210608/3c7b90340f0a462d08c77acb6a97cd21.png?x-oss-process=image/format,webp,image/resize,m_pad,h_108,w_220,color_FFFFFF&1",
+      "source": "https://www.oushangsolar.com/about-us.html",
+      "sha256": "16c9e658e1b23d3b39eb1d8f6d98ace7b7dfd8ddfb1a3da0ae3b0cfd44bb6b57",
+      "size": 5002
+    },
+    {
+      "name": "Sunket",
+      "slug": "sunket",
+      "url": "https://sunketpower.com/assets/brand/sunket-logo-orange-black.png",
+      "source": "https://sunketpower.com/de/products/",
+      "sha256": "2f331bf4b22fd1af1a482e50dc6bd21fb2c11e2ec572a97caaeac33ecb9eabc0",
+      "size": 25682
+    },
+    {
+      "name": "Resun Solar",
+      "slug": "resun-solar",
+      "url": "https://www.resunsolar.com/wp-content/uploads/2021/05/logo.png",
+      "source": "https://www.resunsolar.com/",
+      "sha256": "f058f9e0bf26749b6cbc8ad567dbfc04d3eab8ccd166dae587472db61c55a068",
+      "size": 10468
+    },
+    {
+      "name": "Eco Green Energy",
+      "slug": "eco-green-energy",
+      "url": "https://eco-greenenergy.com/wp-content/uploads/2024/05/EGE-logo-full-long.svg",
+      "source": "https://eco-greenenergy.com",
+      "sha256": "bbc648c007704df78a7c809526d515b34c46d010bf100f7764537e4306fc77da",
+      "size": 3878
+    },
+    {
+      "name": "Amso Solar",
+      "slug": "amso-solar",
+      "url": "https://cdn.globalso.com/amsosolar/LOGO.png",
+      "source": "https://www.amsosolar.com/",
+      "sha256": "e3dbe46fd23576912a5b8e0b4fa33a1d03d005769d60d611300fc3271055d7c5",
+      "size": 7222
+    },
+    {
+      "name": "Peimar",
+      "slug": "peimar",
+      "url": "https://peimar.com/wp-content/uploads/2024/01/Peimar-Logo-Dark.svg",
+      "source": "https://peimar.com/it-it/",
+      "sha256": "b6e784b907e7ce7cbf0f605d263b80769ab1f161677c0b17eafd8ed641b4c8ed",
+      "size": 1808
+    },
+    {
+      "name": "SOLVIS",
+      "slug": "solvis",
+      "url": "https://solvis.hr/wp-content/uploads/2026/05/SOLVIS-Logo.png",
+      "source": "https://solvis.hr",
+      "sha256": "eecd13f997a4a060b2ed05310d176c66be7432e623d81baef94a0ae3cb484507",
+      "size": 3512
+    },
+    {
+      "name": "FuturaSun",
+      "slug": "futurasun",
+      "url": "https://www.futurasun.com/wp-content/uploads/2023/07/2023_FuturaSun_logo-orizzontale_ombra-grigia_200px.png",
+      "source": "https://www.futurasun.com/",
+      "sha256": "b100c67fdd7655772f499c162aad2e9cc56a997b9cfff7ede6e641edd98258ca",
+      "size": 2352
+    },
+    {
+      "name": "Heckert Solar",
+      "slug": "heckert-solar",
+      "url": "https://www.heckertsolar.com/media/bd/17/1a/1728633209/Logo.svg?ts=1728633223",
+      "source": "https://www.heckertsolar.com/",
+      "sha256": "25e8b843473c79f7930dbeb0981ded1db906fe9a74edc696595da797bf800cfc",
+      "size": 10284
+    },
+    {
+      "name": "AESOLAR",
+      "slug": "aesolar",
+      "url": "https://ae-solar.com/logo.svg",
+      "source": "https://ae-solar.com/products",
+      "sha256": "85fe8f97f32d1628ed2076759f69f705932c9d550bfc78782b681c13fa8b1aa2",
+      "size": 1950
+    },
+    {
+      "name": "CW Enerji",
+      "slug": "cw-enerji",
+      "url": "https://cw-enerji.com/en/index.html#brand-mark-0",
+      "source": "https://cw-enerji.com/en/index.html",
+      "sha256": "d2ea7988e2ae3645a3522d8e0448c973b2c7d3def37de561c4b102966fc6e8f8",
+      "size": 4418
+    },
+    {
+      "name": "Alfa Solar Enerji",
+      "slug": "alfa-solar-enerji",
+      "url": "https://www.alfasolarenerji.com/wp-content/uploads/2023/07/alfasolar-logo-dark.png",
+      "source": "https://www.alfasolarenerji.com/",
+      "sha256": "aa5b7014dbe8fa2c6de3a526f1426aa9c5441541ea06ce41646d22a76bdc4732",
+      "size": 29350
+    },
+    {
+      "name": "Ankara Solar",
+      "slug": "ankara-solar",
+      "url": "https://www.ankarasolar.com.tr/assets/img/brand/ankara-solar-logo.webp?v=tpjibw",
+      "source": "https://www.ankarasolar.com.tr/",
+      "sha256": "409bbb07c9fc1b8ba513fa36b07ab1b7617db10ee68091e6ab477e78f8aa6e5c",
+      "size": 23516
+    },
+    {
+      "name": "SunLink PV",
+      "slug": "sunlink-pv",
+      "url": "https://sunlink-pv.com/Templates/cn/images/logo2.png",
+      "source": "https://sunlink-pv.com",
+      "sha256": "745976d77d16efac9922cb7a77edba9b828854fe4cea30cfeb28fd4019725f1a",
+      "size": 12248
+    },
+    {
+      "name": "Horay Solar",
+      "slug": "horay-solar",
+      "url": "https://horaysolar.com/static/images/logo.png",
+      "source": "https://horaysolar.com",
+      "sha256": "4bf4ab8e30a5dbf9f5155c12db7555da3f627f12e087192909a4d1cfef9aa771",
+      "size": 7920
+    },
+    {
+      "name": "Maysun Solar",
+      "slug": "maysun-solar",
+      "url": "https://www.maysunsolar.com/wp-content/uploads/2023/12/cropped-媒体logo-2.png",
+      "source": "https://www.maysunsolar.com/about-us/",
+      "sha256": "46959d5e061af65da0b735ff4aa14931991824707cb3b34110a9a97eb498a43c",
+      "size": 11590
+    },
+    {
+      "name": "Sunerg Solar",
+      "slug": "sunerg-solar",
+      "url": "https://www.sunergsolar.com/wp-content/uploads/2025/05/logo-sunerg-dark.svg",
+      "source": "https://www.sunergsolar.com/en/about-us-and-our-history/",
+      "sha256": "e75c119e64505ad5aa6d667ceb0e017be42e559d7e9ee3ec4d67acbc64394b10",
+      "size": 7066
+    },
+    {
+      "name": "Onyx Solar",
+      "slug": "onyx-solar",
+      "url": "https://onyxsolar.com/media/yootheme/cache/96/logo-onyx-solar-96ffad8b.png",
+      "source": "https://onyxsolar.com/about/awards",
+      "sha256": "c5b7383580a5749fbd70f9f8ed25b030614bc4e194f7cf8b28cc3a82bb0fd872",
+      "size": 2930
+    },
+    {
+      "name": "Megasol",
+      "slug": "megasol",
+      "url": "https://megasol.ch/wp-content/uploads/2017/11/logo.svg",
+      "source": "https://megasol.ch",
+      "sha256": "bf10ab85a565b471f3fa566443e1cd224e4a8e4d8ed134985e9ff34bf6101d5a",
+      "size": 7438
+    },
+    {
+      "name": "Solarge",
+      "slug": "solarge",
+      "url": "https://solarge.com/wp-content/uploads/2026/03/Logo-Solarge-licht.png",
+      "source": "https://solarge.com/en/products/",
+      "sha256": "558fb3a1a6670987a0558352c2b415521028332339e6b23387349e8492487f4d",
+      "size": 5348
+    },
+    {
+      "name": "Solarstone",
+      "slug": "solarstone",
+      "url": "https://solarstone.com/fav/apple-touch-icon.png",
+      "source": "https://solarstone.com",
+      "sha256": "ab816078c1639207b7dfe52544ae44aa3427138b3ae802e97e55566bdd8bc3ad",
+      "size": 2498
+    },
+    {
+      "name": "Philadelphia Solar",
+      "slug": "philadelphia-solar",
+      "url": "https://philadelphia-solar.com/wp-content/uploads/2026/05/Philadelphia-solar-logo.png",
+      "source": "https://philadelphia-solar.com",
+      "sha256": "d4612ea926d097d23d0688adff059e92f480a5b3d6213b9c9efafd0107b58873",
+      "size": 5340
+    },
+    {
+      "name": "Ener-G-Africa",
+      "slug": "ener-g-africa",
+      "url": "https://ener-g-africa.com/wp-content/uploads/2026/10/cropped-POBCG-EGA-Logo_Orange_PANTONE-02.png",
+      "source": "https://ener-g-africa.com/manufacturing/",
+      "sha256": "41cfe47f4f3c32fac81f88482158a5c2857ddd4fb777033a0cd27c5e8fe44f2a",
+      "size": 9558
+    },
+    {
+      "name": "Ubiquity Solar",
+      "slug": "ubiquity-solar",
+      "url": "https://images.squarespace-cdn.com/content/v1/60ba498b5bf71a1ab05a5edb/68e71597-e872-48b0-9436-c91ea46d094c/USI_LOGO_FINAL-LRGTXT-01.png?format=1500w",
+      "source": "https://www.ubiquitysolar.com/",
+      "sha256": "4c6579b6ded9c52425ce3baa4fb69800377b56f8d27f3aec1c525c1963be263f",
+      "size": 10504
+    },
+    {
+      "name": "RENEPV",
+      "slug": "renepv",
+      "url": "https://renepv.com/Sites/zhongyirenepv/template/cn/picture/logo.png",
+      "source": "https://renepv.com/about/7.html",
+      "sha256": "ef8997762591f4ac483a96b7bb000bfb8f279a9149bc0e08dd1152fd081d2e0f",
+      "size": 3510
+    },
+    {
+      "name": "Voltec Solar",
+      "slug": "voltec-solar",
+      "url": "https://www.voltec-solar.com/wp-content/uploads/2026/01/logo-couleur.webp",
+      "source": "https://www.voltec-solar.com/",
+      "sha256": "9686eb67515df94a6638db71ef6bc60c8fd53125f5c984164a771e671aa4abf3",
+      "size": 8914
+    },
+    {
+      "name": "DAS Solar",
+      "slug": "das-solar",
+      "url": "https://yidao.cdn.shwebspace.com/themes/basicen/skin/images/logo1.png",
+      "source": "https://www.das-solar.com/en/site/about",
+      "sha256": "0af0e1bff63959dfca8cbf57f40bd64b1f1febd44f0ac5e6a6fb052eafcdc2fc",
+      "size": 19916
+    },
+    {
+      "name": "DMEGC Solar",
+      "slug": "dmegc-solar",
+      "url": "https://www.dmegcsolar.com/static/en/images/logo.png",
+      "source": "https://www.dmegcsolar.com/about",
+      "sha256": "9373806813ee98df009c1425c7edcbbdb49009fd7dca448364122a6db397b3e8",
+      "size": 3138
+    },
+    {
+      "name": "Waaree Energies",
+      "slug": "waaree-energies",
+      "url": "https://cdn11.bigcommerce.com/s-unnwlv5df8/images/stencil/160x50/logo_final_new_1657128016__75544.original.png",
+      "source": "https://shop.waaree.com/about-waaree-waaree-energies-ltd/",
+      "sha256": "7619fc43fff9f783097b9cdfc6f1f01722f862922b6fffb61e84d46df9f35db4",
+      "size": 5466
+    },
+    {
+      "name": "TSEC",
+      "slug": "tsec",
+      "url": "https://www.tsecpv.com/jp/wp-content/uploads/2024/12/en.png",
+      "source": "https://www.tsecpv.com/en/overview/",
+      "sha256": "a17c62203ae760c309e23dce6f1c5c9431b0eb38ddf86c0419f90c66b5577101",
+      "size": 5220
+    },
+    {
+      "name": "Shinsung E&G",
+      "slug": "shinsung-e-g",
+      "url": "https://www.shinsungeng.com/images/common/foot_logo.jpg",
+      "source": "https://www.shinsungeng.com/en/m11.php",
+      "sha256": "77abb12027526ca6649390e016dbfc3a97eb90ef74892662bc94891ca7b8f598",
+      "size": 1482
+    },
+    {
+      "name": "Desert Technologies",
+      "slug": "desert-technologies",
+      "url": "https://www.desert-technologies.com/companies/dt-manufucturing#brand-mark",
+      "source": "https://www.desert-technologies.com/companies/dt-manufucturing",
+      "sha256": "53bf761874999a808dabb9ff79713f886f942b1b907f0347ceb908f783526e2b",
+      "size": 1780
+    },
+    {
+      "name": "VSUN",
+      "slug": "vsun",
+      "url": "https://www.vsun-solar.com/static/img/logo.svg",
+      "source": "https://www.vsun-solar.com/",
+      "sha256": "e6ce019ee06e04fa143d9ef8e0a7cc9da60ebecebd6402b216c0d22145885648",
+      "size": 4760
+    },
+    {
+      "name": "G-STAR",
+      "slug": "g-star",
+      "url": "https://www.gstarsolar.com/template/default/static/image/logo.png",
+      "source": "https://www.gstarsolar.com/",
+      "sha256": "1b8d0e08b47f462bd0add4e917c391d404cfd7cd766adf0b63298b5ae70e5a22",
+      "size": 1536
+    },
+    {
+      "name": "Leapton Energy",
+      "slug": "leapton-energy",
+      "url": "https://www.leaptonpv.com/static/skin/images/logo.png",
+      "source": "https://www.leaptonpv.com/company/index.html",
+      "sha256": "0f0f2d7a035c9d5ff64183cfce800ccb9331fac9b8abed10d5bf55e02894c676",
+      "size": 4534
+    },
+    {
+      "name": "Jinergy",
+      "slug": "jinergy",
+      "url": "https://en.jinergy.com/themes/basicen/skin/images/favicon.ico",
+      "source": "https://en.jinergy.com/site/company_profile",
+      "sha256": "1b6dcf77f08934e84a00c0a654b49be67c604cbc82401d4f1d51d4642b8c24fc",
+      "size": 1032
+    },
+    {
+      "name": "DAH Solar",
+      "slug": "dah-solar",
+      "url": "https://en.dahsolar.com/favicon.ico",
+      "source": "https://en.dahsolar.com/",
+      "sha256": "9885babe81438efdb53c5dd9980f1132e8c7e0163345e0f465161ddf2e3cc406",
+      "size": 768
+    },
+    {
+      "name": "Sunpal",
+      "slug": "sunpal",
+      "url": "https://www.sunpal-energy.com/wp-content/uploads/2026/10/Sunpal-Favicon-150x150.png",
+      "source": "https://www.sunpal-energy.com/about-sunpal",
+      "sha256": "40813e14110a511e0e4d1f0128e01a16f7a1cee83f6fa5b2b8287c37386f33a5",
+      "size": 5656
+    },
+    {
+      "name": "LUXEN",
+      "slug": "luxen",
+      "url": "https://luxensolar.com/wp-content/uploads/2023/09/cropped-logo_site_icon_large-192x192.webp",
+      "source": "https://luxensolar.com/",
+      "sha256": "fd78f821f89cabeba69d331acbfdfad4cf832110c80bc8d4766c70ffd3b6e0ba",
+      "size": 7482
+    },
+    {
+      "name": "Shinefar Solar",
+      "slug": "shinefar-solar",
+      "url": "https://www.shinefarsolar.com/uploads/202339475/logo202308101048509675640.png",
+      "source": "https://www.shinefarsolar.com/about-shinefar",
+      "sha256": "c8eafdfb2ef0eb569944fbcef621d5f51839d5a7c9120f1e47ba6d4ec3b3f1e8",
+      "size": 6498
+    },
+    {
+      "name": "SunEvo",
+      "slug": "sunevo",
+      "url": "https://sunevo.net/wp-content/uploads/2022/03/SunEvo-Solar-Com-Logo-120x20.png",
+      "source": "https://sunevo.net/",
+      "sha256": "d11daaf6475f2a1ce068b9a43b4b4a7ce1afae0fbcd5c903f1f9897769fe668d",
+      "size": 1390
+    },
+    {
+      "name": "GB-Sol",
+      "slug": "gb-sol",
+      "url": "https://gb-sol.co.uk/apple-touch-icon.png",
+      "source": "https://gb-sol.co.uk/about-us/",
+      "sha256": "a7da640268e688cafe496f231215ae29af179f0df59818ad7ef71ea089a3bfae",
+      "size": 1286
+    },
+    {
+      "name": "Viridian Solar",
+      "slug": "viridian-solar",
+      "url": "https://viridian.solar/wp-content/uploads/2026/02/Viridian-Solar-Logo-150px.webp",
+      "source": "https://viridian.solar/stylish-roof-integrated-solar-panels/",
+      "sha256": "1eb9a06d5f3f2f82a7b63a5637212b0f8b16ed05cf6d82c4b870c76938cbe7c4",
+      "size": 2470
+    },
+    {
+      "name": "Sengi Solar",
+      "slug": "sengi-solar",
+      "url": "https://www.sengisolar.com.br/_next/static/media/logo_white.33826963.svg",
+      "source": "https://www.sengisolar.com.br/",
+      "sha256": "3b97ba90a6286e8762ab5891a5e870925e538320ca7a0efaa43fa01908edc237",
+      "size": 8938
+    },
+    {
+      "name": "Balfar Solar",
+      "slug": "balfar-solar",
+      "url": "https://balfarsolar.com.br/wp-content/uploads/2022/05/cropped-logo-Balfar.png",
+      "source": "https://balfarsolar.com.br/",
+      "sha256": "5e390f4bd993dd8170d479cb266ec869c0e8be47760b8f490bc0f1dae835e23d",
+      "size": 39926
+    },
+    {
+      "name": "Zergoun Green Energy",
+      "slug": "zergoun-green-energy",
+      "url": "https://zergoungreenenergy.com/fr/wp-content/uploads/2022/12/Logo-vectorise.png",
+      "source": "https://zergoungreenenergy.com/fr/",
+      "sha256": "b5c723996c0b7a7f9e0e8ccee6e688d1e5643b76b3a4c3efb0f6099ec587479e",
+      "size": 12912
+    },
+    {
+      "name": "Redren Energy",
+      "slug": "redren-energy",
+      "url": "https://redren.in/wp-content/uploads/2023/09/redren-logo.png",
+      "source": "https://redren.in",
+      "sha256": "f0a68690e1d129e4b20350474393b2b584ffda333ee00acba0e7ebfb745c65f7",
+      "size": 7242
+    },
+    {
+      "name": "LONGi",
+      "slug": "longi",
+      "url": "https://www.longi.com/_nuxt/img/seoLogo.1ecaaf1.png",
+      "source": "https://www.longi.com/en/global-distribution/",
+      "sha256": "ccbb2f687265a1877295928589db9a8bc785191b9822ce2f8973b84a7e9916c8",
+      "size": 7178
+    },
+    {
+      "name": "Yingli Solar",
+      "slug": "yingli-solar",
+      "url": "https://file.yinglisolar.com/2022/10/19/1666150002620.png",
+      "source": "https://yinglisolar.com",
+      "sha256": "36968c912f958c68d0805e53438b1dd658045b03cf05c876ab4d36d0b8f3c2e5",
+      "size": 6736
+    },
+    {
+      "name": "AXITEC",
+      "slug": "axitec",
+      "url": "https://axitecsolar.com/en/#brand-mark-0",
+      "source": "https://axitecsolar.com/en/",
+      "sha256": "b84e73cb3e7e3a4882cdd02e62f08db806d86356026473f413bcffd69be8b0d6",
+      "size": 1302
+    },
+    {
+      "name": "Solinso",
+      "slug": "solinso",
+      "url": "https://solinso.com/wp-content/uploads/2024/11/Logo-round-icon.png",
+      "source": "https://solinso.com",
+      "sha256": "cf99be666ca478d2bc0b3879b001f7fc6cd242f98a8e3191450593c7d50be73a",
+      "size": 3242
+    },
+    {
+      "name": "Sonnenstromfabrik",
+      "slug": "sonnenstromfabrik",
+      "url": "https://www.sonnenstromfabrik.com/apple-touch-icon.png",
+      "source": "https://www.sonnenstromfabrik.com/de/",
+      "sha256": "3ac3eeaa2832f53b45e97cd9d3504ff7510ad6be2bb175ef296588e117b0f93b",
+      "size": 2058
+    },
+    {
+      "name": "WINAICO",
+      "slug": "winaico",
+      "url": "https://winaico.com/wp-content/uploads/2021/07/WINAICO_LOGO_2-150x150.png",
+      "source": "https://winaico.com/de/about-us/",
+      "sha256": "ec8a1cf6ed1cef9025134bc406879dc787f067a505579be67d70bdc21a84ce9e",
+      "size": 2866
+    }
+  ]
+}

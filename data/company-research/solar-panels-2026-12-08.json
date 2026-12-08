@@ -1,0 +1,3459 @@
+{
+  "checkedAt": "2026-12-08",
+  "method": "Reviewed official company websites, product pages and manufacturer-hosted documents. Headquarters are distinguished from product origin. Certification scope and company-reported claims remain explicit. Net-new identity/domain checks include archived profiles. Publicly accessible brand artwork was visually reviewed, normalized to WebP and archived; unavailable artwork uses the standard initials fallback. No outreach or membership claims.",
+  "companies": [
+    {
+      "name": "Seraphim",
+      "slug": "seraphim",
+      "type": "Manufacturer",
+      "website": "https://seraphim-energy.com/",
+      "location": "China",
+      "tagline": "TOPCon, HJT, lightweight dual-glass and PERC photovoltaic modules.",
+      "description": "Seraphim develops and manufactures photovoltaic modules for rooftop, commercial and utility projects. Its portfolio includes Sable TOPCon modules, Hydra heterojunction panels, Nebula lightweight dual-glass modules and Seco PERC products. Founded in 2011, the company also supports commercial and residential project design. Its published product pages distinguish the construction and application of each module family.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://seraphim-energy.com/about-seraphim",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Sable, Hydra, Nebula and Seco modules",
+          "detail": "TOPCon, HJT, lightweight dual-glass and PERC photovoltaic modules.",
+          "originNote": "Chinese solar manufacturer with production referenced in Jiangsu, Anhui and Yunnan; confirm the factory for the ordered model.",
+          "sourceUrl": "https://seraphim-energy.com/photovoltaic-modules",
+          "originSourceUrl": "https://seraphim-energy.com/about-seraphim"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://seraphim-energy.com/uploads/upload/images/20240912/193fe702daebc6a9150499b58b35273e.png",
+      "logoSource": "https://seraphim-energy.com/about-seraphim"
+    },
+    {
+      "name": "Sunova Solar",
+      "slug": "sunova-solar",
+      "type": "Manufacturer",
+      "website": "https://sunova-solar.com/",
+      "location": "Wuxi, Jiangsu, China",
+      "tagline": "N-type photovoltaic modules for rooftops, commercial buildings and ground-mounted systems.",
+      "description": "Sunova Solar designs and manufactures photovoltaic modules for residential rooftops, commercial and industrial buildings, and ground-mounted systems. Founded in 2016 and headquartered in Wuxi, China, it supplies N-type module products including the Tangra series. Its product documentation supports system design and model selection, while its international partner network supports sales and distribution.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.sunova-solar.com/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Tangra N-type modules",
+          "detail": "N-type photovoltaic modules for rooftops, commercial buildings and ground-mounted systems.",
+          "originNote": "Headquartered in Wuxi, Jiangsu, China. The company overview does not establish the manufacturing country of each ordered module.",
+          "sourceUrl": "https://www.sunova-solar.com/products/",
+          "originSourceUrl": "https://www.sunova-solar.com/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.sunova-solar.com/attached/logo/Logo_di.svg",
+      "logoSource": "https://www.sunova-solar.com/about-us/"
+    },
+    {
+      "name": "Sunpro Power",
+      "slug": "sunpro-power",
+      "type": "Manufacturer",
+      "website": "https://sunpropower.com/",
+      "location": "Germany",
+      "tagline": "Photovoltaic modules, solar cells and OEM/ODM module manufacturing.",
+      "description": "Sunpro Power develops, manufactures and sells photovoltaic cells and modules and provides OEM/ODM production services. Its website lists PERC and back-contact module ranges, alongside solar project investment activities. Founded in 2018, the company describes a German headquarters and production bases across several countries. Manufacturing origin should be checked against the specific module and supply contract.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.sunpropower.com/about/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "PERC and back-contact modules",
+          "detail": "Photovoltaic modules, solar cells and OEM/ODM module manufacturing.",
+          "originNote": "The company states a German headquarters and production bases in China, Indonesia, Poland and the United States; confirm the plant for the supplied model.",
+          "sourceUrl": "https://www.sunpropower.com/product/solar-panel/perc/",
+          "originSourceUrl": "https://www.sunpropower.com/about/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.sunpropower.com/template/en/images/logo.png",
+      "logoSource": "https://www.sunpropower.com/about/"
+    },
+    {
+      "name": "Hanersun",
+      "slug": "hanersun",
+      "type": "Manufacturer",
+      "website": "https://hanersun.com/",
+      "location": "Nanjing, Jiangsu, China",
+      "tagline": "Lightweight solar modules for distributed and industrial rooftop applications.",
+      "description": "Hanersun manufactures and distributes photovoltaic modules and energy-storage systems. Founded in 2015 and headquartered in Nanjing, China, it also develops solar projects and maintains international branches. Its HITOUCH 5N Zephyr module family uses thin glass, a reinforced backsheet and a slim frame for rooftops where weight and installation constraints matter.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.hanersun.com/about/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "HITOUCH 5N Zephyr",
+          "detail": "Lightweight solar modules for distributed and industrial rooftop applications.",
+          "originNote": "Headquartered in Nanjing, China, with an Anhui PV and storage manufacturing base listed in its company history.",
+          "sourceUrl": "https://www.hanersun.com/products/zephyr/",
+          "originSourceUrl": "https://www.hanersun.com/about/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.hanersun.com/wp-content/uploads/2026/10/logo.png",
+      "logoSource": "https://www.hanersun.com/products/zephyr/"
+    },
+    {
+      "name": "Solar N Plus",
+      "slug": "solar-n-plus",
+      "type": "Manufacturer",
+      "website": "https://solarnplus.com/",
+      "location": "Chuzhou, Anhui, China",
+      "tagline": "Crystalline-silicon solar cells and modules for solar power systems.",
+      "description": "Solar N Plus develops and manufactures crystalline-silicon photovoltaic products, including cells and modules. Its company overview describes an integrated supply chain and a research and production base in Chuzhou, China. It also offers power-station solutions and energy storage. Product selection and manufacturing origin depend on the specific model and supply arrangement.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.solarnplus.com/about/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Crystalline-silicon photovoltaic modules",
+          "detail": "Crystalline-silicon solar cells and modules for solar power systems.",
+          "originNote": "The company identifies a research and production base in Chuzhou, Anhui, China and additional production locations; verify origin for the ordered product.",
+          "sourceUrl": "https://www.solarnplus.com/",
+          "originSourceUrl": "https://www.solarnplus.com/about/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.solarnplus.com/wp-content/uploads/2023/05/logo-en.png",
+      "logoSource": "https://www.solarnplus.com/"
+    },
+    {
+      "name": "ZNShine Solar",
+      "slug": "znshine-solar",
+      "type": "Manufacturer",
+      "website": "https://znshinesolar.com/",
+      "location": "Suqian, Jiangsu, China",
+      "tagline": "Solar modules for rooftops, building integration and utility-scale projects.",
+      "description": "ZNShine Solar develops and manufactures photovoltaic modules and provides solar-system solutions. Established in 2006 and based in Suqian, China, it lists manufacturing operations in Changzhou, Suqian and Dali. Its offering covers rooftop solar, building-integrated photovoltaics and utility-scale plants, with battery-storage and project-delivery activities alongside module manufacturing.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.znshinesolar.com/aboutus.html",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Photovoltaic module portfolio",
+          "detail": "Solar modules for rooftops, building integration and utility-scale projects.",
+          "originNote": "Based in Suqian, China; the company lists manufacturing bases in Changzhou, Suqian and Dali.",
+          "sourceUrl": "https://www.znshinesolar.com/products.html",
+          "originSourceUrl": "https://www.znshinesolar.com/aboutus.html"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://ikrorwxhonmrlj5p.ldycdn.com/cloud/loBpiKorljSRpjprmpjnjq/zslogo.png",
+      "logoSource": "https://www.znshinesolar.com/products.html"
+    },
+    {
+      "name": "AIKO",
+      "slug": "aiko",
+      "type": "Manufacturer",
+      "website": "https://aikosolar.com/",
+      "location": "China",
+      "tagline": "All Back Contact solar modules for residential, commercial and utility applications.",
+      "description": "AIKO develops and manufactures photovoltaic cells and ABC (All Back Contact) modules. Its module range serves homes, commercial and industrial buildings, and utility projects, with different formats for each application. The company also develops integrated solar and storage solutions. Its manufacturing and research operations support the development of back-contact cell and module technology.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://aikosolar.com/pk/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "ABC photovoltaic modules",
+          "detail": "All Back Contact solar modules for residential, commercial and utility applications.",
+          "originNote": "Chinese solar-cell and module manufacturer; the company overview lists multiple production bases. Verify the exact manufacturing site for the ordered model.",
+          "sourceUrl": "https://aikosolar.com/pk/products/",
+          "originSourceUrl": "https://aikosolar.com/pk/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://aikosolar.com/wp-content/uploads/2023/10/logo.svg",
+      "logoSource": "https://aikosolar.com/pk/about-us/"
+    },
+    {
+      "name": "Eurener",
+      "slug": "eurener",
+      "type": "Manufacturer",
+      "website": "https://eurener.com/",
+      "location": "Spain",
+      "tagline": "Photovoltaic panels and custom module formats for European solar projects.",
+      "description": "Eurener is a Spanish photovoltaic-module manufacturer founded in 1997. It focuses on the European residential market while also supplying modules for other project types. Its portfolio includes standard panels and made-to-order module formats. European warehouses and its partner network support delivery to installers, project sites and customer warehouses.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://eurener.com/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Photovoltaic modules and custom formats",
+          "detail": "Photovoltaic panels and custom module formats for European solar projects.",
+          "originNote": "The company identifies itself as a Spanish manufacturer; exact factory origin should be confirmed for the selected module.",
+          "sourceUrl": "https://eurener.com/product/",
+          "originSourceUrl": "https://eurener.com/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://eurener.com/wp-content/uploads/2022/12/Eurener-Logos_5cm_Or.png",
+      "logoSource": "https://eurener.com"
+    },
+    {
+      "name": "Huasun",
+      "slug": "huasun",
+      "type": "Manufacturer",
+      "website": "https://huasunsolar.com/",
+      "location": "Anhui, China",
+      "tagline": "N-type heterojunction solar cells and bifacial photovoltaic modules.",
+      "description": "Huasun specializes in heterojunction photovoltaic technology, manufacturing n-type HJT cells and modules. Its operations span silicon materials, wafers, cells and finished modules. Alongside conventional installations, its bifacial modules support vertical applications such as agriculture and infrastructure. The company develops its products for international solar markets.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.huasunsolar.com/about-us",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "HJT photovoltaic modules",
+          "detail": "N-type heterojunction solar cells and bifacial photovoltaic modules.",
+          "originNote": "Anhui Huasun Energy identifies HJT manufacturing in Xuancheng, China; exact shipment origin depends on the model and production site.",
+          "sourceUrl": "https://www.huasunsolar.com/vertical.html",
+          "originSourceUrl": "https://www.huasunsolar.com/about-us"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Premier Energies",
+      "slug": "premier-energies",
+      "type": "Manufacturer",
+      "website": "https://premierenergies.com/",
+      "location": "India",
+      "tagline": "Solar cells and bifacial modules for residential, commercial and utility projects.",
+      "description": "Premier Energies manufactures photovoltaic cells and modules as part of a broader clean-energy equipment portfolio. Founded in 1995, it operates manufacturing facilities in Telangana and Andhra Pradesh, India. Its module range includes TOPCon and Mono PERC products, bifacial dual-glass formats and all-black rooftop modules. It also offers inverters, transformers and pre-engineered rooftop kits.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.premierenergies.com/about-premier",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "TOPCon and Mono PERC modules",
+          "detail": "Solar cells and bifacial modules for residential, commercial and utility projects.",
+          "originNote": "The company lists manufacturing facilities in Telangana and Andhra Pradesh, India.",
+          "sourceUrl": "https://www.premierenergies.com/rooftop-solar-products",
+          "originSourceUrl": "https://www.premierenergies.com/about-premier"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Alpex Solar",
+      "slug": "alpex-solar",
+      "type": "Manufacturer",
+      "website": "https://alpexsolar.com/",
+      "location": "Greater Noida, India",
+      "tagline": "Bifacial, Mono PERC and half-cut photovoltaic modules.",
+      "description": "Alpex Solar manufactures photovoltaic panels and solar-system products in India. Headquartered in Greater Noida, its portfolio includes bifacial modules, Mono PERC products and half-cut module formats. It also manufactures aluminium frames and offers solar-based water-pumping solutions. Its automated production facility supports both standard modules and larger solar-project requirements.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://alpexsolar.com/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Mono PERC and bifacial PV modules",
+          "detail": "Bifacial, Mono PERC and half-cut photovoltaic modules.",
+          "originNote": "Headquartered in Greater Noida, India, with a manufacturing facility described on the company website.",
+          "sourceUrl": "https://alpexsolar.com/products",
+          "originSourceUrl": "https://alpexsolar.com/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://alpexsolar.com/assets/images/logo.png",
+      "logoSource": "https://alpexsolar.com/products"
+    },
+    {
+      "name": "Saatvik Green Energy",
+      "slug": "saatvik-green-energy",
+      "type": "Manufacturer",
+      "website": "https://saatvikgroup.com/",
+      "location": "Ambala, Haryana, India",
+      "tagline": "Mono PERC and N-TOPCon solar modules in monofacial and bifacial formats.",
+      "description": "Saatvik Green Energy manufactures solar modules for homes, businesses and utility-scale installations. Its portfolio includes monofacial and bifacial Mono PERC panels and N-TOPCon products, including the VEGA and TEJ families. The company identifies manufacturing facilities in Ambala, Haryana. It also supplies inverters, rooftop kits and other solar-system equipment.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.saatvikgroup.com/about",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "TEJ, VEGA and N-TOPCon modules",
+          "detail": "Mono PERC and N-TOPCon solar modules in monofacial and bifacial formats.",
+          "originNote": "The company identifies manufacturing operations in Ambala, Haryana, India.",
+          "sourceUrl": "https://www.saatvikgroup.com/modules",
+          "originSourceUrl": "https://www.saatvikgroup.com/about"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.saatvikgroup.com/_next/image?url=%2Fimages%2Flogo-full-hires.png&w=3840&q=75&dpl=dpl_AovFzveoLmVWKW5JiUGGERZnTC4s",
+      "logoSource": "https://www.saatvikgroup.com/about"
+    },
+    {
+      "name": "RenewSys",
+      "slug": "renewsys",
+      "type": "Manufacturer",
+      "website": "https://renewsysworld.com/",
+      "location": "India",
+      "tagline": "Solar modules, photovoltaic cells, encapsulants and backsheets.",
+      "description": "RenewSys manufactures photovoltaic modules together with key module components: solar cells, encapsulants and backsheets. The Indian company combines finished-panel production with photovoltaic-materials development. Its technical work includes module reliability and materials for demanding operating conditions, while its customer-support resources help buyers evaluate products and manufacturing documentation.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.renewsysworld.com/about-us",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "PV modules and module components",
+          "detail": "Solar modules, photovoltaic cells, encapsulants and backsheets.",
+          "originNote": "RenewSys identifies itself as an integrated Indian photovoltaic manufacturer. Confirm the plant and model-specific origin before procurement.",
+          "sourceUrl": "https://www.renewsysworld.com/",
+          "originSourceUrl": "https://www.renewsysworld.com/about-us"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Sova Solar",
+      "slug": "sova-solar",
+      "type": "Manufacturer",
+      "website": "https://sovasolar.com/",
+      "location": "India",
+      "tagline": "TOPCon dual-glass bifacial panels and Mono PERC photovoltaic modules.",
+      "description": "Sova Solar manufactures photovoltaic modules and delivers solar projects in India. Its product range includes TOPCon dual-glass bifacial modules and Mono PERC panels for rooftop, commercial and ground-mounted applications. The company describes automated module assembly and electrical and electroluminescence testing, alongside project execution and operations and maintenance services.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://sovasolar.com/about.php",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "TOPCon and Mono PERC modules",
+          "detail": "TOPCon dual-glass bifacial panels and Mono PERC photovoltaic modules.",
+          "originNote": "The company describes Indian module manufacturing; confirm the specific manufacturing address for the ordered model.",
+          "sourceUrl": "https://sovasolar.com/products.php",
+          "originSourceUrl": "https://sovasolar.com/about.php"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "management-systems",
+          "title": "ISO 9001 and ISO 14001",
+          "organization": "ISO management systems",
+          "scopeDetail": "Sova Solar manufacturing management systems",
+          "description": "The company states that its manufacturing facility holds ISO 9001:2015 quality-management and ISO 14001:2015 environmental-management certifications. Certificate identifiers, covered sites and expiry dates should be confirmed from the current documents.",
+          "sourceUrl": "https://sovasolar.com/",
+          "basis": "company",
+          "scope": "company"
+        }
+      ],
+      "logo": "https://sovasolar.com/assets/images/logo/logo01.svg",
+      "logoSource": "https://sovasolar.com/products.php"
+    },
+    {
+      "name": "Goldi Solar",
+      "slug": "goldi-solar",
+      "type": "Manufacturer",
+      "website": "https://goldisolar.com/",
+      "location": "Surat, Gujarat, India",
+      "tagline": "Photovoltaic-module manufacturing and solar project services.",
+      "description": "Goldi Solar manufactures photovoltaic modules and also provides EPC and independent power-production services. Founded in 2011 and based in Surat, it operates module manufacturing facilities in Gujarat, India. Its official overview distinguishes operating module plants from planned cell-manufacturing expansion. The company supplies domestic and international solar markets.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.goldisolar.com/about/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Photovoltaic modules",
+          "detail": "Photovoltaic-module manufacturing and solar project services.",
+          "originNote": "Based in Surat, India; manufacturing facilities are listed in Navsari, Kosamba and Nana Borsara, Gujarat.",
+          "sourceUrl": "https://www.goldisolar.com/",
+          "originSourceUrl": "https://www.goldisolar.com/about/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.goldisolar.com/wp-content/uploads/2022/04/Goldi-Solar-Logo_white.svg",
+      "logoSource": "https://www.goldisolar.com/"
+    },
+    {
+      "name": "Tata Power Solar",
+      "slug": "tata-power-solar",
+      "type": "Manufacturer",
+      "website": "https://tatapowersolar.com/",
+      "location": "India",
+      "tagline": "Solar-module manufacturing, rooftop systems and EPC project delivery.",
+      "description": "Tata Power Solar combines photovoltaic-module manufacturing with rooftop solar and engineering, procurement and construction services. Its manufacturing overview identifies operations in Bengaluru and Tirunelveli, India. The company supplies modules for ground-mounted systems and provides solar solutions for residential, commercial and institutional customers.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.tatapowersolar.com/about-us/awards/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Tata photovoltaic modules",
+          "detail": "Solar-module manufacturing, rooftop systems and EPC project delivery.",
+          "originNote": "The company identifies module manufacturing in Bengaluru and Tirunelveli, India.",
+          "sourceUrl": "https://www.tatapowersolar.com/",
+          "originSourceUrl": "https://www.tatapowersolar.com/about-us/awards/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.tatapowersolar.com/wp-content/themes/tpsolar/assets/images/tata-power-solar-logo.jpg",
+      "logoSource": "https://www.tatapowersolar.com/about-us/"
+    },
+    {
+      "name": "Jakson Solar",
+      "slug": "jakson-solar",
+      "type": "Manufacturer",
+      "website": "https://jakson-solar.com/",
+      "location": "India",
+      "tagline": "N-type TOPCon and P-type photovoltaic modules for roofs and ground-mounted projects.",
+      "description": "Jakson Solar manufactures photovoltaic modules and supplies rooftop and EPC solutions in India. Its Helia portfolio includes P-type monofacial and bifacial products and N-type TOPCon modules in the NXT and NXTR series. The panels are offered for residential rooftops, industrial facilities and larger solar projects, with engineering support for system selection.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://jakson-solar.com",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Helia, Helia NXT and Helia NXTR",
+          "detail": "N-type TOPCon and P-type photovoltaic modules for roofs and ground-mounted projects.",
+          "originNote": "Indian module manufacturer under Jakson Engineers; confirm the manufacturing site and country of origin for the ordered variant.",
+          "sourceUrl": "https://jakson-solar.com/industrial-solar-rooftop-for-factories/",
+          "originSourceUrl": "https://jakson-solar.com"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://cdn-ilepnlh.nitrocdn.com/ZmnuExSQGgSdcKjOVDFObdErVrFIpcsY/assets/images/optimized/rev-dbdff11/jakson-solar.com/wp-content/uploads/2025/02/Jakson-solar-favicon-100x100-1.webp",
+      "logoSource": "https://jakson-solar.com"
+    },
+    {
+      "name": "Credence Solar",
+      "slug": "credence-solar",
+      "type": "Manufacturer",
+      "website": "https://credencesolar.com/",
+      "location": "Rajkot, Gujarat, India",
+      "tagline": "Mono PERC, TOPCon and bifacial photovoltaic modules for commercial and utility projects.",
+      "description": "Credence Solar Panels manufactures photovoltaic modules in Rajkot, Gujarat. Its automated production facility supports Mono PERC, TOPCon and bifacial formats, including large-cell modules. The company serves EPC contractors, developers and commercial and industrial project teams. Its manufacturing process includes cell cutting, robotic layup and electroluminescence testing.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://credencesolar.com/about",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Mono PERC, TOPCon and bifacial modules",
+          "detail": "Mono PERC, TOPCon and bifacial photovoltaic modules for commercial and utility projects.",
+          "originNote": "Manufactured at the company's automated facility in Rajkot, Gujarat, India.",
+          "sourceUrl": "https://credencesolar.com/technology/manufacturing",
+          "originSourceUrl": "https://credencesolar.com/about"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://credencesolar.com/upload/assets/credence-solar-panel-manufacturer-logo.svg",
+      "logoSource": "https://credencesolar.com"
+    },
+    {
+      "name": "Gautam Solar",
+      "slug": "gautam-solar",
+      "type": "Manufacturer",
+      "website": "https://gautamsolar.com/",
+      "location": "India",
+      "tagline": "Solar-module manufacturing for domestic and international projects.",
+      "description": "Gautam Solar manufactures photovoltaic modules at facilities in Bhiwani, Haryana and Haridwar, Uttarakhand. Its company overview describes a domestic and international customer base and distinguishes current module production from planned cell-manufacturing expansion. It publishes market-specific approval and compliance claims, which buyers should check against the exact ordered module.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://gautamsolar.com/aboutus/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Photovoltaic modules",
+          "detail": "Solar-module manufacturing for domestic and international projects.",
+          "originNote": "The company lists module manufacturing in Bhiwani, Haryana and Haridwar, Uttarakhand, India.",
+          "sourceUrl": "https://gautamsolar.com/",
+          "originSourceUrl": "https://gautamsolar.com/aboutus/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://gautamsolar.com/gautamsolarLogo.webp",
+      "logoSource": "https://gautamsolar.com"
+    },
+    {
+      "name": "PIXON",
+      "slug": "pixon",
+      "type": "Manufacturer",
+      "website": "https://pixonenergy.com/",
+      "location": "Rajkot, Gujarat, India",
+      "tagline": "Photovoltaic modules, encapsulant films and aluminium module frames.",
+      "description": "PIXON manufactures photovoltaic modules and module materials in India. Headquartered in Rajkot, Gujarat, it offers modules for residential, commercial and industrial applications, alongside EVA and POE encapsulant films and aluminium frames. Its manufacturing history describes Mono PERC half-cell production and later upgrades supporting TOPCon and other cell technologies.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://pixonenergy.com",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Photovoltaic modules and encapsulants",
+          "detail": "Photovoltaic modules, encapsulant films and aluminium module frames.",
+          "originNote": "Headquartered in Rajkot, Gujarat, India, with module and encapsulant manufacturing described on the official website.",
+          "sourceUrl": "https://pixonenergy.com/about-us/",
+          "originSourceUrl": "https://pixonenergy.com"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://pixonenergy.com/wp-content/uploads/2025/09/pixon-h-logo.svg",
+      "logoSource": "https://pixonenergy.com/about-us/sustainability/"
+    },
+    {
+      "name": "Solex Energy",
+      "slug": "solex-energy",
+      "type": "Manufacturer",
+      "website": "https://solex.in/",
+      "location": "Surat, Gujarat, India",
+      "tagline": "Photovoltaic-module manufacturing and EPC services.",
+      "description": "Solex Energy manufactures photovoltaic modules and provides engineering, procurement and construction services. Based in Surat, India, the company traces its operations to 1995. Its panel portfolio includes Mono PERC and bifacial technologies. Its manufacturing approach uses automation and process controls to support supply for different solar-project applications.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://solex.in/overview/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Mono PERC and bifacial modules",
+          "detail": "Photovoltaic-module manufacturing and EPC services.",
+          "originNote": "Based in Surat, Gujarat, India; the official company overview describes its module manufacturing operations.",
+          "sourceUrl": "https://solex.in/",
+          "originSourceUrl": "https://solex.in/overview/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://solex.in/wp-content/uploads/2024/09/Solex_Logo_Orange.svg",
+      "logoSource": "https://solex.in"
+    },
+    {
+      "name": "Novasys Greenergy",
+      "slug": "novasys-greenergy",
+      "type": "Manufacturer",
+      "website": "https://novasysgreen.com/",
+      "location": "Nagpur, Maharashtra, India",
+      "tagline": "Half-cut photovoltaic modules and TOPCon panels for homes, businesses and solar farms.",
+      "description": "Novasys Greenergy manufactures photovoltaic modules in Nagpur, India. Its portfolio includes Alpha Plus and Rigel Plus modules and the Lynx TOPCon range. The company serves residential, commercial, industrial and institutional customers, with panel formats for rooftops and larger installations. Its product pages identify Indian manufacturing for the listed panels.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://novasysgreen.com/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Alpha Plus, Rigel Plus and Lynx",
+          "detail": "Half-cut photovoltaic modules and TOPCon panels for homes, businesses and solar farms.",
+          "originNote": "The company states that its panels are manufactured at its Nagpur facility in India.",
+          "sourceUrl": "https://novasysgreen.com/products/alpha-plus/",
+          "originSourceUrl": "https://novasysgreen.com/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://novasysgreen.com/wp-content/uploads/2025/07/Logo-1.svg",
+      "logoSource": "https://novasysgreen.com"
+    },
+    {
+      "name": "Servotech Renewable Power System",
+      "slug": "servotech-renewable-power",
+      "type": "Manufacturer",
+      "website": "https://servotech.in/",
+      "location": "India",
+      "tagline": "Solar panels, inverters, batteries and EV-charging equipment.",
+      "description": "Servotech Renewable Power System manufactures clean-energy equipment in India. Its portfolio includes solar panels, inverters and batteries alongside EV-charging products. The company describes in-house research, manufacturing and quality-control processes, with products distributed across India. Its solar range supports residential and commercial power-system requirements.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.servotech.in/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Solar-panel portfolio",
+          "detail": "Solar panels, inverters, batteries and EV-charging equipment.",
+          "originNote": "The company describes Indian manufacturing; product-specific country of origin should be confirmed for the selected solar panel.",
+          "sourceUrl": "https://www.servotech.in/solar-products",
+          "originSourceUrl": "https://www.servotech.in/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.servotech.in/_next/image?url=https%3A%2F%2Fwww.servotech.in%2Fblog%2Fwp-content%2Fuploads%2F2023%2F04%2Flogo.png&w=384&q=75",
+      "logoSource": "https://www.servotech.in/"
+    },
+    {
+      "name": "Loom Solar",
+      "slug": "loom-solar",
+      "type": "Manufacturer",
+      "website": "https://loomsolar.com/",
+      "location": "Faridabad, Haryana, India",
+      "tagline": "Solar panels, inverters and lithium batteries for homes and businesses.",
+      "description": "Loom Solar manufactures solar panels, inverters and lithium batteries for residential and commercial use. Founded in 2018 and based in Faridabad, Haryana, it distributes products through ecommerce and a national partner network. Its offering is focused on rooftop solar systems, with related installation and ongoing system-maintenance support.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.loomsolar.com/pages/about-us",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Rooftop photovoltaic modules",
+          "detail": "Solar panels, inverters and lithium batteries for homes and businesses.",
+          "originNote": "Based in Faridabad, Haryana, India; confirm model-specific factory origin with the manufacturer.",
+          "sourceUrl": "https://www.loomsolar.com/",
+          "originSourceUrl": "https://www.loomsolar.com/pages/about-us"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.loomsolar.com/cdn/shop/files/Loom_logo_f50a89a5-291b-4c15-9a87-303dc061554e_140x@2x.png?v=1752208604",
+      "logoSource": "https://www.loomsolar.com/pages/about-us"
+    },
+    {
+      "name": "Insolation Energy",
+      "slug": "insolation-energy",
+      "type": "Manufacturer",
+      "website": "https://insolationenergy.in/",
+      "location": "Jaipur, Rajasthan, India",
+      "tagline": "TOPCon and Mono PERC panels in monofacial and bifacial formats.",
+      "description": "Insolation Energy, also known as INA Solar, manufactures photovoltaic panels in Rajasthan, India. Its range includes TOPCon and Mono PERC modules in monofacial and bifacial formats for rooftops, businesses and solar farms. The company was incorporated in Jaipur in 2015 and also delivers project solutions using its modules and separately procured balance-of-system equipment.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://insolationenergy.in/about-us",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "INA Solar TOPCon and Mono PERC",
+          "detail": "TOPCon and Mono PERC panels in monofacial and bifacial formats.",
+          "originNote": "Founded in Jaipur, Rajasthan, India; the company describes module production facilities in Rajasthan.",
+          "sourceUrl": "https://insolationenergy.in/solar-pv-module",
+          "originSourceUrl": "https://insolationenergy.in/about-us"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://insolationenergy.in/public/f/images/ina-logo.webp",
+      "logoSource": "https://insolationenergy.in"
+    },
+    {
+      "name": "Citizen Solar",
+      "slug": "citizen-solar",
+      "type": "Manufacturer",
+      "website": "https://citizensolar.com/",
+      "location": "Ahmedabad, Gujarat, India",
+      "tagline": "Solar photovoltaic modules for standard installations and building integration.",
+      "description": "Citizen Solar manufactures photovoltaic modules in Gujarat, India. It is part of Citizen Group, with a corporate office in Ahmedabad and a manufacturing facility at Chhatral. Its offering covers conventional module applications and building-integrated photovoltaics, with rooftop-system services for residential customers. The company publishes product and management-system certification claims separately from its manufacturing overview.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.citizensolar.com/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "PV modules and BIPV formats",
+          "detail": "Solar photovoltaic modules for standard installations and building integration.",
+          "originNote": "Corporate office in Ahmedabad and module manufacturing at Chhatral, Gujarat, India.",
+          "sourceUrl": "https://www.citizensolar.com/capability/",
+          "originSourceUrl": "https://www.citizensolar.com/"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "management-systems",
+          "title": "ISO management systems",
+          "organization": "ISO 9001 / ISO 14001 / ISO 45001",
+          "scopeDetail": "Citizen Solar manufacturing management systems",
+          "description": "The company lists ISO 9001:2015, ISO 14001:2015 and ISO 45001:2018 credentials. These are company-reported management-system claims; the overview does not provide certificate identifiers, site annexes or expiry dates.",
+          "sourceUrl": "https://www.citizensolar.com/",
+          "basis": "company",
+          "scope": "company"
+        }
+      ]
+    },
+    {
+      "name": "Luxor Solar",
+      "slug": "luxor-solar",
+      "type": "Manufacturer",
+      "website": "https://luxor.solar/",
+      "location": "Stuttgart, Germany",
+      "tagline": "Photovoltaic modules in glass-glass, bifacial, TOPCon and back-contact formats.",
+      "description": "Luxor Solar is a German photovoltaic-module manufacturer headquartered in Stuttgart. It develops panels for residential and commercial installations, with glass-glass, bifacial, TOPCon and back-contact options documented in its download library. Its modules are manufactured in Asia and Europe under company-defined production and inspection requirements. German headquarters should not be read as German origin for every panel.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.luxor.solar/en/solar-modules-manufacturer.html",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "ECO LINE and back-contact modules",
+          "detail": "Photovoltaic modules in glass-glass, bifacial, TOPCon and back-contact formats.",
+          "originNote": "German company headquartered in Stuttgart; its website states that modules are manufactured in Asia and Europe.",
+          "sourceUrl": "https://www.luxor.solar/en/downloads.html",
+          "originSourceUrl": "https://www.luxor.solar/en/solar-modules-manufacturer.html"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "management-systems",
+          "title": "ISO management systems",
+          "organization": "TÜV SÜD",
+          "scopeDetail": "Luxor Solar management-system claims",
+          "description": "The manufacturer lists ISO 9001, ISO 14001 and ISO 45001 certification by TÜV SÜD. The overview does not establish the validity dates or site coverage of each certificate; request the applicable document for procurement.",
+          "sourceUrl": "https://www.luxor.solar/en/solar-modules-manufacturer.html",
+          "basis": "company",
+          "scope": "company"
+        }
+      ],
+      "logo": "https://www.luxor.solar/files/luxor/fav/apple-touch-icon.png?v=LX21",
+      "logoSource": "https://www.luxor.solar/en/solar-modules-manufacturer.html"
+    },
+    {
+      "name": "Metsolar",
+      "slug": "metsolar",
+      "type": "Manufacturer",
+      "website": "https://metsolar.eu/",
+      "location": "Alytus, Lithuania",
+      "tagline": "Custom solar modules for building facades, roofs and integrated products.",
+      "description": "Metsolar designs and manufactures custom photovoltaic modules for building integration and other embedded applications. Its OEM capabilities include glass-glass, glass-backsheet and semi-flexible constructions, with custom sizes, shapes, colors and transparency. The company supports product development from prototypes to series production, with an in-house photovoltaic testing laboratory.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://metsolar.eu/about-company/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Custom BIPV photovoltaic modules",
+          "detail": "Custom solar modules for building facades, roofs and integrated products.",
+          "originNote": "The company identifies its manufacturing and address in Alytus, Lithuania.",
+          "sourceUrl": "https://metsolar.eu/solar-products/",
+          "originSourceUrl": "https://metsolar.eu/about-company/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://metsolar.eu/wp-content/uploads/2017/08/Logo_h.svg",
+      "logoSource": "https://metsolar.eu"
+    },
+    {
+      "name": "SWELECT",
+      "slug": "swelect",
+      "type": "Manufacturer",
+      "website": "https://swelectes.com/",
+      "location": "Coimbatore, Tamil Nadu, India",
+      "tagline": "Mono PERC and TOPCon modules in monofacial and bifacial formats.",
+      "description": "SWELECT manufactures photovoltaic modules through its wholly owned subsidiary SWELECT HHV Solar Photovoltaics in Coimbatore, India. Its panel portfolio includes Nexora, Celestia and TeSirius products using TOPCon and Mono PERC technologies. The group also manufactures mounting structures and electrical balance-of-system equipment and provides solar kits and integrated energy solutions.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://swelectes.com",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Nexora, Celestia and TeSirius",
+          "detail": "Mono PERC and TOPCon modules in monofacial and bifacial formats.",
+          "originNote": "SWELECT HHV Solar Photovoltaics, a SWELECT subsidiary, manufactures modules in Coimbatore, India.",
+          "sourceUrl": "https://swelectes.com/products/pv-module.php",
+          "originSourceUrl": "https://swelectes.com"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://swelectes.com/images/logo-swelect.svg",
+      "logoSource": "https://swelectes.com/products/spgs-kit.php"
+    },
+    {
+      "name": "HSA Energy",
+      "slug": "hsa-energy",
+      "type": "Manufacturer",
+      "website": "https://hsaenergy.com/",
+      "location": "Manisa, Türkiye",
+      "tagline": "Blue Pine photovoltaic modules manufactured in Manisa.",
+      "description": "HSA Energy manufactures Blue Pine photovoltaic modules at its factory in the Manisa Industrial Zone in Türkiye. Production began in 2021. Its website separates the company's own Blue Pine range from JA Solar products that it also offers, helping buyers distinguish its manufacturing activity from third-party supply. Manufacturing details should be confirmed for each ordered brand.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://hsaenergy.com/about-us",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Blue Pine solar modules",
+          "detail": "Blue Pine photovoltaic modules manufactured in Manisa.",
+          "originNote": "The company states that Blue Pine module production began at its Manisa Industrial Zone factory in Türkiye in 2021.",
+          "sourceUrl": "https://hsaenergy.com/products-blue-pine",
+          "originSourceUrl": "https://hsaenergy.com/about-us"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://dcms.hsaenerji.com/storage/media/wRtvmkoNknzEqxS80pjoM8GBk6UP1eEPfcwI1ljb.png",
+      "logoSource": "https://hsaenergy.com"
+    },
+    {
+      "name": "Ulica Solar",
+      "slug": "ulica-solar",
+      "type": "Manufacturer",
+      "website": "https://ulicasolar.com/",
+      "location": "Ningbo, Zhejiang, China",
+      "tagline": "Solar wafers, cells and N-type photovoltaic modules.",
+      "description": "Ulica Solar is an integrated photovoltaic manufacturer founded in Ningbo, China, in 2005. It develops and produces wafers, cells and modules. Its module range includes N-type double-glass bifacial products, full-black panels and transparent-gap formats. Application areas include rooftops, carports, agricultural projects and other solar installations.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.ulicasolar.com/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "N-type bifacial and full-black modules",
+          "detail": "Solar wafers, cells and N-type photovoltaic modules.",
+          "originNote": "Ningbo Ulica Solar identifies its company and integrated manufacturing operations in China.",
+          "sourceUrl": "https://www.ulicasolar.com/products/",
+          "originSourceUrl": "https://www.ulicasolar.com/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.ulicasolar.com/css/images/logo.png",
+      "logoSource": "https://www.ulicasolar.com/about/"
+    },
+    {
+      "name": "SoliTek",
+      "slug": "solitek",
+      "type": "Manufacturer",
+      "website": "https://solitek.eu/",
+      "location": "Vilnius, Lithuania",
+      "tagline": "European-made glass-glass modules for roofs, buildings and carports.",
+      "description": "SoliTek, part of BOD Group, manufactures photovoltaic modules in Vilnius, Lithuania. Founded in 2009, it produces glass-glass panels for residential, commercial and industrial installations, including integrated roofs and carports. The company combines module manufacturing with product development and testing, and serves several European markets.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.solitek.eu/en/company/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Glass-glass photovoltaic modules",
+          "detail": "European-made glass-glass modules for roofs, buildings and carports.",
+          "originNote": "The official site identifies solar-module manufacturing in Vilnius, Lithuania.",
+          "sourceUrl": "https://www.solitek.eu/en/",
+          "originSourceUrl": "https://www.solitek.eu/en/company/"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "cradle-silver",
+          "title": "Cradle to Cradle Silver",
+          "organization": "Cradle to Cradle",
+          "scopeDetail": "Glass-glass solar panels identified by SoliTek",
+          "description": "The company lists a Cradle to Cradle Silver certificate for its glass-glass panels. The overview does not identify every covered model or validity date. Confirm the current product certificate before applying this claim to an order.",
+          "sourceUrl": "https://www.solitek.eu/en/company/",
+          "basis": "company",
+          "scope": "product"
+        }
+      ],
+      "logo": "https://www.solitek.eu/wp-content/uploads/2026/10/SOLITEK_logo_melynas_-130x34.png",
+      "logoSource": "https://www.solitek.eu/en/"
+    },
+    {
+      "name": "Heliene",
+      "slug": "heliene",
+      "type": "Manufacturer",
+      "website": "https://heliene.com/",
+      "location": "Sault Ste. Marie, Ontario, Canada",
+      "tagline": "Photovoltaic modules with made-to-order production and project delivery support.",
+      "description": "Heliene manufactures photovoltaic modules in North America and supplies them directly to solar projects. Its offering combines made-to-order module production with in-house logistics and scheduled delivery. The product range includes PERC and n-type cell architectures. Manufacturing and domestic-content requirements should be evaluated for the specific module configuration and plant.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://heliene.com/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Made-to-order photovoltaic modules",
+          "detail": "Photovoltaic modules with made-to-order production and project delivery support.",
+          "originNote": "Canadian headquarters in Sault Ste. Marie, Ontario, with manufacturing facilities in Rogers and Mountain Iron, Minnesota, United States. Confirm the plant for each model.",
+          "sourceUrl": "https://heliene.com/products/",
+          "originSourceUrl": "https://heliene.com/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://heliene.com/wp-content/uploads/heliene-favicon.png",
+      "logoSource": "https://heliene.com"
+    },
+    {
+      "name": "Oushang Solar",
+      "slug": "oushang-solar",
+      "type": "Manufacturer",
+      "website": "https://oushangsolar.com/",
+      "location": "Hebei, China",
+      "tagline": "Photovoltaic modules, portable panels and flexible solar products.",
+      "description": "Oushang Solar manufactures photovoltaic modules at its factory in Hebei, China. Its panel range includes conventional modules, portable panels and flexible products, and it offers OEM production services. The broader catalog also includes household storage, inverters and solar lighting. The company describes automated production and quality-control processes for its module operations.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.oushangsolar.com/about-us.html",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "PV modules and portable panels",
+          "detail": "Photovoltaic modules, portable panels and flexible solar products.",
+          "originNote": "Hebei Oushang Photovoltaic Technology identifies its factory in Hebei Province, China.",
+          "sourceUrl": "https://www.oushangsolar.com/products.html",
+          "originSourceUrl": "https://www.oushangsolar.com/about-us.html"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://image.chukouplus.com/upload/C_197/file/20210608/3c7b90340f0a462d08c77acb6a97cd21.png?x-oss-process=image/format,webp,image/resize,m_pad,h_108,w_220,color_FFFFFF&1",
+      "logoSource": "https://www.oushangsolar.com/about-us.html"
+    },
+    {
+      "name": "Sunket",
+      "slug": "sunket",
+      "type": "Manufacturer",
+      "website": "https://sunketpower.com/",
+      "location": "Wuxi, Jiangsu, China",
+      "tagline": "Photovoltaic panels, custom BIPV products and battery storage.",
+      "description": "Sunket manufactures photovoltaic modules, building-integrated solar products and battery-storage systems in Wuxi, China. Its panel range includes TOPCon, HJT and all-black back-contact formats, plus custom solar tiles and translucent modules. European commercial support is coordinated from Wolfsburg, Germany. The company states that certificates are issued per model, rather than applying to its entire catalog.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://sunketpower.com",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "TOPCon, HJT, BC and BIPV modules",
+          "detail": "Photovoltaic panels, custom BIPV products and battery storage.",
+          "originNote": "Designed and manufactured by Wuxi Sunket New Energy Technology in Wuxi, China; European contracts and service are coordinated from Wolfsburg, Germany.",
+          "sourceUrl": "https://sunketpower.com/products/",
+          "originSourceUrl": "https://sunketpower.com"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://sunketpower.com/assets/brand/sunket-logo-orange-black.png",
+      "logoSource": "https://sunketpower.com/de/products/"
+    },
+    {
+      "name": "Resun Solar",
+      "slug": "resun-solar",
+      "type": "Manufacturer",
+      "website": "https://resunsolar.com/",
+      "location": "Changzhou, Jiangsu, China",
+      "tagline": "Small off-grid panels, half-cell modules and double-glass photovoltaic products.",
+      "description": "Resun Solar manufactures photovoltaic modules in Changzhou, China, and is part of Resun Group alongside the Restar Solar brand. Founded in 2005, the group offers products from small off-grid panels to larger half-cell and double-glass modules. Its catalog covers several cell technologies and power ranges for residential, commercial and utility applications.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.resunsolar.com/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Resun photovoltaic modules",
+          "detail": "Small off-grid panels, half-cell modules and double-glass photovoltaic products.",
+          "originNote": "Resun Group identifies its factories in Changzhou, Jiangsu, China.",
+          "sourceUrl": "https://www.resunsolar.com/products/half-cell-series/",
+          "originSourceUrl": "https://www.resunsolar.com/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.resunsolar.com/wp-content/uploads/2021/05/logo.png",
+      "logoSource": "https://www.resunsolar.com/"
+    },
+    {
+      "name": "Eco Green Energy",
+      "slug": "eco-green-energy",
+      "type": "Manufacturer",
+      "website": "https://eco-greenenergy.com/",
+      "location": "Paris, France",
+      "tagline": "TOPCon photovoltaic modules and solar-storage solutions.",
+      "description": "Eco Green Energy develops photovoltaic products in Paris and manufactures its panels at its own factory in China. Its module offering includes TOPCon, bifacial and agrivoltaic formats, alongside battery-storage systems. The company controls product development and manufacturing and serves international markets. French engineering and headquarters are distinct from the panels' manufacturing origin.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://eco-greenenergy.com/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Atlas TOPCon and bifacial modules",
+          "detail": "TOPCon photovoltaic modules and solar-storage solutions.",
+          "originNote": "Headquarters and product development in Paris, France; the company states that its panels are manufactured in its own factory in China.",
+          "sourceUrl": "https://eco-greenenergy.com/",
+          "originSourceUrl": "https://eco-greenenergy.com/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://eco-greenenergy.com/wp-content/uploads/2024/05/EGE-logo-full-long.svg",
+      "logoSource": "https://eco-greenenergy.com"
+    },
+    {
+      "name": "Amso Solar",
+      "slug": "amso-solar",
+      "type": "Manufacturer",
+      "website": "https://amsosolar.com/",
+      "location": "Huai'an, Jiangsu, China",
+      "tagline": "Standard, half-cell and customized photovoltaic modules with OEM/ODM services.",
+      "description": "Amso Solar manufactures photovoltaic panels in Huai'an, Jiangsu, China. Established in 2007, it supplies standard and custom panel formats and provides OEM/ODM manufacturing. Its current product catalog includes TOPCon and monocrystalline half-cell modules, alongside smaller panels for off-grid applications. Exact electrical specifications and warranties vary by product family.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.amsosolar.com/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Standard and custom photovoltaic modules",
+          "detail": "Standard, half-cell and customized photovoltaic modules with OEM/ODM services.",
+          "originNote": "The company identifies its factory near Hongze Lake in Huai'an, Jiangsu, China.",
+          "sourceUrl": "https://www.amsosolar.com/products/",
+          "originSourceUrl": "https://www.amsosolar.com/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://cdn.globalso.com/amsosolar/LOGO.png",
+      "logoSource": "https://www.amsosolar.com/"
+    },
+    {
+      "name": "Peimar",
+      "slug": "peimar",
+      "type": "Manufacturer",
+      "website": "https://peimar.com/",
+      "location": "Brescia, Italy",
+      "tagline": "Photovoltaic modules for residential, commercial and industrial systems.",
+      "description": "Peimar designs and manufactures photovoltaic modules for rooftops and commercial and industrial installations. Founded in 2007, the company is headquartered in Brescia, Italy. Its production network includes locations in Italy, China and the United Arab Emirates. Its technical library also covers inverters, batteries and system accessories.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://peimar.com/ww-en/home/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Peimar photovoltaic modules",
+          "detail": "Photovoltaic modules for residential, commercial and industrial systems.",
+          "originNote": "Italian headquarters in Brescia; the official site lists production locations in Italy, China and the UAE. Model-specific manufacturing origin varies.",
+          "sourceUrl": "https://peimar.com/ww-en/home/",
+          "originSourceUrl": "https://peimar.com/ww-en/home/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://peimar.com/wp-content/uploads/2024/01/Peimar-Logo-Dark.svg",
+      "logoSource": "https://peimar.com/it-it/"
+    },
+    {
+      "name": "SOLVIS",
+      "slug": "solvis",
+      "type": "Manufacturer",
+      "website": "https://solvis.hr/",
+      "location": "Varaždin, Croatia",
+      "tagline": "Monofacial, bifacial and custom building-integrated photovoltaic modules.",
+      "description": "SOLVIS manufactures photovoltaic modules in Croatia, including standard monofacial and bifacial panels and customized building-integrated products. Based in Varaždin, it has supplied Croatian and international projects since 2009. It also designs and delivers rooftop and ground-mounted solar plants, provides maintenance, and offers battery-storage solutions.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://solvis.hr/en/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Standard and custom BIPV modules",
+          "detail": "Monofacial, bifacial and custom building-integrated photovoltaic modules.",
+          "originNote": "Manufactured by SOLVIS in Croatia; the company identifies its address in Varaždin and describes EU-made modules.",
+          "sourceUrl": "https://solvis.hr/en/",
+          "originSourceUrl": "https://solvis.hr/en/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://solvis.hr/wp-content/uploads/2026/05/SOLVIS-Logo.png",
+      "logoSource": "https://solvis.hr"
+    },
+    {
+      "name": "FuturaSun",
+      "slug": "futurasun",
+      "type": "Manufacturer",
+      "website": "https://futurasun.com/",
+      "location": "Cittadella, Italy",
+      "tagline": "N-type, glass-glass, colored and back-contact photovoltaic modules.",
+      "description": "FuturaSun develops and manufactures photovoltaic modules for residential, commercial and larger solar projects. Its Silk portfolio includes n-type panels, Duetto glass-glass modules and colored products for architectural integration. It also offers ZEBRA back-contact panels and replacement formats for repowering. Founded in 2008, the company is based in Cittadella, Italy; its EU-made range is identified separately from other production.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.futurasun.com/en/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Silk Nova, Duetto, Color and ZEBRA",
+          "detail": "N-type, glass-glass, colored and back-contact photovoltaic modules.",
+          "originNote": "Italian headquarters in Cittadella with module production in Asia; the separately identified Silk Nova EU range is marketed as made in the EU.",
+          "sourceUrl": "https://www.futurasun.com/en/",
+          "originSourceUrl": "https://www.futurasun.com/en/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.futurasun.com/wp-content/uploads/2023/07/2023_FuturaSun_logo-orizzontale_ombra-grigia_200px.png",
+      "logoSource": "https://www.futurasun.com/"
+    },
+    {
+      "name": "Heckert Solar",
+      "slug": "heckert-solar",
+      "type": "Manufacturer",
+      "website": "https://heckertsolar.com/",
+      "location": "Germany",
+      "tagline": "Solar modules and associated equipment for homes, businesses and large projects.",
+      "description": "Heckert Solar offers photovoltaic modules and related system equipment for residential rooftops, commercial installations and larger projects. Its NeMo and Apollon module ranges are identified as made in Germany, while its Zeus glass-glass and project-module ranges expand its offering. It also supplies storage, inverters and EV-charging equipment through technology partners.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.heckertsolar.com/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "NeMo, Apollon and Zeus modules",
+          "detail": "Solar modules and associated equipment for homes, businesses and large projects.",
+          "originNote": "The official site identifies NeMo and Apollon modules as made in Germany; that origin claim does not automatically apply to the Zeus and other supplied ranges.",
+          "sourceUrl": "https://www.heckertsolar.com/",
+          "originSourceUrl": "https://www.heckertsolar.com/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.heckertsolar.com/media/bd/17/1a/1728633209/Logo.svg?ts=1728633223",
+      "logoSource": "https://www.heckertsolar.com/"
+    },
+    {
+      "name": "AESOLAR",
+      "slug": "aesolar",
+      "type": "Manufacturer",
+      "website": "https://ae-solar.com/",
+      "location": "Bavaria, Germany",
+      "tagline": "PERC, TOPCon, HJT and back-contact modules, including specialized solar applications.",
+      "description": "AESOLAR is a German photovoltaic-module brand founded in 2003. Its portfolio includes Aurora PERC, Meteor TOPCon, Comet HJT and Eclipse back-contact modules. It also develops panels for hail-prone areas, agrivoltaics, carports and shaded installations. The company supports project-specific product configurations across its module families.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://ae-solar.com/company",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Alpine, Meteor, Comet and Eclipse",
+          "detail": "PERC, TOPCon, HJT and back-contact modules, including specialized solar applications.",
+          "originNote": "Founded in Bavaria, Germany. German brand origin does not establish the manufacturing country of an individual module; confirm its factory documentation.",
+          "sourceUrl": "https://ae-solar.com/products",
+          "originSourceUrl": "https://ae-solar.com/company"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://ae-solar.com/logo.svg",
+      "logoSource": "https://ae-solar.com/products"
+    },
+    {
+      "name": "CW Enerji",
+      "slug": "cw-enerji",
+      "type": "Manufacturer",
+      "website": "https://cw-enerji.com/",
+      "location": "Antalya, Türkiye",
+      "tagline": "Photovoltaic panels and integrated solar-system solutions.",
+      "description": "CW Enerji manufactures photovoltaic panels and provides solar-system products and services. Established in 2010 in Türkiye, it offers panels for rooftop and ground-mounted installations and specialized products for applications such as agricultural irrigation. Its broader portfolio includes storage, inverters and related electrical equipment, alongside turnkey project services.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://cw-enerji.com/en/index.html",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "CW photovoltaic panels",
+          "detail": "Photovoltaic panels and integrated solar-system solutions.",
+          "originNote": "Turkish manufacturer with its solar-panel factory address listed in Antalya.",
+          "sourceUrl": "https://cw-enerji.com/en/index.html",
+          "originSourceUrl": "https://cw-enerji.com/en/index.html"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://cw-enerji.com/en/index.html#brand-mark-0",
+      "logoSource": "https://cw-enerji.com/en/index.html"
+    },
+    {
+      "name": "Alfa Solar Enerji",
+      "slug": "alfa-solar-enerji",
+      "type": "Manufacturer",
+      "website": "https://alfasolarenerji.com/",
+      "location": "Türkiye",
+      "tagline": "Photovoltaic-panel manufacturing with automated assembly and inspection.",
+      "description": "Alfa Solar Enerji manufactures photovoltaic panels for solar-power generation. Its production approach includes automated processes and infrared inspection to detect cell defects. The company publishes panel characteristics and investor information on its official website. Electrical specifications, module construction and performance commitments should be checked for the selected model.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.alfasolarenerji.com/home/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Alfa photovoltaic panels",
+          "detail": "Photovoltaic-panel manufacturing with automated assembly and inspection.",
+          "originNote": "Turkish photovoltaic-panel manufacturer; confirm the plant and origin against the selected module documentation.",
+          "sourceUrl": "https://www.alfasolarenerji.com/home/",
+          "originSourceUrl": "https://www.alfasolarenerji.com/home/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.alfasolarenerji.com/wp-content/uploads/2023/07/alfasolar-logo-dark.png",
+      "logoSource": "https://www.alfasolarenerji.com/"
+    },
+    {
+      "name": "Ankara Solar",
+      "slug": "ankara-solar",
+      "type": "Manufacturer",
+      "website": "https://ankarasolar.com.tr/",
+      "location": "Ankara, Türkiye",
+      "tagline": "N-type TOPCon, bifacial, half-cell and custom BIPV photovoltaic modules.",
+      "description": "Ankara Solar manufactures photovoltaic modules in Türkiye for rooftops, facades and other solar applications. Its range includes N-type TOPCon, bifacial and half-cell panels, alongside customized BIPV products and colored or flexible formats. The company identifies manufacturing in Ankara since 2013 and offers project-specific designs for building integration.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.ankarasolar.com.tr/en/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "TOPCon, bifacial and custom modules",
+          "detail": "N-type TOPCon, bifacial, half-cell and custom BIPV photovoltaic modules.",
+          "originNote": "The company states that it has produced solar panels in Ankara, Türkiye since 2013.",
+          "sourceUrl": "https://www.ankarasolar.com.tr/en/",
+          "originSourceUrl": "https://www.ankarasolar.com.tr/en/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.ankarasolar.com.tr/assets/img/brand/ankara-solar-logo.webp?v=tpjibw",
+      "logoSource": "https://www.ankarasolar.com.tr/"
+    },
+    {
+      "name": "SunLink PV",
+      "slug": "sunlink-pv",
+      "type": "Manufacturer",
+      "website": "https://sunlink-pv.com/",
+      "location": "China",
+      "tagline": "Photovoltaic modules using HJT, TOPCon, PERC and rectangular-cell formats.",
+      "description": "SunLink PV manufactures photovoltaic modules and develops products using several cell technologies. Its portfolio includes heterojunction, TOPCon and PERC modules, with rectangular-cell and busbar-free formats. The company supplies modules for different installation requirements and provides technical information to support model selection and system design.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://sunlink-pv.com/?about_2.html",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "HJT, TOPCon and PERC modules",
+          "detail": "Photovoltaic modules using HJT, TOPCon, PERC and rectangular-cell formats.",
+          "originNote": "Chinese photovoltaic-module manufacturer; confirm the production site for the selected model.",
+          "sourceUrl": "https://sunlink-pv.com/",
+          "originSourceUrl": "https://sunlink-pv.com/?about_2.html"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://sunlink-pv.com/Templates/cn/images/logo2.png",
+      "logoSource": "https://sunlink-pv.com"
+    },
+    {
+      "name": "Horay Solar",
+      "slug": "horay-solar",
+      "type": "Manufacturer",
+      "website": "https://horaysolar.com/",
+      "location": "China",
+      "tagline": "Photovoltaic modules in monofacial and bifacial product families.",
+      "description": "Horay Solar develops and manufactures photovoltaic modules for residential, commercial and utility applications. Its product portfolio includes the Solar Ocean, Solar Lake and Solar Galaxy families, with monofacial and bifacial configurations. The company provides datasheets and manufacturing-system documentation through its official download resources.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://horaysolar.com/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Solar Ocean, Lake and Galaxy modules",
+          "detail": "Photovoltaic modules in monofacial and bifacial product families.",
+          "originNote": "Chinese photovoltaic-module manufacturer; model-specific factory origin should be confirmed during procurement.",
+          "sourceUrl": "https://horaysolar.com/",
+          "originSourceUrl": "https://horaysolar.com/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://horaysolar.com/static/images/logo.png",
+      "logoSource": "https://horaysolar.com"
+    },
+    {
+      "name": "Maysun Solar",
+      "slug": "maysun-solar",
+      "type": "Manufacturer",
+      "website": "https://maysunsolar.com/",
+      "location": "Hangzhou, Zhejiang, China",
+      "tagline": "Photovoltaic modules for rooftops and distributed solar installations.",
+      "description": "Maysun Solar manufactures photovoltaic modules for residential and commercial solar installations. Founded in 2008, the company is headquartered in Hangzhou, China. Its portfolio includes TOPCon, HJT and IBC products, with glass-glass, backsheet and bifacial formats. European sales offices and warehouses support regional distribution.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.maysunsolar.com/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "TOPCon, HJT and IBC modules",
+          "detail": "Photovoltaic modules for rooftops and distributed solar installations.",
+          "originNote": "Headquartered in Hangzhou, China; European offices and warehouses provide distribution and are not evidence of European manufacturing.",
+          "sourceUrl": "https://www.maysunsolar.com/",
+          "originSourceUrl": "https://www.maysunsolar.com/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.maysunsolar.com/wp-content/uploads/2023/12/cropped-媒体logo-2.png",
+      "logoSource": "https://www.maysunsolar.com/about-us/"
+    },
+    {
+      "name": "Sunerg Solar",
+      "slug": "sunerg-solar",
+      "type": "Manufacturer",
+      "website": "https://sunergsolar.com/",
+      "location": "Città di Castello, Italy",
+      "tagline": "Photovoltaic modules and integrated solar-roof solutions made in Italy.",
+      "description": "Sunerg Solar manufactures photovoltaic modules and solar-thermal products in Italy. Its photovoltaic offering includes modules and integrated solutions for residential and commercial buildings. The company describes automated panel production and component inspection, with its headquarters in Città di Castello. It also provides system design and installation support.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.sunergsolar.com/en/about-us-and-our-history/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Sunerg photovoltaic modules",
+          "detail": "Photovoltaic modules and integrated solar-roof solutions made in Italy.",
+          "originNote": "The company describes Italian module manufacturing and a headquarters in Città di Castello, Perugia.",
+          "sourceUrl": "https://www.sunergsolar.com/",
+          "originSourceUrl": "https://www.sunergsolar.com/en/about-us-and-our-history/"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "quality-management",
+          "title": "ISO 9001 quality management",
+          "organization": "ISO 9001",
+          "scopeDetail": "Sunerg design, production and company organization",
+          "description": "The company describes ISO 9001 certification covering its quality system for design, production and organization. The source does not provide a certificate number or expiry date. Its separate environmental claim is described for solar-thermal activities and is not applied here to PV modules.",
+          "sourceUrl": "https://www.sunergsolar.com/en/about-us-and-our-history/",
+          "basis": "company",
+          "scope": "company"
+        }
+      ],
+      "logo": "https://www.sunergsolar.com/wp-content/uploads/2025/05/logo-sunerg-dark.svg",
+      "logoSource": "https://www.sunergsolar.com/en/about-us-and-our-history/"
+    },
+    {
+      "name": "Onyx Solar",
+      "slug": "onyx-solar",
+      "type": "Manufacturer",
+      "website": "https://onyxsolar.com/",
+      "location": "Ávila, Spain",
+      "tagline": "Custom crystalline-silicon and amorphous-silicon photovoltaic glass for buildings.",
+      "description": "Onyx Solar manufactures photovoltaic glass for building-integrated applications. Its products combine electricity generation with architectural glazing for facades, curtain walls, atriums, canopies and walkable floors. Founded in 2009, the company offers crystalline-silicon and amorphous-silicon technologies with custom colors, dimensions and transparency.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://onyxsolar.com/about/company",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Architectural photovoltaic glass",
+          "detail": "Custom crystalline-silicon and amorphous-silicon photovoltaic glass for buildings.",
+          "originNote": "The official site lists its photovoltaic-glass factory in Ávila, Spain.",
+          "sourceUrl": "https://onyxsolar.com/",
+          "originSourceUrl": "https://onyxsolar.com/about/company"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://onyxsolar.com/media/yootheme/cache/96/logo-onyx-solar-96ffad8b.png",
+      "logoSource": "https://onyxsolar.com/about/awards"
+    },
+    {
+      "name": "Megasol",
+      "slug": "megasol",
+      "type": "Manufacturer",
+      "website": "https://megasol.ch/",
+      "location": "Switzerland",
+      "tagline": "Photovoltaic modules for solar roofs, facades, carports and agrivoltaics.",
+      "description": "Megasol develops and manufactures photovoltaic modules and integrated solar-building systems. Its offering covers roofs, facades, carports and agricultural installations, including architectural formats that combine building materials with electricity generation. Based in Switzerland, it supplies system components and product documentation for installers, planners and building projects.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://megasol.ch/en/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Roof and facade photovoltaic modules",
+          "detail": "Photovoltaic modules for solar roofs, facades, carports and agrivoltaics.",
+          "originNote": "Swiss module manufacturer; factory origin varies by product and should be confirmed for the selected range.",
+          "sourceUrl": "https://megasol.ch/en/",
+          "originSourceUrl": "https://megasol.ch/en/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://megasol.ch/wp-content/uploads/2017/11/logo.svg",
+      "logoSource": "https://megasol.ch"
+    },
+    {
+      "name": "Solarge",
+      "slug": "solarge",
+      "type": "Manufacturer",
+      "website": "https://solarge.com/",
+      "location": "Weert, Netherlands",
+      "tagline": "Lightweight polymer-based photovoltaic panels for roofs with load limits.",
+      "description": "Solarge develops and manufactures lightweight photovoltaic panels in the Netherlands. Its SOLO products use a polymer-based construction intended for roofs where conventional panel weight is a constraint. Based in Weert, the company focuses on material selection, circularity and end-of-life recovery as part of its module design and production.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Commercial",
+        "Residential"
+      ],
+      "source": "https://solarge.com/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "SOLO lightweight modules",
+          "detail": "Lightweight polymer-based photovoltaic panels for roofs with load limits.",
+          "originNote": "Developed and manufactured in the Netherlands; the official site lists the company in Weert.",
+          "sourceUrl": "https://solarge.com/",
+          "originSourceUrl": "https://solarge.com/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://solarge.com/wp-content/uploads/2026/03/Logo-Solarge-licht.png",
+      "logoSource": "https://solarge.com/en/products/"
+    },
+    {
+      "name": "Solarstone",
+      "slug": "solarstone",
+      "type": "Manufacturer",
+      "website": "https://solarstone.com/",
+      "location": "Tallinn, Estonia",
+      "tagline": "Integrated solar-roof modules and systems for new and replacement roofs.",
+      "description": "Solarstone manufactures integrated solar-roof systems that combine roofing and photovoltaic generation. Its Solar Full Roof and Solar Tiled Roof ranges serve new construction and roof replacements, while Solar Power Set supports partial roof coverage. The company is headquartered in Tallinn, Estonia, with production in Viljandi and an installer partner network.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://solarstone.com/contact-us",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Solar Full Roof, Solar Tiled Roof and Power Set",
+          "detail": "Integrated solar-roof modules and systems for new and replacement roofs.",
+          "originNote": "Headquarters in Tallinn and production in Viljandi, Estonia, as listed on the official contact page.",
+          "sourceUrl": "https://solarstone.com/about-solarstone",
+          "originSourceUrl": "https://solarstone.com/contact-us"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://solarstone.com/fav/apple-touch-icon.png",
+      "logoSource": "https://solarstone.com"
+    },
+    {
+      "name": "Philadelphia Solar",
+      "slug": "philadelphia-solar",
+      "type": "Manufacturer",
+      "website": "https://philadelphia-solar.com/",
+      "location": "Amman, Jordan",
+      "tagline": "Photovoltaic modules, steel structures and solar-project services.",
+      "description": "Philadelphia Solar manufactures photovoltaic modules and steel structures in Jordan. Its portfolio includes monofacial and bifacial panels for residential, commercial, agricultural and utility-scale applications. The company also supplies storage and inverters and provides engineering, construction and maintenance services. Its headquarters and manufacturing facilities are in Amman.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://philadelphia-solar.com/contact/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Monofacial and bifacial photovoltaic modules",
+          "detail": "Photovoltaic modules, steel structures and solar-project services.",
+          "originNote": "Headquarters and manufacturing facilities in Al Qastal Industrial Area, Amman, Jordan.",
+          "sourceUrl": "https://philadelphia-solar.com/",
+          "originSourceUrl": "https://philadelphia-solar.com/contact/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://philadelphia-solar.com/wp-content/uploads/2026/05/Philadelphia-solar-logo.png",
+      "logoSource": "https://philadelphia-solar.com"
+    },
+    {
+      "name": "Ener-G-Africa",
+      "slug": "ener-g-africa",
+      "type": "Manufacturer",
+      "website": "https://ener-g-africa.com/",
+      "location": "South Africa",
+      "tagline": "Photovoltaic-panel assembly for residential and commercial energy systems.",
+      "description": "Ener-G-Africa manufactures clean-energy products, including photovoltaic panels assembled in South Africa. Its solar range includes mono- and multicrystalline modules for residential and commercial installations. The company also manufactures clean-cooking products and develops decentralized energy solutions, with operations in South Africa and Malawi.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://ener-g-africa.com/manufacturing/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Locally assembled photovoltaic panels",
+          "detail": "Photovoltaic-panel assembly for residential and commercial energy systems.",
+          "originNote": "The company identifies solar-panel manufacturing and assembly in South Africa, with broader operations in South Africa and Malawi.",
+          "sourceUrl": "https://ener-g-africa.com/manufacturing/",
+          "originSourceUrl": "https://ener-g-africa.com/manufacturing/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://ener-g-africa.com/wp-content/uploads/2026/10/cropped-POBCG-EGA-Logo_Orange_PANTONE-02.png",
+      "logoSource": "https://ener-g-africa.com/manufacturing/"
+    },
+    {
+      "name": "Ubiquity Solar",
+      "slug": "ubiquity-solar",
+      "type": "Manufacturer",
+      "website": "https://ubiquitysolar.com/",
+      "location": "New York, United States",
+      "tagline": "Silicon photovoltaic modules and specialized flight-integrated solar products.",
+      "description": "Ubiquity Solar develops and manufactures photovoltaic products for terrestrial and specialized flight applications. Its offering includes silicon-based PV products and flight-integrated photovoltaic solutions using III-V technologies. The company describes manufacturing in New York and works with customers on product designs and production requirements.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://ubiquitysolar.com/company",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Silicon PV and flight photovoltaic products",
+          "detail": "Silicon photovoltaic modules and specialized flight-integrated solar products.",
+          "originNote": "The company identifies manufacturing operations in New York, United States; origin should be confirmed for each product family.",
+          "sourceUrl": "https://ubiquitysolar.com/",
+          "originSourceUrl": "https://ubiquitysolar.com/company"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://images.squarespace-cdn.com/content/v1/60ba498b5bf71a1ab05a5edb/68e71597-e872-48b0-9436-c91ea46d094c/USI_LOGO_FINAL-LRGTXT-01.png?format=1500w",
+      "logoSource": "https://www.ubiquitysolar.com/"
+    },
+    {
+      "name": "RENEPV",
+      "slug": "renepv",
+      "type": "Manufacturer",
+      "website": "https://renepv.com/",
+      "location": "Ningbo, Zhejiang, China",
+      "tagline": "Photovoltaic-module manufacturing, backsheets and solar-project development.",
+      "description": "RENEPV, operated by Ningbo Zhongyi New Energy, manufactures photovoltaic modules and module materials in China. Founded in 2013, it also develops solar-power projects. The company identifies production bases in Cixi, Shengzhou and Jiuquan and serves rooftop, commercial and ground-mounted applications through its photovoltaic product portfolio.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://renepv.com/about/7.html",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "RENEPV photovoltaic modules",
+          "detail": "Photovoltaic-module manufacturing, backsheets and solar-project development.",
+          "originNote": "Ningbo-based Chinese manufacturer with production sites identified in Cixi, Shengzhou and Jiuquan.",
+          "sourceUrl": "https://renepv.com/",
+          "originSourceUrl": "https://renepv.com/about/7.html"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://renepv.com/Sites/zhongyirenepv/template/cn/picture/logo.png",
+      "logoSource": "https://renepv.com/about/7.html"
+    },
+    {
+      "name": "Voltec Solar",
+      "slug": "voltec-solar",
+      "type": "Manufacturer",
+      "website": "https://voltec-solar.com/",
+      "location": "Alsace, France",
+      "tagline": "Photovoltaic modules manufactured in Alsace for rooftop and project applications.",
+      "description": "Voltec Solar manufactures photovoltaic modules in Alsace, France. It supplies panels for rooftop and larger solar projects and emphasizes local production and supply-chain control. Its development activities include work on next-generation module technologies; research projects should be distinguished from its currently available commercial module range.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.voltec-solar.com/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "French-manufactured photovoltaic modules",
+          "detail": "Photovoltaic modules manufactured in Alsace for rooftop and project applications.",
+          "originNote": "The company identifies its module manufacturing in Alsace, France.",
+          "sourceUrl": "https://www.voltec-solar.com/",
+          "originSourceUrl": "https://www.voltec-solar.com/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.voltec-solar.com/wp-content/uploads/2026/01/logo-couleur.webp",
+      "logoSource": "https://www.voltec-solar.com/"
+    },
+    {
+      "name": "DAS Solar",
+      "slug": "das-solar",
+      "type": "Manufacturer",
+      "website": "https://das-solar.com/",
+      "location": "Zhejiang, China",
+      "tagline": "N-type TOPCon cells, photovoltaic modules and lightweight module products.",
+      "description": "DAS Solar develops and manufactures photovoltaic cells and modules, with a focus on N-type TOPCon technology. Founded in 2018, the company supplies modules for distributed and utility-scale solar installations and develops lightweight products for specialized applications. Its DAON technology portfolio is documented through official product and technical resources.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.das-solar.com/en/site/about",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "DAON N-type photovoltaic modules",
+          "detail": "N-type TOPCon cells, photovoltaic modules and lightweight module products.",
+          "originNote": "Chinese manufacturer founded in Zhejiang in 2018; confirm the manufacturing site for each ordered model.",
+          "sourceUrl": "https://www.das-solar.com/en/site/technology",
+          "originSourceUrl": "https://www.das-solar.com/en/site/about"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://yidao.cdn.shwebspace.com/themes/basicen/skin/images/logo1.png",
+      "logoSource": "https://www.das-solar.com/en/site/about"
+    },
+    {
+      "name": "DMEGC Solar",
+      "slug": "dmegc-solar",
+      "type": "Manufacturer",
+      "website": "https://dmegcsolar.com/",
+      "location": "Dongyang, Zhejiang, China",
+      "tagline": "Solar cells and photovoltaic modules for distributed and utility-scale installations.",
+      "description": "DMEGC Solar manufactures photovoltaic cells and modules as part of Hengdian Group DMEGC Magnetics. Its panel offering serves residential, commercial and utility-scale projects, with N-type technologies and different module formats. The company publishes product documentation and management-system certificates, allowing buyers to check the relevant facility and product scope.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.dmegcsolar.com/about",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "DMEGC photovoltaic modules",
+          "detail": "Solar cells and photovoltaic modules for distributed and utility-scale installations.",
+          "originNote": "Hengdian-based manufacturer in Dongyang, Zhejiang, China; specific module origin depends on the production site.",
+          "sourceUrl": "https://www.dmegcsolar.com/",
+          "originSourceUrl": "https://www.dmegcsolar.com/about"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "iso45001-site",
+          "title": "ISO 45001:2018 occupational health and safety",
+          "organization": "CEPREI",
+          "scopeDetail": "Hengdian Group DMEGC Magnetics: sites and activities listed in the certificate",
+          "description": "The published certificate covers the specified cell and module manufacturing activities and listed sites. Issued 6 June 2025 and valid until 11 June 2028. This is a management-system credential, not a blanket product approval.",
+          "sourceUrl": "https://www.dmegcsolar.com/upload/img/2025-10/68de85c346c2c.pdf",
+          "basis": "issuer",
+          "scope": "company",
+          "validUntil": "2028-06-11"
+        }
+      ],
+      "logo": "https://www.dmegcsolar.com/static/en/images/logo.png",
+      "logoSource": "https://www.dmegcsolar.com/about"
+    },
+    {
+      "name": "Waaree Energies",
+      "slug": "waaree-energies",
+      "type": "Manufacturer",
+      "website": "https://waaree.com/",
+      "location": "India",
+      "tagline": "Solar cells and photovoltaic modules for rooftop and ground-mounted systems.",
+      "description": "Waaree Energies manufactures solar cells and photovoltaic modules and supplies a broader range of solar-energy equipment. Established in India in 1989, it serves residential, commercial and larger project customers. Its product range includes different panel formats and cell technologies, with technical specifications and procurement support through its official channels.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://shop.waaree.com/about-waaree-waaree-energies-ltd/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Waaree photovoltaic modules",
+          "detail": "Solar cells and photovoltaic modules for rooftop and ground-mounted systems.",
+          "originNote": "Indian photovoltaic manufacturer; exact country of manufacture and domestic-content documentation depend on the selected module and factory.",
+          "sourceUrl": "https://shop.waaree.com/",
+          "originSourceUrl": "https://shop.waaree.com/about-waaree-waaree-energies-ltd/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://cdn11.bigcommerce.com/s-unnwlv5df8/images/stencil/160x50/logo_final_new_1657128016__75544.original.png",
+      "logoSource": "https://shop.waaree.com/about-waaree-waaree-energies-ltd/"
+    },
+    {
+      "name": "TSEC",
+      "slug": "tsec",
+      "type": "Manufacturer",
+      "website": "https://tsecpv.com/",
+      "location": "New Taipei City, Taiwan",
+      "tagline": "Photovoltaic cells and modules manufactured in Taiwan.",
+      "description": "TSEC manufactures photovoltaic cells and modules in Taiwan. Established in 2010, it is headquartered in New Taipei City and operates cell and module factories in Taiwan. Alongside panel manufacturing, it offers system integration, power-plant construction and maintenance. Its modules are used in ground-mounted and floating solar projects.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.tsecpv.com/en/overview/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Taiwan-made solar cells and modules",
+          "detail": "Photovoltaic cells and modules manufactured in Taiwan.",
+          "originNote": "Headquartered in New Taipei City, Taiwan, with cell production in Hsinchu and module production in Pingtung.",
+          "sourceUrl": "https://www.tsecpv.com/en/location/",
+          "originSourceUrl": "https://www.tsecpv.com/en/overview/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.tsecpv.com/jp/wp-content/uploads/2024/12/en.png",
+      "logoSource": "https://www.tsecpv.com/en/overview/"
+    },
+    {
+      "name": "Shinsung E&G",
+      "slug": "shinsung-e-g",
+      "type": "Manufacturer",
+      "website": "https://shinsungeng.com/",
+      "location": "Gwacheon, South Korea",
+      "tagline": "Photovoltaic modules, building-integrated panels and solar-project services.",
+      "description": "Shinsung E&G manufactures photovoltaic modules through its Renewable Energy division. Its offering includes standard solar modules, building-integrated products and solar-project engineering and maintenance. The company also produces clean-room and dry-room systems for industrial facilities. Established in 1977, it is headquartered in Gwacheon, South Korea.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.shinsungeng.com/en/m11.php",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Solar and BIPV modules",
+          "detail": "Photovoltaic modules, building-integrated panels and solar-project services.",
+          "originNote": "South Korean manufacturer headquartered in Gwacheon; confirm production origin for the selected module.",
+          "sourceUrl": "https://www.shinsungeng.com/en/m11.php",
+          "originSourceUrl": "https://www.shinsungeng.com/en/m11.php"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.shinsungeng.com/images/common/foot_logo.jpg",
+      "logoSource": "https://www.shinsungeng.com/en/m11.php"
+    },
+    {
+      "name": "Desert Technologies",
+      "slug": "desert-technologies",
+      "type": "Manufacturer",
+      "website": "https://desert-technologies.com/",
+      "location": "Saudi Arabia",
+      "tagline": "Photovoltaic-module manufacturing and solar-project solutions.",
+      "description": "Desert Technologies manufactures photovoltaic modules in Saudi Arabia through DT Manufacturing. Its current production includes PERC monocrystalline panels. The company also develops solar projects and is investing in additional cell and module manufacturing. Its published expansion plans are distinct from the capacity and technologies already operating at the current facility.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.desert-technologies.com/companies/dt-manufucturing",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "PERC monocrystalline modules",
+          "detail": "Photovoltaic-module manufacturing and solar-project solutions.",
+          "originNote": "Solar-module manufacturing in Saudi Arabia; planned next-generation factory capacity is separate from the current facility.",
+          "sourceUrl": "https://www.desert-technologies.com/companies/dt-manufucturing",
+          "originSourceUrl": "https://www.desert-technologies.com/companies/dt-manufucturing"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.desert-technologies.com/companies/dt-manufucturing#brand-mark",
+      "logoSource": "https://www.desert-technologies.com/companies/dt-manufucturing"
+    },
+    {
+      "name": "VSUN",
+      "slug": "vsun",
+      "type": "Manufacturer",
+      "website": "https://vsun-solar.com/",
+      "location": "Tokyo, Japan",
+      "tagline": "Photovoltaic modules for residential, commercial and utility projects.",
+      "description": "VSUN manufactures photovoltaic modules for international solar markets. The company is headquartered in Tokyo, Japan, and is invested in by Fuji Solar, with manufacturing operations in Vietnam. Its offering includes module formats for residential rooftops, commercial installations and larger projects, supported by international sales and technical teams.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.vsun-solar.com/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "VSUN photovoltaic modules",
+          "detail": "Photovoltaic modules for residential, commercial and utility projects.",
+          "originNote": "Headquartered in Tokyo, Japan, with manufacturing operations in Vietnam. Japanese headquarters do not establish Japanese manufacture.",
+          "sourceUrl": "https://www.vsun-solar.com/",
+          "originSourceUrl": "https://www.vsun-solar.com/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.vsun-solar.com/static/img/logo.svg",
+      "logoSource": "https://www.vsun-solar.com/"
+    },
+    {
+      "name": "G-STAR",
+      "slug": "g-star",
+      "type": "Manufacturer",
+      "website": "https://gstarsolar.com/",
+      "location": "Singapore",
+      "tagline": "Photovoltaic cells and modules for rooftops and utility-scale installations.",
+      "description": "G-STAR manufactures photovoltaic cells and modules for residential, commercial and utility applications. Its product portfolio covers N-type and P-type technologies. The Singapore company identifies production operations in the Philippines, including Subic and Batangas locations. Announced U.S. expansion is separate from its currently operating production network.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.gstarsolar.com/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "N-type and P-type cells and modules",
+          "detail": "Photovoltaic cells and modules for rooftops and utility-scale installations.",
+          "originNote": "G-Star Pte. Ltd. identifies operating manufacturing in the Philippines; the U.S. facility described on the site is upcoming.",
+          "sourceUrl": "https://www.gstarsolar.com/",
+          "originSourceUrl": "https://www.gstarsolar.com/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.gstarsolar.com/template/default/static/image/logo.png",
+      "logoSource": "https://www.gstarsolar.com/"
+    },
+    {
+      "name": "Leapton Energy",
+      "slug": "leapton-energy",
+      "type": "Manufacturer",
+      "website": "https://leaptonpv.com/",
+      "location": "Kobe, Japan",
+      "tagline": "Solar modules, battery storage and inverters for integrated energy systems.",
+      "description": "Leapton Energy develops and manufactures photovoltaic modules and supplies battery-storage systems and inverters. Founded in Kobe, Japan, in 2012, it established module manufacturing in Changshu, China. Its products serve residential, commercial and industrial energy systems, and its Japanese operations also include solar-power-station development and management.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.leaptonpv.com/company/index.html",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Leapton photovoltaic modules",
+          "detail": "Solar modules, battery storage and inverters for integrated energy systems.",
+          "originNote": "Founded in Kobe, Japan, with its module manufacturing facility established in Changshu, China.",
+          "sourceUrl": "https://www.leaptonpv.com/company/index.html",
+          "originSourceUrl": "https://www.leaptonpv.com/company/index.html"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.leaptonpv.com/static/skin/images/logo.png",
+      "logoSource": "https://www.leaptonpv.com/company/index.html"
+    },
+    {
+      "name": "Jinergy",
+      "slug": "jinergy",
+      "type": "Manufacturer",
+      "website": "https://jinergy.com/",
+      "location": "Jinzhong, Shanxi, China",
+      "tagline": "Solar cells and photovoltaic modules for rooftops and ground-mounted systems.",
+      "description": "Jinergy, formally Jinneng Clean Energy Technology, manufactures photovoltaic cells and modules under Jinneng Holding Group. Founded in 2013, it offers TOPCon, HJT and back-contact product families. Based in Shanxi, China, it supplies modules for residential and commercial rooftops and ground-mounted projects in domestic and international markets.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://en.jinergy.com/site/company_profile",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "TOPCon, HJT and back-contact modules",
+          "detail": "Solar cells and photovoltaic modules for rooftops and ground-mounted systems.",
+          "originNote": "Jinneng Clean Energy Technology is based in Jinzhong, Shanxi, China; confirm factory origin for each model.",
+          "sourceUrl": "https://en.jinergy.com/site/company_profile",
+          "originSourceUrl": "https://en.jinergy.com/site/company_profile"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://en.jinergy.com/themes/basicen/skin/images/favicon.ico",
+      "logoSource": "https://en.jinergy.com/site/company_profile"
+    },
+    {
+      "name": "DAH Solar",
+      "slug": "dah-solar",
+      "type": "Manufacturer",
+      "website": "https://dahsolar.com/",
+      "location": "Hefei, Anhui, China",
+      "tagline": "Photovoltaic modules, integrated SolarUnit systems and storage equipment.",
+      "description": "DAH Solar manufactures photovoltaic products for residential, commercial and ground-mounted installations. Its module portfolio includes the Full-Screen anti-dust range, V6 high-power products, colored panels and all-black formats. Based in Hefei, China, it also offers integrated SolarUnit systems, hybrid inverters and battery storage.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://en.dahsolar.com/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Full-Screen, V6 and colored PV modules",
+          "detail": "Photovoltaic modules, integrated SolarUnit systems and storage equipment.",
+          "originNote": "Headquartered at No. 1 Yaoyuan Road, Hefei, Anhui, China; verify the production site for the ordered module.",
+          "sourceUrl": "https://en.dahsolar.com/",
+          "originSourceUrl": "https://en.dahsolar.com/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://en.dahsolar.com/favicon.ico",
+      "logoSource": "https://en.dahsolar.com/"
+    },
+    {
+      "name": "Sunpal",
+      "slug": "sunpal",
+      "type": "Manufacturer",
+      "website": "https://sunpal-energy.com/",
+      "location": "Hefei, Anhui, China",
+      "tagline": "Solar cells, photovoltaic modules and complete solar-system solutions.",
+      "description": "Sunpal develops and manufactures photovoltaic products, including solar cells and modules, and supplies complete solar-energy systems. Founded in Hefei in 2008, it identifies a module factory in Jiangsu Province and an EPC center in Hefei. Its offering covers grid-connected, off-grid and hybrid systems for residential, commercial and industrial customers.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.sunpal-energy.com/about-sunpal",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Sunpal photovoltaic modules",
+          "detail": "Solar cells, photovoltaic modules and complete solar-system solutions.",
+          "originNote": "Founded in Hefei, China, with a solar-module factory in Jiangsu Province.",
+          "sourceUrl": "https://www.sunpal-energy.com/about-sunpal",
+          "originSourceUrl": "https://www.sunpal-energy.com/about-sunpal"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.sunpal-energy.com/wp-content/uploads/2026/10/Sunpal-Favicon-150x150.png",
+      "logoSource": "https://www.sunpal-energy.com/about-sunpal"
+    },
+    {
+      "name": "LUXEN",
+      "slug": "luxen",
+      "type": "Manufacturer",
+      "website": "https://luxensolar.com/",
+      "location": "Suzhou, Jiangsu, China",
+      "tagline": "N-type photovoltaic modules for homes, businesses and utility-scale solar.",
+      "description": "LUXEN develops and manufactures photovoltaic modules for residential, commercial, industrial and utility-scale projects. Its N-type portfolio includes the N5 series and G12R double-glass formats. The company identifies a Suzhou office and a module factory in Nantong, China, and provides model-specific datasheets, warranties and installation documentation.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://luxensolar.com/wp-content/uploads/2024/11/LUXEN-G12R-108-LNDB-490-510N-DG-1961-1134-30.pdf",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "LUXEN N-type modules",
+          "detail": "N-type photovoltaic modules for homes, businesses and utility-scale solar.",
+          "originNote": "Company address in Suzhou and module factory in Nantong, Jiangsu, China, as stated in its LNDB G12R datasheet.",
+          "sourceUrl": "https://luxensolar.com/",
+          "originSourceUrl": "https://luxensolar.com/wp-content/uploads/2024/11/LUXEN-G12R-108-LNDB-490-510N-DG-1961-1134-30.pdf"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "lndb-iec",
+          "title": "IEC design and safety standards",
+          "organization": "IEC 61215 / IEC 61730",
+          "scopeDetail": "LNDB 490–510N-DG G12R double-glass module family",
+          "description": "The model datasheet lists IEC 61215:2021 and IEC 61730:2023. This is a manufacturer-published model-specific standards claim, not independent Colabb verification or a certification of the whole product catalog.",
+          "sourceUrl": "https://luxensolar.com/wp-content/uploads/2024/11/LUXEN-G12R-108-LNDB-490-510N-DG-1961-1134-30.pdf",
+          "basis": "company",
+          "scope": "product"
+        }
+      ],
+      "logo": "https://luxensolar.com/wp-content/uploads/2023/09/cropped-logo_site_icon_large-192x192.webp",
+      "logoSource": "https://luxensolar.com/"
+    },
+    {
+      "name": "Shinefar Solar",
+      "slug": "shinefar-solar",
+      "type": "Manufacturer",
+      "website": "https://shinefarsolar.com/",
+      "location": "Huzhou, Zhejiang, China",
+      "tagline": "Photovoltaic modules and project support for international solar markets.",
+      "description": "Shinefar Solar manufactures photovoltaic modules using PERC, N-type TOPCon and HJT technologies. Its main production facilities are in Huzhou, Zhejiang, China, with international branches and service centers. The company supplies solar markets in Europe, Latin America, North Africa and Southeast Asia and distinguishes operating manufacturing from planned expansion.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.shinefarsolar.com/about-shinefar",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "PERC, TOPCon and HJT modules",
+          "detail": "Photovoltaic modules and project support for international solar markets.",
+          "originNote": "Manufacturing facilities in Huzhou, Zhejiang, China; the company also reports factories in Jordan and Panama. Confirm origin for the selected model.",
+          "sourceUrl": "https://www.shinefarsolar.com/about-shinefar",
+          "originSourceUrl": "https://www.shinefarsolar.com/about-shinefar"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.shinefarsolar.com/uploads/202339475/logo202308101048509675640.png",
+      "logoSource": "https://www.shinefarsolar.com/about-shinefar"
+    },
+    {
+      "name": "SunEvo",
+      "slug": "sunevo",
+      "type": "Manufacturer",
+      "website": "https://sunevo.net/",
+      "location": "Hefei, Anhui, China",
+      "tagline": "HJT, TOPCon, back-contact, colored and flexible photovoltaic modules.",
+      "description": "SunEvo develops and manufactures photovoltaic modules for different solar applications. Its Evo portfolio covers HJT, TOPCon, back-contact and PERC technologies, as well as colored, flexible, transparent and shingled formats. The company lists manufacturing locations in Wuxi, Hefei and Maanshan, China, and provides technical documentation for its module families.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://sunevo.net/contact/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Evo photovoltaic modules",
+          "detail": "HJT, TOPCon, back-contact, colored and flexible photovoltaic modules.",
+          "originNote": "Headquartered in Hefei, China, with manufacturing bases listed in Wuxi, Hefei and Maanshan.",
+          "sourceUrl": "https://sunevo.net/",
+          "originSourceUrl": "https://sunevo.net/contact/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://sunevo.net/wp-content/uploads/2022/03/SunEvo-Solar-Com-Logo-120x20.png",
+      "logoSource": "https://sunevo.net/"
+    },
+    {
+      "name": "GB-Sol",
+      "slug": "gb-sol",
+      "type": "Manufacturer",
+      "website": "https://gb-sol.co.uk/",
+      "location": "South Wales, United Kingdom",
+      "tagline": "UK-manufactured solar panels, solar slates and integrated roof systems.",
+      "description": "GB-Sol designs and manufactures photovoltaic panels and integrated solar-roof products at its factory in South Wales. Originating from Cardiff University research in 1994, it produces solar slates, panels and mounting systems. Manufacturing is carried out by GB-Sol Ltd, while installation is handled by the separate GB-Sol Projects company.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://gb-sol.co.uk/about-us/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Solar slates and roof-integrated PV",
+          "detail": "UK-manufactured solar panels, solar slates and integrated roof systems.",
+          "originNote": "Photovoltaic panels and solar-roof products manufactured at its factory north of Cardiff, South Wales.",
+          "sourceUrl": "https://gb-sol.co.uk/about-us/",
+          "originSourceUrl": "https://gb-sol.co.uk/about-us/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://gb-sol.co.uk/apple-touch-icon.png",
+      "logoSource": "https://gb-sol.co.uk/about-us/"
+    },
+    {
+      "name": "Viridian Solar",
+      "slug": "viridian-solar",
+      "type": "Manufacturer",
+      "website": "https://viridian.solar/",
+      "location": "Papworth Everard, Cambridge, United Kingdom",
+      "tagline": "Roof-integrated photovoltaic panels for new homes and roof replacements.",
+      "description": "Viridian Solar develops roof-integrated photovoltaic products, including the Clearline Fusion range. Designed near Cambridge, its panels fit within the roof rather than above it. The company works with housebuilders, developers and individual property owners. Acquired by Marley in 2021, it is part of Marshalls Group.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://viridian.solar/stylish-roof-integrated-solar-panels/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Clearline Fusion",
+          "detail": "Roof-integrated photovoltaic panels for new homes and roof replacements.",
+          "originNote": "UK-based company with product design near Cambridge. This does not establish UK manufacture; confirm factory origin for the selected panel.",
+          "sourceUrl": "https://viridian.solar/stylish-roof-integrated-solar-panels/",
+          "originSourceUrl": "https://viridian.solar/stylish-roof-integrated-solar-panels/"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "management-systems",
+          "title": "ISO management systems",
+          "organization": "ISO 9001 / ISO 14001 / ISO 45001",
+          "scopeDetail": "Viridian Solar management systems",
+          "description": "The company states that its quality, environmental and occupational health and safety management systems are certified to ISO 9001, ISO 14001 and ISO 45001. The cited overview does not supply certificate numbers or expiry dates.",
+          "sourceUrl": "https://viridian.solar/stylish-roof-integrated-solar-panels/",
+          "basis": "company",
+          "scope": "company"
+        }
+      ],
+      "logo": "https://viridian.solar/wp-content/uploads/2026/02/Viridian-Solar-Logo-150px.webp",
+      "logoSource": "https://viridian.solar/stylish-roof-integrated-solar-panels/"
+    },
+    {
+      "name": "Sengi Solar",
+      "slug": "sengi-solar",
+      "type": "Manufacturer",
+      "website": "https://sengisolar.com.br/",
+      "location": "Cascavel, Paraná, Brazil",
+      "tagline": "Photovoltaic modules for rooftops and ground-mounted solar plants.",
+      "description": "Sengi Solar manufactures photovoltaic modules in Cascavel, Paraná, Brazil. Its automated production line supports rooftop and ground-mounted applications, including bifacial and double-glass formats. The product catalog includes Amazônia, Ametista, Topázio and Sertão module families, with datasheets and simulation files available for system design.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.sengisolar.com.br/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Amazônia, Ametista, Topázio and Sertão",
+          "detail": "Photovoltaic modules for rooftops and ground-mounted solar plants.",
+          "originNote": "The company identifies its automated module factory in Cascavel, Paraná, Brazil.",
+          "sourceUrl": "https://www.sengisolar.com.br/produtos",
+          "originSourceUrl": "https://www.sengisolar.com.br/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.sengisolar.com.br/_next/static/media/logo_white.33826963.svg",
+      "logoSource": "https://www.sengisolar.com.br/"
+    },
+    {
+      "name": "Balfar Solar",
+      "slug": "balfar-solar",
+      "type": "Manufacturer",
+      "website": "https://balfarsolar.com.br/",
+      "location": "Paranavaí, Paraná, Brazil",
+      "tagline": "Photovoltaic panels, mounting structures and preassembled electrical cabins.",
+      "description": "Balfar Solar manufactures photovoltaic panels and solar-system components in Brazil. Its facilities are located in Paranavaí, Paraná, and João Pessoa, Paraíba. In addition to crystalline-silicon modules, it produces mounting structures for roofs, ground installations and solar carports, plus preassembled electrical cabins and project accessories.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://balfarsolar.com.br/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Crystalline-silicon photovoltaic modules",
+          "detail": "Photovoltaic panels, mounting structures and preassembled electrical cabins.",
+          "originNote": "Brazilian manufacturer with factories listed in Paranavaí, Paraná and João Pessoa, Paraíba.",
+          "sourceUrl": "https://balfarsolar.com.br/",
+          "originSourceUrl": "https://balfarsolar.com.br/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://balfarsolar.com.br/wp-content/uploads/2022/05/cropped-logo-Balfar.png",
+      "logoSource": "https://balfarsolar.com.br/"
+    },
+    {
+      "name": "Zergoun Green Energy",
+      "slug": "zergoun-green-energy",
+      "type": "Manufacturer",
+      "website": "https://zergoungreenenergy.com/",
+      "location": "Algiers, Algeria",
+      "tagline": "Photovoltaic-panel assembly and solar-power-project services.",
+      "description": "Zergoun Green Energy assembles photovoltaic panels in Ouargla, Algeria, and develops solar-power projects. Its published module range includes monocrystalline PERC and polycrystalline products. The company focuses on module assembly using purchased solar cells, with automated equipment and quality-control procedures, and also provides project operation and maintenance.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://zergoungreenenergy.com/en/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Mono PERC and polycrystalline modules",
+          "detail": "Photovoltaic-panel assembly and solar-power-project services.",
+          "originNote": "Head office in Algiers; photovoltaic-module assembly at El Makhazine Industrial Zone, Ouargla, Algeria.",
+          "sourceUrl": "https://zergoungreenenergy.com/fr/produits-2/",
+          "originSourceUrl": "https://zergoungreenenergy.com/en/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://zergoungreenenergy.com/fr/wp-content/uploads/2022/12/Logo-vectorise.png",
+      "logoSource": "https://zergoungreenenergy.com/fr/"
+    },
+    {
+      "name": "Redren Energy",
+      "slug": "redren-energy",
+      "type": "Manufacturer",
+      "website": "https://redren.in/",
+      "location": "Gujarat, India",
+      "tagline": "Mono PERC and N-type TOPCon modules in monofacial and bifacial formats.",
+      "description": "Redren Energy manufactures photovoltaic modules in Gujarat, India. Its Steorra portfolio includes Mono PERC monofacial panels and Steorra Plus N-type TOPCon bifacial modules using G12R cells. The company supplies rooftop and ground-mounted projects and distinguishes DCR and NDCR variants for different procurement requirements.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://redren.in/range/solar-pv-modules/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Steorra and Steorra Plus",
+          "detail": "Mono PERC and N-type TOPCon modules in monofacial and bifacial formats.",
+          "originNote": "Photovoltaic modules manufactured in Gujarat, India; DCR and NDCR availability varies by product.",
+          "sourceUrl": "https://redren.in/range/solar-pv-modules/",
+          "originSourceUrl": "https://redren.in/range/solar-pv-modules/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://redren.in/wp-content/uploads/2023/09/redren-logo.png",
+      "logoSource": "https://redren.in"
+    },
+    {
+      "name": "LONGi",
+      "slug": "longi",
+      "type": "Manufacturer",
+      "website": "https://longi.com/",
+      "location": "Xi'an, Shaanxi, China",
+      "tagline": "Photovoltaic wafers, cells and modules for rooftop and utility projects.",
+      "description": "LONGi develops and manufactures photovoltaic products, including silicon wafers, solar cells and finished modules. Its panels serve rooftop and utility-scale installations. The company is headquartered in Xian, China, and operates a multinational manufacturing and sales network. Product specifications and manufacturing origin should be checked for the individual module family.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.longi.com/en/global-distribution/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "LONGi photovoltaic modules",
+          "detail": "Photovoltaic wafers, cells and modules for rooftop and utility projects.",
+          "originNote": "Headquartered in Xian, China; the official site lists manufacturing in China, Vietnam and Malaysia. Confirm origin for the ordered model.",
+          "sourceUrl": "https://www.longi.com/en/",
+          "originSourceUrl": "https://www.longi.com/en/global-distribution/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.longi.com/_nuxt/img/seoLogo.1ecaaf1.png",
+      "logoSource": "https://www.longi.com/en/global-distribution/"
+    },
+    {
+      "name": "Yingli Solar",
+      "slug": "yingli-solar",
+      "type": "Manufacturer",
+      "website": "https://yinglisolar.com/",
+      "location": "Baoding, Hebei, China",
+      "tagline": "Photovoltaic modules and integrated solar-power solutions.",
+      "description": "Yingli Solar manufactures photovoltaic modules and provides solar-energy solutions through Yingli Energy Development. The company combines product research, module manufacturing and solar-power-station activities. Its headquarters are in Baoding, Hebei, China, and its published industrial footprint includes Baoding, Tianjin and Hengshui.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.yinglisolar.com/about_25.html",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Yingli photovoltaic modules",
+          "detail": "Photovoltaic modules and integrated solar-power solutions.",
+          "originNote": "Headquartered in Baoding, Hebei, China, with production operations listed in Baoding, Tianjin and Hengshui.",
+          "sourceUrl": "https://www.yinglisolar.com/product_2.html",
+          "originSourceUrl": "https://www.yinglisolar.com/about_25.html"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://file.yinglisolar.com/2022/10/19/1666150002620.png",
+      "logoSource": "https://yinglisolar.com"
+    },
+    {
+      "name": "GCL System Integration",
+      "slug": "gcl-system-integration",
+      "type": "Manufacturer",
+      "website": "https://gclsi.com/",
+      "location": "China",
+      "tagline": "Solar cells, photovoltaic modules and integrated energy-system solutions.",
+      "description": "GCL System Integration manufactures photovoltaic cells and modules and provides EPC and storage-system integration services. Part of GCL Group, the company develops differentiated panel products and works on TOPCon, back-contact and next-generation photovoltaic technologies. Research programs should be distinguished from its commercially available module range.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://gclsi.com/about.html",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "GCL photovoltaic modules",
+          "detail": "Solar cells, photovoltaic modules and integrated energy-system solutions.",
+          "originNote": "Chinese photovoltaic manufacturer within GCL Group; manufacturing origin varies by product and production base.",
+          "sourceUrl": "https://gclsi.com/",
+          "originSourceUrl": "https://gclsi.com/about.html"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "AXITEC",
+      "slug": "axitec",
+      "type": "Manufacturer",
+      "website": "https://axitecsolar.com/",
+      "location": "Böblingen, Germany",
+      "tagline": "Solar modules, energy storage and integrated power-system equipment.",
+      "description": "AXITEC develops and manufactures photovoltaic modules and supplies energy-storage systems, hybrid inverters and charging stations. Its German engineering operation supports a global production network. Based in Böblingen, the company covers product development, manufacturing quality assurance, distribution and service for residential and commercial energy systems.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://axitecsolar.com/en/unternehmen",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "AXITEC photovoltaic modules",
+          "detail": "Solar modules, energy storage and integrated power-system equipment.",
+          "originNote": "Engineering and headquarters in Böblingen, Germany, supporting a global production network; confirm the manufacturing country of the ordered panel.",
+          "sourceUrl": "https://axitecsolar.com/en/",
+          "originSourceUrl": "https://axitecsolar.com/en/unternehmen"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://axitecsolar.com/en/#brand-mark-0",
+      "logoSource": "https://axitecsolar.com/en/"
+    },
+    {
+      "name": "Solinso",
+      "slug": "solinso",
+      "type": "Manufacturer",
+      "website": "https://solinso.com/",
+      "location": "Kessel, Netherlands",
+      "tagline": "Roof-integrated photovoltaic tiles matched to conventional roofing materials.",
+      "description": "Solinso develops and manufactures photovoltaic roof tiles that integrate with conventional roofing materials. Its Mystiek, TerraCotta and Spectrum products address different roof types and architectural requirements. Based in the Netherlands, the company supports both homeowners and building professionals with product selection, compatibility information and project-specific solar-roof designs.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://solinso.com/dl/en/Booklet-2026-EN_digital.pdf",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Mystiek, TerraCotta and Spectrum",
+          "detail": "Roof-integrated photovoltaic tiles matched to conventional roofing materials.",
+          "originNote": "Designed, developed and manufactured in the Netherlands, according to the 2026 company booklet.",
+          "sourceUrl": "https://solinso.com/products/",
+          "originSourceUrl": "https://solinso.com/dl/en/Booklet-2026-EN_digital.pdf"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://solinso.com/wp-content/uploads/2024/11/Logo-round-icon.png",
+      "logoSource": "https://solinso.com"
+    },
+    {
+      "name": "Sonnenstromfabrik",
+      "slug": "sonnenstromfabrik",
+      "type": "Manufacturer",
+      "website": "https://sonnenstromfabrik.com/",
+      "location": "Wismar, Germany",
+      "tagline": "Photovoltaic modules manufactured in Germany for rooftops and integrated systems.",
+      "description": "Sonnenstromfabrik manufactures photovoltaic modules through CS Wismar GmbH in Wismar, Germany. Its range includes glass-glass modules, glass-backsheet panels and products for building integration. The company focuses on module manufacturing and production-process controls, with technical documents covering the electrical and mechanical characteristics of each product family.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.sonnenstromfabrik.com/de/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Glass-glass and glass-backsheet modules",
+          "detail": "Photovoltaic modules manufactured in Germany for rooftops and integrated systems.",
+          "originNote": "CS Wismar GmbH identifies its headquarters and module manufacturing in Wismar, Germany.",
+          "sourceUrl": "https://www.sonnenstromfabrik.com/de/",
+          "originSourceUrl": "https://www.sonnenstromfabrik.com/de/"
+        }
+      ],
+      "credentials": [],
+      "logo": "https://www.sonnenstromfabrik.com/apple-touch-icon.png",
+      "logoSource": "https://www.sonnenstromfabrik.com/de/"
+    },
+    {
+      "name": "WINAICO",
+      "slug": "winaico",
+      "type": "Manufacturer",
+      "website": "https://winaico.com/",
+      "location": "Hsinchu, Taiwan",
+      "tagline": "Photovoltaic modules for residential and commercial installations.",
+      "description": "WINAICO is the photovoltaic-module brand of Win Win Precision Technology, based in Taiwan. It supplies modules for residential and commercial solar installations through international sales and service operations. The company publishes model datasheets, warranties and manufacturing-system documents, including records describing module production in Hsinchu.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://winaico.com/press/winaicos-parent-company-win-win-precision-technology-now-listed-on-the-stock-exchange/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "WINAICO photovoltaic modules",
+          "detail": "Photovoltaic modules for residential and commercial installations.",
+          "originNote": "The WINAICO brand belongs to Taiwan-based Win Win Precision Technology, with solar-module manufacturing documented in Hsinchu, Taiwan.",
+          "sourceUrl": "https://winaico.com/download/",
+          "originSourceUrl": "https://winaico.com/press/winaicos-parent-company-win-win-precision-technology-now-listed-on-the-stock-exchange/"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "sa8000-2024",
+          "title": "SA8000:2014 social accountability",
+          "organization": "TÜV NORD CERT",
+          "scopeDetail": "Win Win Precision Technology sites listed in certificate 44 114 240763",
+          "description": "The published certificate covers solar-module manufacturing and specified semiconductor operations. It is valid from 8 October 2024 to 7 October 2027, subject to surveillance. This is a management-system certificate, not a module performance rating.",
+          "sourceUrl": "https://winaico.com/wp-content/uploads/2024/11/SA-8000-Certificate.pdf",
+          "basis": "issuer",
+          "scope": "company",
+          "validUntil": "2027-10-07"
+        }
+      ],
+      "logo": "https://winaico.com/wp-content/uploads/2021/07/WINAICO_LOGO_2-150x150.png",
+      "logoSource": "https://winaico.com/de/about-us/"
+    },
+    {
+      "name": "ET Solar",
+      "slug": "et-solar",
+      "type": "Manufacturer",
+      "website": "https://etsolar.com/",
+      "location": "Nanjing, Jiangsu, China",
+      "tagline": "Photovoltaic modules and solar-energy solutions for distributed and utility projects.",
+      "description": "ET Solar supplies photovoltaic modules and solar-energy solutions for residential, industrial, commercial and utility applications. Founded in 2005, its official product library includes M660BH and M672BH module datasheets. The company lists a Nanjing, China contact location and supports project-specific module selection through its sales and technical channels.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.etsolar.com/contact-us1ea8db26",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "M660BH and M672BH modules",
+          "detail": "Photovoltaic modules and solar-energy solutions for distributed and utility projects.",
+          "originNote": "The official contact page identifies Nanjing, Jiangsu, China. The factory origin of each supplied module should be confirmed separately.",
+          "sourceUrl": "https://www.etsolar.com/academics",
+          "originSourceUrl": "https://www.etsolar.com/contact-us1ea8db26"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Trina Solar",
+      "slug": "trina-solar",
+      "type": "Manufacturer",
+      "website": "https://trinasolar.com/",
+      "location": "Changzhou, Jiangsu, China",
+      "tagline": "Photovoltaic modules, energy storage, trackers and solar-system solutions.",
+      "description": "Trina Solar manufactures photovoltaic modules and provides energy-storage, tracking and solar-system solutions. Founded in 1997, its activities span product research and manufacturing, distributed and utility projects, and digital energy services. The company also supports operations and maintenance, microgrids and integrated solar-storage applications.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.trinasolar.com/us/about-us",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Trina photovoltaic modules",
+          "detail": "Photovoltaic modules, energy storage, trackers and solar-system solutions.",
+          "originNote": "Chinese manufacturer with global headquarters in Changzhou and international headquarters in Shanghai; manufacturing origin is model- and plant-specific.",
+          "sourceUrl": "https://www.trinasolar.com/us/about-us",
+          "originSourceUrl": "https://www.trinasolar.com/us/about-us"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Vikram Solar",
+      "slug": "vikram-solar",
+      "type": "Manufacturer",
+      "website": "https://vikramsolar.com/",
+      "location": "India",
+      "tagline": "N-type bifacial solar modules manufactured in India.",
+      "description": "Vikram Solar manufactures photovoltaic modules for domestic and international markets. Its current manufacturing overview describes N-type bifacial products and production facilities in West Bengal and Tamil Nadu, India. The company provides model documentation and market-specific approval information; the applicable module and factory should be checked when assessing procurement eligibility.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.vikramsolar.com/pv-modules/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "N-type bifacial photovoltaic modules",
+          "detail": "N-type bifacial solar modules manufactured in India.",
+          "originNote": "Module factories in Falta, West Bengal, and Oragadam, Vallam and Gangaikondan, Tamil Nadu, India, as listed by the company.",
+          "sourceUrl": "https://www.vikramsolar.com/pv-modules/",
+          "originSourceUrl": "https://www.vikramsolar.com/pv-modules/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "BISOL",
+      "slug": "bisol",
+      "type": "Manufacturer",
+      "website": "https://bisol.com/",
+      "location": "Slovenia",
+      "tagline": "European-made solar modules, including the BISOL Supreme range.",
+      "description": "BISOL manufactures photovoltaic modules in Slovenia for international solar markets. Its range includes the BISOL Supreme series, alongside other panel formats for rooftop and project applications. The company uses automated manufacturing and provides product-specific technical and warranty documentation, with separate mounting-system offerings.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial"
+      ],
+      "source": "https://www.bisol.com/production",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "BISOL photovoltaic modules",
+          "detail": "European-made solar modules, including the BISOL Supreme range.",
+          "originNote": "Photovoltaic modules manufactured in Slovenia, as described in the official production overview.",
+          "sourceUrl": "https://www.bisol.com/",
+          "originSourceUrl": "https://www.bisol.com/production"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Kalyon PV",
+      "slug": "kalyon-pv",
+      "type": "Manufacturer",
+      "website": "https://kalyonpv.com/",
+      "location": "Ankara, Türkiye",
+      "tagline": "Solar-module manufacturing supported by integrated ingot, wafer and cell production.",
+      "description": "Kalyon PV manufactures photovoltaic modules in Türkiye through an integrated solar-production operation. Its factory brings ingot, wafer, cell and module activities together with research and development. Operating since 2020, the company develops solar technologies for domestic and international projects and supports the expansion of local photovoltaic manufacturing.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://kalyonpv.com/hakkimizda",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Integrated photovoltaic modules",
+          "detail": "Solar-module manufacturing supported by integrated ingot, wafer and cell production.",
+          "originNote": "Integrated photovoltaic manufacturing at the Kalyon solar-technologies factory in Ankara, Türkiye.",
+          "sourceUrl": "https://kalyonpv.com/",
+          "originSourceUrl": "https://kalyonpv.com/hakkimizda"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "IREX",
+      "slug": "irex",
+      "type": "Manufacturer",
+      "website": "https://irex.vn/",
+      "location": "Vietnam",
+      "tagline": "Photovoltaic modules and integrated solar-energy solutions manufactured in Vietnam.",
+      "description": "IREX manufactures photovoltaic panels and provides integrated solar-power solutions in Vietnam. Established in 2012 within the SolarBK group, it operates automated module production and an in-house laboratory. Its manufacturing and research activities include PERC, multi-busbar and anti-PID technologies for domestic and international solar markets.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://irex.vn/en/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "IREX photovoltaic panels",
+          "detail": "Photovoltaic modules and integrated solar-energy solutions manufactured in Vietnam.",
+          "originNote": "The company identifies its automated photovoltaic-module factory in Vietnam.",
+          "sourceUrl": "https://irex.vn/en/",
+          "originSourceUrl": "https://irex.vn/en/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "ARTsolar",
+      "slug": "artsolar",
+      "type": "Manufacturer",
+      "website": "https://artsolar.net/",
+      "location": "Pinetown, KwaZulu-Natal, South Africa",
+      "tagline": "Locally manufactured photovoltaic modules for South African solar projects.",
+      "description": "ARTsolar manufactures photovoltaic modules in Pinetown, South Africa. Its panel offering serves rooftop and larger solar installations, with model-specific technical documentation and local production support. The company combines module assembly and testing with supply to installers, project developers and customers in the South African market.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://artsolar.net/about/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "ARTsolar photovoltaic modules",
+          "detail": "Locally manufactured photovoltaic modules for South African solar projects.",
+          "originNote": "Manufacturing facility in Pinetown, KwaZulu-Natal, South Africa.",
+          "sourceUrl": "https://artsolar.net/product-category/pv-modules/",
+          "originSourceUrl": "https://artsolar.net/about/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "JA Solar",
+      "slug": "ja-solar",
+      "type": "Manufacturer",
+      "website": "https://jasolar.com/",
+      "location": "Beijing, China",
+      "tagline": "Photovoltaic wafers, cells and modules for distributed and utility solar.",
+      "description": "JA Solar manufactures photovoltaic products across wafers, cells and finished modules. It supplies panels for residential, commercial and utility-scale installations through international sales channels. The company publishes product specifications and sustainability disclosures describing its operations; factory origin and market approvals should be checked for the selected module.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.jasolar.com/uploadfile/publish/events/2025_JA_Sustainability_and_ESG_Report_EN.pdf",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "JA photovoltaic modules",
+          "detail": "Photovoltaic wafers, cells and modules for distributed and utility solar.",
+          "originNote": "Headquartered in Beijing, China, with registration in Ningjin, Hebei; manufacturing origin depends on the product and factory.",
+          "sourceUrl": "https://product.jasolar.com/en.html",
+          "originSourceUrl": "https://www.jasolar.com/uploadfile/publish/events/2025_JA_Sustainability_and_ESG_Report_EN.pdf"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Adani Solar",
+      "slug": "adani-solar",
+      "type": "Manufacturer",
+      "website": "https://adanisolar.com/",
+      "location": "Mundra, Gujarat, India",
+      "tagline": "Integrated solar-cell and module manufacturing in India.",
+      "description": "Adani Solar manufactures photovoltaic cells and modules in India, with production associated with its Mundra, Gujarat operations. Its portfolio includes TOPCon Shine products and G12R module formats. The company publishes datasheets and market-specific certification documents, allowing buyers to verify the exact model, factory and applicable standards.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.adanisolar.com/-/media/project/adanisolar/downloads/pdf/new/msel-g12r-certificate.pdf",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "TOPCon Shine and G12R modules",
+          "detail": "Integrated solar-cell and module manufacturing in India.",
+          "originNote": "The cited BIS document identifies module manufacturing in Mundra, Gujarat, India.",
+          "sourceUrl": "https://www.adanisolar.com/product-topcon-shine-series",
+          "originSourceUrl": "https://www.adanisolar.com/-/media/project/adanisolar/downloads/pdf/new/msel-g12r-certificate.pdf"
+        }
+      ],
+      "credentials": [
+        {
+          "key": "bis-g12r",
+          "title": "BIS registration for listed G12R modules",
+          "organization": "Bureau of Indian Standards",
+          "scopeDetail": "Mundra Solar Energy Ltd: G12R models listed under R-72005460",
+          "description": "The manufacturer publishes a BIS registration document covering the listed G12R module models and Mundra factory. The document gives validity through 26 December 2030. Check the exact model against its annex; this does not certify every Adani product.",
+          "sourceUrl": "https://www.adanisolar.com/-/media/project/adanisolar/downloads/pdf/new/msel-g12r-certificate.pdf",
+          "basis": "issuer",
+          "scope": "product",
+          "validUntil": "2030-12-26"
+        }
+      ]
+    },
+    {
+      "name": "Tongwei Solar",
+      "slug": "tongwei-solar",
+      "type": "Manufacturer",
+      "website": "https://tw-solar.com/",
+      "location": "Chengdu, Sichuan, China",
+      "tagline": "Photovoltaic cells and modules within an integrated solar supply chain.",
+      "description": "Tongwei manufactures photovoltaic products spanning high-purity silicon, solar cells and modules. Based in Chengdu, China, its solar operations support distributed and utility-scale projects and provide technical and after-sales support for module customers. Its cell-manufacturing activities are distinct from the finished-module products offered through its module business.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://en.tw-solar.com/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Tongwei photovoltaic modules",
+          "detail": "Photovoltaic cells and modules within an integrated solar supply chain.",
+          "originNote": "Based in Chengdu, Sichuan, China, with separate cell and module manufacturing operations. Confirm the factory for each module.",
+          "sourceUrl": "https://en.tw-solar.com/",
+          "originSourceUrl": "https://en.tw-solar.com/"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Talesun Solar",
+      "slug": "talesun-solar",
+      "type": "Manufacturer",
+      "website": "https://talesun.com/",
+      "location": "China",
+      "tagline": "Photovoltaic modules for rooftops and utility-scale solar installations.",
+      "description": "Talesun Solar manufactures photovoltaic modules for international solar projects. The company develops panels for rooftop and utility-scale applications and publishes product datasheets, warranties and certification documents. Its technical portfolio includes bifacial and newer cell architectures; market approvals and origin should be checked against the exact supplied module.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://en.talesun.com/about.html",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Talesun photovoltaic modules",
+          "detail": "Photovoltaic modules for rooftops and utility-scale solar installations.",
+          "originNote": "Chinese photovoltaic-module manufacturer; specific manufacturing origin depends on the selected model and production site.",
+          "sourceUrl": "https://www.talesun.com/en/",
+          "originSourceUrl": "https://en.talesun.com/about.html"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Risen Energy",
+      "slug": "risen-energy",
+      "type": "Manufacturer",
+      "website": "https://risenenergy.com/",
+      "location": "Ningbo, Zhejiang, China",
+      "tagline": "Heterojunction and PERC photovoltaic modules for solar-power projects.",
+      "description": "Risen Energy manufactures photovoltaic modules and supplies solar and storage solutions. Its module portfolio includes Hyper-ion heterojunction products and PERC panels for distributed and utility-scale applications. Based in Ningbo, China, the company maintains international sales and support operations and publishes model-specific technical information.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://jp.risenenergy.com/contact/assembly",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "Hyper-ion HJT and PERC modules",
+          "detail": "Heterojunction and PERC photovoltaic modules for solar-power projects.",
+          "originNote": "Chinese manufacturer based in Ninghai, Ningbo, Zhejiang, with an international production network. Confirm plant origin for the ordered model.",
+          "sourceUrl": "https://jp.risenenergy.com/assembly/hjt",
+          "originSourceUrl": "https://jp.risenenergy.com/contact/assembly"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "name": "Astronergy",
+      "slug": "astronergy",
+      "type": "Manufacturer",
+      "website": "https://astronergy.com/",
+      "location": "Haining, Zhejiang, China",
+      "tagline": "Photovoltaic cells and modules for residential, commercial and utility projects.",
+      "description": "Astronergy manufactures photovoltaic cells and modules as part of CHINT Group. Founded in 2006, it develops the ASTRO module portfolio for residential, commercial and utility-scale applications. Its manufacturing network includes Chinese and international facilities, with automated production and product documentation supporting project-specific module selection.",
+      "services": [
+        "Solar modules",
+        "Equipment supply"
+      ],
+      "serviceAreas": [],
+      "audiences": [
+        "Residential",
+        "Commercial",
+        "Utility-scale"
+      ],
+      "source": "https://www.astronergy.com/smart-manufacturing/",
+      "products": [
+        {
+          "key": "solar-module-range",
+          "category": "solar-modules",
+          "name": "ASTRO photovoltaic modules",
+          "detail": "Photovoltaic cells and modules for residential, commercial and utility projects.",
+          "originNote": "Headquartered in Haining, Zhejiang, China, with manufacturing sites in China and other countries; confirm the supplying factory.",
+          "sourceUrl": "https://www.astronergy.com/about-astronergy/",
+          "originSourceUrl": "https://www.astronergy.com/smart-manufacturing/"
+        }
+      ],
+      "credentials": []
+    }
+  ]
+}
