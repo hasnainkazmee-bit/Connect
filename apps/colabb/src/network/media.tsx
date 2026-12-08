@@ -16,6 +16,7 @@ import {
 } from "react-router-dom";
 import type { NetworkAttachment, NetworkPost } from "./types";
 import { networkFileSize } from "./client";
+import { PostVideo } from "./video";
 export function networkFileUrl(file: Pick<NetworkAttachment, "id">) {
   return `/api/network-v2/files/${encodeURIComponent(file.id)}`;
 }
@@ -217,49 +218,6 @@ export function NetworkMedia({
     </>
   );
 }
-function PostVideo({
-  file,
-  src,
-  onOpen,
-}: {
-  file: NetworkAttachment;
-  src: string;
-  onOpen: (file: NetworkAttachment) => void;
-}) {
-  const [ratio, setRatio] = useState(
-    file.width && file.height ? `${file.width} / ${file.height}` : "16 / 9",
-  );
-  return (
-    <div className="nw-video">
-      <video
-        controls
-        playsInline
-        preload="metadata"
-        aria-label={file.name}
-        src={src}
-        poster={
-          src.startsWith("/api/network-v2/files/")
-            ? `${src}?poster=1&width=640`
-            : undefined
-        }
-        style={{ aspectRatio: ratio }}
-        onLoadedMetadata={(event) => {
-          const video = event.currentTarget;
-          if (video.videoWidth && video.videoHeight)
-            setRatio(`${video.videoWidth} / ${video.videoHeight}`);
-        }}
-      />
-      <button
-        type="button"
-        className="nw-video-expand"
-        onClick={() => onOpen(file)}
-        aria-label={`Open ${file.name} full screen`}
-      >
-        <Maximize2 size={16} />
-      </button>
-    </div>
-  );
-}
 export function NetworkFileViewer({ id }: { id: string }) {
   const navigate = useNavigate(),
     location = useLocation(),
@@ -301,12 +259,9 @@ export function NetworkFileViewer({ id }: { id: string }) {
         {mime.startsWith("image/") ? (
           <img src={url} alt={name} />
         ) : mime.startsWith("video/") ? (
-          <video
+          <PostVideo
             src={url}
-            controls
-            playsInline
-            preload="metadata"
-            aria-label={name}
+            file={{ id, name, mime_type: mime, size_bytes: 0, url }}
           />
         ) : mime === "application/pdf" ? (
           <iframe src={`${url}?preview=1#toolbar=1`} title={name} />

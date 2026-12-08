@@ -433,7 +433,7 @@
 .nw-comment-entry > .nw-mention-input {
   min-width: 0;
 }
-.nw-comment-entry #network-comment {
+.nw-comment-entry textarea {
   background: #f3f4f4;
   min-height: 76px;
   max-height: 180px;
@@ -1304,7 +1304,7 @@ body.nw-enabled .app-main {
   padding: 0;
   margin: 0;
 }
-.nw-root .nw-discussion-page .nw-comments {
+.nw-root .nw-post > .nw-comments {
   border: 0;
   border-top: 1px solid var(--nw-line);
   border-radius: 0 0 12px 12px;
@@ -1408,7 +1408,7 @@ body.nw-enabled .app-main {
   margin: 0 0 0 43px;
   font-size: 11px;
 }
-.nw-root .nw-discussion-page .nw-comment-form {
+.nw-root .nw-comments .nw-comment-form {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -1438,7 +1438,7 @@ body.nw-enabled .app-main {
 .nw-root .nw-comment-entry:focus-within {
   border-color: #a9b3b9;
 }
-.nw-root .nw-comment-entry #network-comment {
+.nw-root .nw-comment-entry textarea {
   display: block;
   min-height: 40px;
   max-height: 144px;
@@ -1475,7 +1475,7 @@ body.nw-enabled .app-main {
 .nw-root .nw-comment-send:not(:disabled):hover {
   background: #fff0e5;
 }
-.nw-root .nw-discussion-page .nw-replying {
+.nw-root .nw-comments .nw-replying {
   padding: 0 4px 6px;
   margin: 0;
   border: 0;
@@ -1982,10 +1982,10 @@ body.nw-enabled .app-main {
   .nw-root .nw-post .nw-post-community {
     padding: 0 16px 12px;
   }
-  .nw-root .nw-discussion-page .nw-comments {
+  .nw-root .nw-post > .nw-comments {
     padding: 14px 16px;
   }
-  .nw-root .nw-comment-entry #network-comment {
+  .nw-root .nw-comment-entry textarea {
     font-size: 16px;
     min-height: 44px;
     padding-block: 12px;
@@ -2475,4 +2475,222 @@ body.nw-enabled .app-main {
   .nw-root .nw-compose-card-simple > .nw-compose-media {
     padding: 0;
   }
+}
+
+/* One conversation, in place: feed and permalink share the same compact input. */
+.nw-root .nw-comments-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  margin: -6px -5px -6px 0;
+  border-radius: 50%;
+  color: var(--nw-muted);
+}
+.nw-root .nw-comments-close:hover {
+  background: #f3f4f4;
+}
+.nw-root .nw-comments .nw-more-comments {
+  border: 0;
+  padding: 0;
+  min-height: 30px;
+  margin: 0 0 12px 43px;
+  font-size: 12px;
+  color: var(--nw-muted);
+  background: transparent;
+}
+
+/* The media owns its controls. Native browser chrome never covers the post. */
+.nw-root .nw-video-player {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  overflow: hidden;
+  background: #101719;
+  color: #fff;
+}
+.nw-root .nw-post .nw-video-player video,
+.nw-root .nw-video-player video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(78dvh, 760px);
+  object-fit: contain;
+}
+.nw-root .nw-video-surface {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+}
+.nw-root .nw-video-center,
+.nw-root .nw-video-hover-pause {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: #fff;
+  background: #10171970;
+}
+.nw-root .nw-video-hover-pause {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+@media (hover: hover) {
+  .nw-root .nw-video-surface:hover .nw-video-hover-pause {
+    opacity: 1;
+  }
+}
+.nw-root .nw-video-surface:focus-visible .nw-video-hover-pause {
+  opacity: 1;
+}
+.nw-root .nw-video-toolbar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 30px 8px 12px;
+  background: linear-gradient(transparent, #0008);
+  pointer-events: none;
+}
+.nw-root .nw-video-control {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.nw-root .nw-video-control:hover {
+  background: #ffffff26;
+}
+.nw-root .nw-video-fullscreen {
+  margin-left: auto;
+}
+.nw-root .nw-video-time {
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #0006;
+}
+.nw-root input.nw-video-progress {
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  width: calc(100% - 24px);
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.nw-root .nw-video-progress::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    #fff var(--nw-video-progress),
+    #ffffff5e var(--nw-video-progress)
+  );
+}
+.nw-root .nw-video-progress::-webkit-slider-thumb {
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -3px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.nw-root .nw-video-progress::-moz-range-track {
+  height: 3px;
+  background: #ffffff5e;
+}
+.nw-root .nw-video-progress::-moz-range-progress {
+  height: 3px;
+  background: #fff;
+}
+.nw-root .nw-video-progress::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.nw-root .nw-video-player button:focus-visible,
+.nw-root .nw-video-progress:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+.nw-root .nw-video-player:fullscreen {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.nw-root .nw-video-player:fullscreen video {
+  max-height: 100dvh;
+  height: 100%;
+  object-fit: contain;
+}
+.nw-root .nw-file-canvas > .nw-video-player {
+  width: min(100%, 960px);
+}
+.nw-root .nw-video-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 30px 20px 80px;
+  background: #101719cc;
+  font-size: 13px;
+}
+.nw-root .nw-video-error button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  padding: 8px;
+}
+@media (max-width: 600px) {
+  .nw-root .nw-video-control {
+    width: 44px;
+    height: 44px;
+  }
+}
+.nw-root .nc-discussion-content > .nw-comments {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--nw-line);
 }

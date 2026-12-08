@@ -1,10 +1,11 @@
 /** Scroll the nearest Network pane without pulling the fixed shell underneath its header. */
 export function revealInNetwork(element: HTMLElement | null, center = false) {
   if (!element) return;
-  const pane = element.closest<HTMLElement>(
-    ".nw-comments-scroll, .nw-main, .nw-task-scroll",
-  );
-  if (!pane) return;
+  const pane = element.closest<HTMLElement>(".nw-main, .nw-task-scroll");
+  if (!pane) {
+    element.scrollIntoView({ block: "nearest", behavior: "instant" });
+    return;
+  }
   const target = element.getBoundingClientRect();
   const bounds = pane.getBoundingClientRect();
   const top =

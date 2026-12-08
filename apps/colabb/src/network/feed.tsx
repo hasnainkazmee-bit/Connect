@@ -26,6 +26,7 @@ import { networkApi, networkError, networkPost, networkTime } from "./client";
 import { CompanyLogo, NetworkState, companyPath } from "./common";
 import { MentionText } from "./mentions";
 import { NetworkMedia } from "./media";
+import { PostComments } from "./comments";
 import type {
   NetworkAttachment,
   NetworkBootstrap,
@@ -51,6 +52,7 @@ export function NetworkPostCard({
   actions,
   detail = false,
   onUpdated,
+  viewer,
   children,
 }: {
   post: Post;
@@ -58,12 +60,22 @@ export function NetworkPostCard({
   detail?: boolean;
   children?: ReactNode;
   onUpdated?: (post: Post) => void;
+  viewer?: NetworkBootstrap["viewer"];
 }) {
   const [post, setPost] = useState(initial),
     [menu, setMenu] = useState(false),
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
     [hidden, setHidden] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentFocus, setCommentFocus] = useState(0);
+  const commentButton = useRef<HTMLButtonElement>(null);
+  function openComments() {
+    if (!detail && viewer) {
+      setCommentsOpen(true);
+      setCommentFocus((n) => n + 1);
+    } else (actions.onComments || actions.onPost)(post.id);
+  }
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => setPost(initial), [initial]);
   useEffect(() => {
@@ -334,12 +346,15 @@ export function NetworkPostCard({
             <span className="nw-reaction-total">{post.reaction_count}</span>
           </button>
           <button
+            ref={commentButton}
             aria-label={
               post.comment_count > 0
                 ? `Read ${post.comment_count} ${post.comment_count === 1 ? "comment" : "comments"}`
                 : "Read comments"
             }
-            onClick={() => (actions.onComments || actions.onPost)(post.id)}
+            aria-expanded={!detail && viewer ? commentsOpen : undefined}
+            aria-controls={commentsOpen ? `comments-${post.id}` : undefined}
+            onClick={openComments}
           >
             <MessageCircle size={21} />
             {
@@ -357,11 +372,8 @@ export function NetworkPostCard({
             <Bookmark size={21} fill={post.saved ? "currentColor" : "none"} />
           </button>
         </div>
-        {!detail && (
-          <button
-            className="nw-comment-count"
-            onClick={() => (actions.onComments || actions.onPost)(post.id)}
-          >
+        {!detail && !commentsOpen && (
+          <button className="nw-comment-count" onClick={openComments}>
             {post.comment_count
               ? `View ${post.comment_count === 1 ? "1 comment" : `all ${post.comment_count} comments`}`
               : post.comments_open
@@ -375,6 +387,26 @@ export function NetworkPostCard({
           </p>
         )}
       </footer>
+      {!detail && viewer && commentsOpen && (
+        <PostComments
+          key={`${post.id}:${viewer.company?.id || "none"}`}
+          post={post}
+          viewer={viewer}
+          inline
+          focusRequest={commentFocus}
+          onNavigate={actions.onNavigate}
+          onCountChange={(delta) =>
+            setPost((current) => ({
+              ...current,
+              comment_count: Math.max(0, current.comment_count + delta),
+            }))
+          }
+          onClose={() => {
+            setCommentsOpen(false);
+            commentButton.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
       {children}
     </article>
   );
@@ -524,7 +556,11 @@ export function NetworkFeed({
       ) : (
         posts.map((post, index) => (
           <Fragment key={post.id}>
-            <NetworkPostCard post={post} actions={actions} />
+            <NetworkPostCard
+              post={post}
+              actions={actions}
+              viewer={bootstrap.viewer}
+            />
             {mode === "all" &&
               !companyId &&
               index === Math.min(1, posts.length - 1) && (

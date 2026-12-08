@@ -390,6 +390,124 @@ test("Saved posts and focused comments persist through reload", async ({
   ).toBeVisible();
 });
 
+test("Feed comments open in place, keep drafts and support replies on desktop and phone", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const f = await fixture(request, baseURL!);
+  for (let i = 1; i <= 4; i++) {
+    const response = await request.post(
+      `/api/network-v2/posts/${f.post.id}/comments`,
+      { data: { client_id: randomUUID(), body: `Site detail ${i}` } },
+    );
+    expect(response.ok()).toBeTruthy();
+  }
+  const second = await request.post("/api/network-v2/posts", {
+    data: {
+      client_id: randomUUID(),
+      kind: "post",
+      body: "A separate conversation about batteries.",
+      comments_open: true,
+    },
+  });
+  expect(second.ok()).toBeTruthy();
+  await page.context().addCookies((await request.storageState()).cookies);
+  let commentReads = 0;
+  page.on("request", (r) => {
+    if (
+      r.method() === "GET" &&
+      new URL(r.url()).pathname ===
+        `/api/network-v2/posts/${f.post.id}/comments`
+    )
+      commentReads++;
+  });
+  await openReady(page, "/network");
+  const card = page.locator(".nw-post").filter({ hasText: f.post.body });
+  const other = page
+    .locator(".nw-post")
+    .filter({ hasText: "A separate conversation about batteries." });
+  await expect(card).toBeVisible();
+  expect(commentReads).toBe(0);
+  const url = page.url();
+  await card
+    .getByRole("button", { name: "Read 4 comments", exact: true })
+    .click();
+  const input = card.getByLabel("Write a comment", { exact: true });
+  await expect(input).toBeFocused();
+  await expect(card.locator(".nw-comment-thread")).toHaveCount(3);
+  await expect(page).toHaveURL(url);
+  expect(commentReads).toBe(1);
+  await card
+    .getByRole("button", { name: "View more comments", exact: true })
+    .click();
+  await expect(card.getByText("Site detail 4", { exact: true })).toBeVisible();
+  await input.fill("Keep this draft while I read the feed.");
+  await card
+    .getByRole("button", { name: "Close comments", exact: true })
+    .click();
+  await expect(input).toHaveCount(0);
+  await expect(
+    card.getByRole("button", { name: "Read 4 comments", exact: true }),
+  ).toBeFocused();
+  await card
+    .getByRole("button", { name: "View all 4 comments", exact: true })
+    .click();
+  await expect(input).toHaveValue("Keep this draft while I read the feed.");
+  await expect(
+    card.getByRole("status", { name: "Loading comments", exact: true }),
+  ).toHaveCount(0);
+  await input.press("Enter");
+  await expect(
+    card.getByRole("button", { name: "Read 5 comments", exact: true }),
+  ).toBeVisible();
+  const comment = card
+    .locator(".nw-comment")
+    .filter({ hasText: "Keep this draft while I read the feed." });
+  await comment.getByRole("button", { name: "Reply", exact: true }).click();
+  await card
+    .getByLabel("Write a reply", { exact: true })
+    .fill("The installation is ready.");
+  await card.getByLabel("Write a reply", { exact: true }).press("Enter");
+  await expect(
+    card.getByRole("button", { name: "Read 6 comments", exact: true }),
+  ).toBeVisible();
+  await other
+    .getByRole("button", { name: "Read comments", exact: true })
+    .click();
+  await expect(
+    other.getByLabel("Write a comment", { exact: true }),
+  ).toBeFocused();
+  await expect(input).not.toBeFocused();
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await card
+      .getByRole("button", { name: "Read 6 comments", exact: true })
+      .click();
+    await expect(input).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    await expect(page).toHaveURL(url);
+    await page.screenshot({
+      path: test.info().outputPath(`inline-comments-${width}.png`),
+    });
+  }
+  await page.reload();
+  await card
+    .getByRole("button", { name: "Read 6 comments", exact: true })
+    .click();
+  await card
+    .getByRole("button", { name: "View more comments", exact: true })
+    .click();
+  await expect(
+    card.getByText("The installation is ready.", { exact: true }),
+  ).toBeVisible();
+});
+
 test("Compact comments support mentions, multiline text and phone editing", async ({
   page,
   request,
@@ -624,6 +742,35 @@ test("Hosts configure the only post types shown to members, and published labels
   await expect(
     page.getByRole("button", { name: "Read 1 comment", exact: true }),
   ).toContainText("1");
+  await openReady(page, `/network/communities/${f.community.id}`);
+  const communityUrl = page.url();
+  const row = page
+    .locator(".nc-discussion")
+    .filter({ hasText: "Two pallets needed in Ohio" });
+  await row
+    .getByRole("button", { name: "Read 1 comment", exact: true })
+    .click();
+  await expect(page).toHaveURL(communityUrl);
+  await expect(
+    row.getByLabel("Write a comment", { exact: true }),
+  ).toBeFocused();
+  await row
+    .getByLabel("Write a comment", { exact: true })
+    .fill("Any brand preference?");
+  await row.getByLabel("Write a comment", { exact: true }).press("Enter");
+  await expect(
+    row.getByRole("button", { name: "Read 2 comments", exact: true }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await row
+    .getByRole("button", { name: "Read 2 comments", exact: true })
+    .click();
+  await expect(
+    row.getByLabel("Write a comment", { exact: true }),
+  ).toBeFocused();
+  await page.screenshot({
+    path: test.info().outputPath("community-inline-comments-390.png"),
+  });
 });
 
 test("Composer attachment controls never publish and edited posts warn before leaving", async ({
@@ -755,10 +902,25 @@ test("MP4 upload resumes failed parts, publishes and plays", async ({
   await expect(page).toHaveURL(/\/network\/posts\//);
   const video = page.locator(".nw-post-detail video");
   await expect(video).toBeVisible();
-  await video.evaluate(async (v: HTMLVideoElement) => {
-    v.muted = true;
-    await v.play();
-  });
+  await expect(video).not.toHaveAttribute("controls");
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused && v.muted))
+    .toBe(true);
+  await page.getByRole("button", { name: "Unmute video", exact: true }).click();
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.muted))
+    .toBe(false);
+  await page.getByRole("button", { name: "Pause video", exact: true }).click();
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused))
+    .toBe(true);
+  await page
+    .getByRole("slider", { name: "Video progress", exact: true })
+    .fill("0.5");
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeCloseTo(0.5, 1);
+  await page.getByRole("button", { name: "Play video", exact: true }).click();
   await expect
     .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
     .toBeGreaterThan(0);
@@ -842,4 +1004,112 @@ test("Photo selection order survives parallel uploads and photo adjustments", as
       ),
     ).toEqual(["first.jpg", "second.jpg"]);
   }
+});
+
+test("Video autoplay follows visibility and respects manual pause and reduced motion", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  await fixture(request, baseURL!);
+  const upload = await request.post(
+    "/api/network-v2/files?name=visibility.mp4",
+    {
+      headers: { "content-type": "video/mp4" },
+      data: await readFile("tests/fixtures/clip.mp4"),
+    },
+  );
+  expect(upload.ok()).toBeTruthy();
+  const { file } = await upload.json();
+  const ids: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const response = await request.post("/api/network-v2/posts", {
+      data: {
+        client_id: randomUUID(),
+        kind: "post",
+        body: `Video visibility check ${i}`,
+        file_ids: [file.id],
+        comments_open: true,
+      },
+    });
+    expect(response.ok()).toBeTruthy();
+    ids.push((await response.json()).post.id);
+  }
+  await page.context().addCookies((await request.storageState()).cookies);
+  await page.setViewportSize({ width: 1366, height: 844 });
+  await openReady(page, "/network");
+  const first = page
+    .locator(".nw-post")
+    .filter({ hasText: "Video visibility check 3" });
+  const last = page
+    .locator(".nw-post")
+    .filter({ hasText: "Video visibility check 0" });
+  const video = first.locator("video"),
+    lastVideo = last.locator("video");
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused && v.muted))
+    .toBe(true);
+  await lastVideo.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => lastVideo.evaluate((v: HTMLVideoElement) => !v.paused))
+    .toBe(true);
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused))
+    .toBe(true);
+  expect(
+    await page
+      .locator(".nw-post video")
+      .evaluateAll(
+        (videos: HTMLVideoElement[]) => videos.filter((v) => !v.paused).length,
+      ),
+  ).toBe(1);
+  await last.getByRole("button", { name: "Pause video", exact: true }).click();
+  await video.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused))
+    .toBe(true);
+  await lastVideo.scrollIntoViewIfNeeded();
+  await expect(
+    last.getByRole("button", { name: "Play video", exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused))
+    .toBe(true);
+  await last
+    .getByRole("button", {
+      name: "Open visibility.mp4 full screen",
+      exact: true,
+    })
+    .click();
+  await expect
+    .poll(() => page.evaluate(() => !!document.fullscreenElement))
+    .toBe(true);
+  await last
+    .getByRole("button", { name: "Exit video full screen", exact: true })
+    .click();
+  await expect
+    .poll(() => page.evaluate(() => !!document.fullscreenElement))
+    .toBe(false);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReady(page, `/network/posts/${ids[0]}`);
+  const phoneVideo = page.locator(".nw-post video");
+  await expect
+    .poll(() => phoneVideo.evaluate((v: HTMLVideoElement) => v.readyState >= 1))
+    .toBe(true);
+  expect(await phoneVideo.evaluate((v: HTMLVideoElement) => v.paused)).toBe(
+    true,
+  );
+  await page.getByRole("button", { name: "Play video", exact: true }).click();
+  await expect
+    .poll(() => phoneVideo.evaluate((v: HTMLVideoElement) => !v.paused))
+    .toBe(true);
+  await page.screenshot({
+    path: test.info().outputPath("video-controls-390.png"),
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
 });

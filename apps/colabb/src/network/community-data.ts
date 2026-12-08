@@ -90,6 +90,9 @@ export type CommunityReport = {
 };
 export type CommunityPost = {
   id: string;
+  community_id?: string;
+  comments_open?: boolean;
+  can_comment?: boolean;
   title: string;
   body: string;
   kind: string;

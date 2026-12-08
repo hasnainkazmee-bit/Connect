@@ -1,4 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowDown,
@@ -25,6 +31,8 @@ import {
 import { useApp } from "../context";
 import { usePageGuard } from "../page-navigation";
 import { networkApi, networkPost, networkPatch } from "./client";
+import { PostComments } from "./comments";
+import type { NetworkBootstrap } from "./types";
 import {
   communityDate,
   communityError,
@@ -46,6 +54,7 @@ import {
 import "./community.css";
 
 export type CommunityProps = {
+  viewer?: NetworkBootstrap["viewer"];
   path: string;
   onNavigate: (to: string) => void;
   onCompose: (options: { communityId?: string; topicId?: string }) => void;
@@ -912,6 +921,8 @@ function CommunityDetail({
                   key={p.id}
                   post={p}
                   onOpen={() => props.onPost(p.id)}
+                  viewer={props.viewer}
+                  onNavigate={props.onNavigate}
                 />
               ))}
             </div>
@@ -932,10 +943,19 @@ function CommunityDetail({
 export function DiscussionRow({
   post: p,
   onOpen,
+  viewer,
+  onNavigate,
 }: {
   post: CommunityPost;
   onOpen: () => void;
+  viewer?: NetworkBootstrap["viewer"];
+  onNavigate?: (path: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const [focusRequest, setFocusRequest] = useState(0);
+  const [count, setCount] = useState(p.comment_count);
+  const commentButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => setCount(p.comment_count), [p.comment_count]);
   const kind =
     p.post_type_label ||
     (p.kind === "question"
@@ -989,13 +1009,43 @@ export function DiscussionRow({
             {p.author.name} <span aria-hidden="true">·</span>{" "}
             <CompanyLink company={p.company} />
           </span>
-          <button onClick={onOpen}>
+          <button
+            ref={commentButton}
+            aria-label={`Read ${count} ${count === 1 ? "comment" : "comments"}`}
+            aria-expanded={viewer ? open : undefined}
+            aria-controls={open ? `comments-${p.id}` : undefined}
+            onClick={() => {
+              if (!viewer) return onOpen();
+              setOpen(true);
+              setFocusRequest((n) => n + 1);
+            }}
+          >
             <MessageCircle size={15} />
-            {p.comment_count} {p.comment_count === 1 ? "reply" : "replies"}
+            {count} {count === 1 ? "reply" : "replies"}
             <span aria-hidden="true">·</span>
             <time dateTime={p.created_at}>{communityTime(p.created_at)}</time>
           </button>
         </footer>
+        {open && viewer && onNavigate && (
+          <PostComments
+            key={`${p.id}:${viewer.company?.id || "none"}`}
+            post={{
+              ...p,
+              comment_count: count,
+              comments_open: p.comments_open !== false,
+              can_comment: !!p.can_comment,
+            }}
+            viewer={viewer}
+            inline
+            focusRequest={focusRequest}
+            onNavigate={onNavigate}
+            onCountChange={(delta) => setCount((n) => Math.max(0, n + delta))}
+            onClose={() => {
+              setOpen(false);
+              commentButton.current?.focus({ preventScroll: true });
+            }}
+          />
+        )}
       </div>
     </article>
   );

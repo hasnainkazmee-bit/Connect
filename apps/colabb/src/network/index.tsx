@@ -218,6 +218,7 @@ export function NetworkPage() {
       ["compose", "files"].includes(parts[0]) ||
       (parts[0] === "posts" && !!parts[2]);
   const communityProps: CommunityProps = {
+    viewer: data.viewer,
     path,
     onNavigate: go,
     onCompose,
@@ -515,7 +516,9 @@ export function NetworkPage() {
         {mobileNavigation}
         <main
           className="nw-main nw-content"
-          onScroll={(event) => scrolls.current.set(path, event.currentTarget.scrollTop)}
+          onScroll={(event) =>
+            scrolls.current.set(path, event.currentTarget.scrollTop)
+          }
           ref={content}
           tabIndex={-1}
           aria-label="Network content"
