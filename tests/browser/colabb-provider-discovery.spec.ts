@@ -176,7 +176,7 @@ for (const viewport of windows) {
       .click();
     const filters = page.getByRole("region", { name: "Company filters" });
     await expect(
-      page.getByLabel("Company type", { exact: true }),
+      page.getByRole("combobox", { name: "Company type", exact: true }),
     ).toBeVisible();
 
     const geometry = await page.evaluate(() => {
@@ -197,7 +197,10 @@ for (const viewport of windows) {
         ),
         cards: Array.from(
           document.querySelectorAll(".cd-company:not(.market-skeleton)"),
-        ).map((element) => element.getBoundingClientRect().toJSON()),
+        ).map((element) => ({
+          ...element.getBoundingClientRect().toJSON(),
+          identityLeft: element.querySelector(".company-card-identity")!.getBoundingClientRect().left,
+        })),
       };
     });
     expect(geometry.overflow).toBeLessThanOrEqual(1);
@@ -221,6 +224,9 @@ for (const viewport of windows) {
     expect(geometry.cards[1].top).toBeGreaterThanOrEqual(geometry.cards[0].bottom);
     expect(geometry.cards[0].left).toBeCloseTo(geometry.cards[1].left, 0);
     expect(geometry.cards[0].width).toBeCloseTo(geometry.cards[1].width, 0);
+    for (const card of geometry.cards) {
+      expect(card.identityLeft - card.left).toBeGreaterThanOrEqual(16);
+    }
 
     // Participation, type and geography all filter the real paginated endpoint.
     const participation = page.getByRole("group", { name: "Company participation" });
@@ -230,11 +236,11 @@ for (const viewport of windows) {
     await participation.getByRole("button", { name: "All companies", exact: true }).click();
     await expect(cards).toHaveCount(2);
     await page
-      .getByLabel("Company type", { exact: true })
+      .getByRole("combobox", { name: "Company type", exact: true })
       .selectOption("Contractor");
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText(names[1]);
-    await page.getByLabel("Company type", { exact: true }).selectOption("");
+    await page.getByRole("combobox", { name: "Company type", exact: true }).selectOption("");
     await expect(cards).toHaveCount(2);
     await page
       .getByRole("searchbox", { name: "Service area", exact: true })

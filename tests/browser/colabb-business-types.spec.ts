@@ -135,7 +135,7 @@ test("New company requires a type, editor keeps legacy values, and discovery use
     .getByRole("button", { name: /^Create a company/ })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Create your company", exact: true }),
+    page.getByRole("heading", { name: "Add your company.", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const field = page.getByRole("combobox", {
@@ -146,9 +146,11 @@ test("New company requires a type, editor keeps legacy values, and discovery use
   await page
     .getByLabel("Company name", { exact: true })
     .fill("Software company " + randomUUID());
+  await page.getByLabel("Based in", { exact: true }).fill("Cleveland, OH");
+  await page.getByRole("checkbox", { name: "I’m authorized to create and manage this company’s profile." }).check();
   let submissions = 0;
   page.on("request", (r) => {
-    if (new URL(r.url()).pathname === "/api/companies" && r.method() === "POST")
+    if (new URL(r.url()).pathname === "/api/onboarding/company" && r.method() === "POST")
       submissions++;
   });
   await page
@@ -161,7 +163,7 @@ test("New company requires a type, editor keeps legacy values, and discovery use
     .getByRole("button", { name: "Create company", exact: true })
     .click();
   await expect(
-    page.getByText("Your company profile is ready to complete.", {
+    page.getByRole("heading", { name: "What’s next for your company?",
       exact: true,
     }),
   ).toBeVisible();
