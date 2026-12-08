@@ -119,7 +119,7 @@
   color: var(--nw-muted);
   background: #f5f5f5;
 }
-.nw-suggestions > p {
+.nw-suggestions > h2 + p {
   display: none;
 }
 .nw-suggestion {
