@@ -520,7 +520,7 @@ for (const size of [Math.floor(6.5 * 1024 * 1024), 101 * 1024 * 1024]) {
     kind: "post",
     body: "Video upload check.",
     file_ids: [mp4.id],
-    media_format: "16:9",
+    media_format: "4:5",
     comments_open: true,
   });
   assert.equal(published.files[0].size_bytes, size);
