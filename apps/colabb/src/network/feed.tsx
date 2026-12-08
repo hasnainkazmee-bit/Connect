@@ -27,6 +27,10 @@ import { CompanyLogo, NetworkState, companyPath } from "./common";
 import { MentionText } from "./mentions";
 import { NetworkMedia } from "./media";
 import { PostComments } from "./comments";
+import {
+  FeedCompanyRecommendations,
+  useRecommendationPosition,
+} from "./recommendations";
 import type {
   NetworkAttachment,
   NetworkBootstrap,
@@ -459,6 +463,7 @@ export function NetworkFeed({
     [loading, setLoading] = useState(true),
     [more, setMore] = useState(false),
     [error, setError] = useState("");
+  const suggestedAfter = useRecommendationPosition();
   const query = new URLSearchParams({
     limit: "20",
     ...(mode === "saved" ? { saved: "true" } : {}),
@@ -590,15 +595,28 @@ export function NetworkFeed({
             />
             {mode === "all" &&
               !companyId &&
-              index === Math.min(1, posts.length - 1) && (
+              index === Math.min(1, posts.length - 1) &&
+              !(suggestedAfter && posts.length < 4) && (
                 <NetworkOpportunities
                   bootstrap={bootstrap}
                   followingOnly={feedTab === "following"}
                 />
               )}
+            {mode === "all" &&
+              !companyId &&
+              suggestedAfter &&
+              index === Math.min(suggestedAfter, posts.length) - 1 && (
+                <FeedCompanyRecommendations />
+              )}
           </Fragment>
         ))
       )}
+      {!loading &&
+        !error &&
+        !posts.length &&
+        mode === "all" &&
+        !companyId &&
+        suggestedAfter && <FeedCompanyRecommendations />}
       {error && posts.length > 0 && (
         <p className="nw-error" role="alert">
           {error}
@@ -621,92 +639,7 @@ export function NetworkFeed({
     </div>
   );
 }
-export function CompanySuggestions({
-  bootstrap,
-  onRefresh,
-}: {
-  bootstrap: NetworkBootstrap;
-  onRefresh: () => void;
-}) {
-  const [following, setFollowing] = useState<string[]>(
-      bootstrap.following_company_ids || [],
-    ),
-    [busy, setBusy] = useState(""),
-    [error, setError] = useState("");
-  useEffect(
-    () => setFollowing(bootstrap.following_company_ids || []),
-    [bootstrap.following_company_ids],
-  );
-  async function toggle(id: string) {
-    setBusy(id);
-    setError("");
-    try {
-      const follow = !following.includes(id);
-      await networkPost(`/companies/${id}/follow`, { following: follow });
-      setFollowing((p) => (follow ? [...p, id] : p.filter((v) => v !== id)));
-      onRefresh();
-    } catch (e) {
-      setError(networkError(e));
-    } finally {
-      setBusy("");
-    }
-  }
-  const suggestions = bootstrap.suggested_companies
-    .filter(
-      (c) => c.id !== bootstrap.viewer.company?.id && !following.includes(c.id),
-    )
-    .slice(0, 3);
-  return (
-    <section className="nw-panel nw-suggestions">
-      <h2>Companies to follow</h2>
-      <p className="nw-muted">Stay close to the work happening in solar.</p>
-      {suggestions.length ? (
-        suggestions.map((company) => (
-          <div className="nw-suggestion" key={company.id}>
-            <Link to={companyPath(company)} aria-label={`Open ${company.name}`}>
-              <CompanyLogo company={company} size={34} />
-            </Link>
-            <Link to={companyPath(company)} className="nw-suggestion-copy">
-              <strong>{company.name}</strong>
-              <small>{company.tagline || company.location}</small>
-            </Link>
-            <button
-              className="nw-button"
-              disabled={busy === company.id}
-              aria-pressed={following.includes(company.id)}
-              onClick={() => toggle(company.id)}
-            >
-              {following.includes(company.id) ? (
-                <>
-                  <Check size={15} />
-                  Following
-                </>
-              ) : (
-                <>
-                  <Plus size={12} />
-                  Follow
-                </>
-              )}
-            </button>
-          </div>
-        ))
-      ) : (
-        <p className="nw-muted">
-          Find companies in the directory and follow their work.
-        </p>
-      )}
-      <Link to="/providers" className="nw-text">
-        Find a company
-        <ArrowUpRight size={15} />
-      </Link>
-      {error && (
-        <p className="nw-error" role="alert">
-          {error}
-        </p>
-      )}
-    </section>
-  );
-}
+export { CompanySuggestions } from "./recommendations";
 
 type FeedJob = {
   id: string;

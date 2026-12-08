@@ -2761,3 +2761,151 @@ body.nw-enabled .app-main {
   padding: 14px 0 0;
   border-top: 1px solid var(--nw-line);
 }
+
+/* Company discovery uses the same post-card rhythm, with quiet controls. */
+.nw-feed-recommendations {
+  padding: 20px;
+  overflow: hidden;
+}
+.nw-feed-recommendations > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+.nw-feed-recommendations h2 {
+  font-size: 19px;
+  line-height: 1.3;
+  margin: 5px 0 6px;
+  letter-spacing: -0.025em;
+}
+.nw-feed-recommendations header p {
+  margin: 0;
+  font-size: 12px;
+  color: #64727b;
+  line-height: 1.5;
+}
+.nw-recommend-eyebrow {
+  color: #9b440b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.nw-recommend-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.nw-recommend-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e1e5e8;
+  border-radius: 12px;
+  background: #fff;
+}
+.nw-recommend-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+.nw-recommend-identity strong {
+  font-size: 14px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 40px;
+}
+.nw-recommend-type {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #697780;
+  min-height: 30px;
+  margin-top: 2px;
+}
+.nw-recommend-type > span {
+  color: #7d878e;
+}
+.nw-recommend-reason {
+  margin: 10px 0 16px;
+  font-size: 12px;
+  line-height: 1.55;
+  min-height: 38px;
+  color: #354e5b;
+  flex: 1;
+}
+.nw-recommend-card .nw-recommend-follow {
+  min-height: 36px;
+  height: 36px;
+  font-size: 12px;
+  background: #fff7f1;
+  border-color: #f6d4bc;
+  color: #893c09;
+  width: 100%;
+  justify-content: center;
+}
+.nw-recommend-card .nw-recommend-follow[aria-pressed="true"] {
+  opacity: 1;
+  color: #5c6b75;
+  background: #f5f6f6;
+  border-color: #e3e6e8;
+}
+.nw-recommend-card .nw-recommend-dismiss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  color: #7e8b92;
+}
+.nw-feed-recommendations > footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #6b7881;
+}
+.nw-feed-recommendations > footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #233e4c;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  align-self: flex-start;
+}
+.nw-suggestion .nw-suggestion-copy small {
+  line-height: 1.5;
+  -webkit-line-clamp: 2;
+}
+@media (max-width: 600px) {
+  .nw-feed-recommendations {
+    padding: 16px;
+  }
+  .nw-recommend-cards {
+    gap: 10px;
+  }
+  .nw-recommend-card {
+    padding: 12px;
+  }
+  .nw-recommend-identity strong {
+    font-size: 13px;
+  }
+  .nw-recommend-reason {
+    font-size: 11px;
+  }
+}

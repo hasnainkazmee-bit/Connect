@@ -1498,3 +1498,57 @@ test("Network engagement reaches the bell and sidebar live with preferences and 
     await actor.dispose();
   }
 });
+
+test("Company recommendations respect feed exposure, persistent feedback and directory follows", async ({page, request, baseURL}) => {
+  const f = await fixture(request, baseURL!);
+  const db = new pg.Pool({connectionString: process.env.DATABASE_URL});
+  try {
+    await db.query("UPDATE companies SET type='Installer',services=ARRAY['Solar installation','Battery storage'],service_areas=ARRAY['Ohio'] WHERE id=$1", [f.company]);
+    for (let i=0; i<8; i++) {
+      const suffix=randomUUID();
+      await db.query(`INSERT INTO companies(slug,name,type,description,services,service_areas,location,logo_url,listing_status)
+        VALUES($1,$2,'Distributor','Battery storage and equipment supply for commercial solar projects.',ARRAY['Battery storage','Equipment supply'],ARRAY['Ohio'],'Columbus, OH',$3,'unclaimed')`,
+        [suffix, `Discovery supplier ${i} ${suffix.slice(0,4)}`, '/assets/demo-logos/demo-westline-electrical-solar.svg']);
+    }
+    for (let i=0; i<7; i++) {
+      expect((await request.post('/api/network-v2/posts',{data:{client_id:randomUUID(),kind:'post',body:`Project update ${i}: installation and commissioning progress from the team.`,file_ids:[],comments_open:true}})).ok()).toBeTruthy();
+    }
+    await page.context().addCookies((await request.storageState()).cookies);
+    await page.setViewportSize({width:1366,height:844});
+    await openReady(page,'/network');
+    const module=page.getByRole('region',{name:'Recommended companies'});
+    await expect(module).toHaveCount(1);
+    const position=await module.evaluate(el => [...el.parentElement!.children].slice(0,[...el.parentElement!.children].indexOf(el)).filter(n=>n.classList.contains('nw-post')).length);
+    expect(position).toBeGreaterThanOrEqual(4);
+    expect(position).toBeLessThanOrEqual(8);
+    const exposures=async()=>Number((await db.query("SELECT count(*) FROM network_recommendation_events WHERE company_id=$1 AND kind='impression'",[f.company])).rows[0].count);
+    expect(await exposures()).toBe(0);
+    await module.scrollIntoViewIfNeeded();
+    await expect.poll(exposures).toBe(1);
+    await expect(module.locator('.nw-recommend-card')).toHaveCount(2);
+    const first=module.locator('.nw-recommend-card').first();
+    const firstName=await first.locator('strong').innerText();
+    const profileHref=await first.locator('.nw-recommend-identity').getAttribute('href');
+    await first.getByRole('button',{name:`Follow ${firstName}`,exact:true}).click();
+    await expect(first.getByRole('button',{name:`Following ${firstName}`,exact:true})).toBeVisible();
+    await expect(page.locator('.nw-context .nw-suggestion strong').filter({hasText:firstName})).toHaveCount(0);
+    const second=module.locator('.nw-recommend-card').nth(1);
+    const secondName=await second.locator('strong').innerText();
+    await second.getByRole('button',{name:`Not interested in ${secondName}`,exact:true}).click();
+    await expect(module.locator('strong').filter({hasText:secondName})).toHaveCount(0);
+    await page.screenshot({path:'.research/stabilization-20261208/recommendations-desktop.png'});
+    await page.setViewportSize({width:390,height:844});
+    await module.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+    expect(await module.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
+    await page.screenshot({path:'.research/stabilization-20261208/recommendations-phone.png'});
+    await page.reload();
+    await expect(page.locator('.nw-post').first()).toBeVisible();
+    await expect(module).toHaveCount(0);
+    const bootstrap=await (await request.get('/api/network-v2/bootstrap')).json();
+    expect(bootstrap.recommendation_policy.eligible).toBe(false);
+    expect(bootstrap.suggested_companies.some((c:{name:string})=>c.name===secondName)).toBe(false);
+    await openReady(page,profileHref!);
+    await expect(page.locator('.company-profile-actions').getByRole('button',{name:'Following',exact:true})).toBeVisible();
+  } finally { await db.end(); }
+});

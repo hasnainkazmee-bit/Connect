@@ -135,6 +135,71 @@ try {
   await call(`/companies/${h.company}/follow`, member, "POST", { following: false });
   assert.equal((await call("/bootstrap", member)).following_company_ids.includes(h.company), false);
   checks++;
+  // Directory profiles are followable before they are claimed. Recommendations
+  // use declared coverage, project needs and personal feedback, not membership.
+  const directoryIds = [];
+  async function directory(name, type, services, areas, location = "Austin, TX") {
+    const id = (await db.query(`INSERT INTO companies(slug,name,type,services,service_areas,location,description,listing_status)
+      VALUES($1,$2,$3,$4,$5,$6,$7,'unclaimed') RETURNING id`, [prefix + "-" + randomUUID(), name, type, services, areas, location, services.join(" ") + " for commercial projects."])).rows[0].id;
+    companies.push(id); directoryIds.push(id); return id;
+  }
+  await db.query("UPDATE companies SET type='Installer',services=ARRAY['Battery storage','Solar installation'],location='Cleveland, OH',service_areas=ARRAY['Ohio'] WHERE id=$1", [h.company]);
+  const localSupplier = await directory("Ohio battery supplier", "Distributor", ["Battery storage", "Equipment supply"], ["Ohio"]);
+  const farSupplier = await directory("Texas battery supplier", "Distributor", ["Battery storage", "Equipment supply"], ["Texas"]);
+  const roofer = await directory("Roofing specialists", "Contractor", ["Roofing"], ["Ohio"]);
+  const recs = async actor => call("/companies?suggested=true&limit=50", actor);
+  let recommendations = await recs(h);
+  const localIndex = recommendations.items.findIndex(c => c.id === localSupplier);
+  assert.ok(localIndex >= 0 && localIndex < recommendations.items.findIndex(c => c.id === farSupplier));
+  assert.match(recommendations.items[localIndex].recommendation_reason, /serves Ohio/);
+  assert.equal(recommendations.items[localIndex].on_colabb, false);
+  assert.equal(recommendations.policy.eligible, true);
+  assert.ok(recommendations.policy.after_posts >= 4 && recommendations.policy.after_posts <= 8);
+  checks += 5;
+  const feedbackId = randomUUID();
+  await call("/recommendations/feedback", h, "POST", {id:feedbackId,kind:"impression",company_ids:[localSupplier,farSupplier]});
+  await call("/recommendations/feedback", h, "POST", {id:feedbackId,kind:"impression",company_ids:[localSupplier,farSupplier]});
+  recommendations = await recs(h);
+  assert.equal(recommendations.policy.eligible, false, "Refresh respects impression cooldown");
+  assert.ok(!recommendations.feed_items.some(c => c.id === localSupplier), "Seen companies do not repeat in-feed");
+  assert.equal((await db.query("SELECT count(*)::int n FROM network_recommendation_events WHERE user_id=$1 AND kind='impression'",[h.user])).rows[0].n,1);
+  await call("/recommendations/feedback", h, "POST", {id:randomUUID(),kind:"dismiss",company_ids:[farSupplier]});
+  assert.ok(!(await recs(h)).items.some(c => c.id === farSupplier));
+  assert.ok((await recs(teammate)).items.some(c => c.id === farSupplier), "Dismissal stays personal");
+  checks += 5;
+  await call(`/companies/${localSupplier}/follow`, h, "POST", {following:true});
+  assert.ok((await call("/bootstrap",h)).following_company_ids.includes(localSupplier));
+  await db.query("UPDATE companies SET listing_status='managed' WHERE id=$1",[localSupplier]);
+  await db.query("INSERT INTO memberships(user_id,company_id,role) VALUES($1,$2,'owner')",[h.user,localSupplier]);
+  assert.ok((await call("/bootstrap",h)).following_company_ids.includes(localSupplier), "Claiming the same profile retains followers");
+  await db.query("INSERT INTO blocks(blocker_id,blocked_id) VALUES($1,$2)",[h.company,roofer]);
+  assert.ok(!(await recs(h)).items.some(c => c.id === roofer));
+  await call(`/companies/${roofer}/follow`,h,"POST",{following:true},400);
+  await db.query("DELETE FROM blocks WHERE blocker_id=$1 AND blocked_id=$2",[h.company,roofer]);
+  await db.query("UPDATE companies SET profile_archived_at=now() WHERE id=$1",[roofer]);
+  assert.ok(!(await recs(h)).items.some(c => c.id === roofer), "Cached profiles cannot expose archived companies");
+  await db.query("UPDATE companies SET profile_archived_at=NULL WHERE id=$1",[roofer]);
+  await db.query("UPDATE companies SET type='Other',services='{}',description='',location='',service_areas='{}' WHERE id=$1",[other.company]);
+  const project = (await db.query("INSERT INTO jobs(hiring_company_id,author_id,title,description,trade,location) VALUES($1,$2,'Roof replacement project','Roofing shingles and commercial roof replacement.','roofing','Ohio') RETURNING id",[other.company,other.user])).rows[0].id;
+  jobs.push(project);
+  const projectRecs = await recs(other);
+  assert.equal(projectRecs.items.find(c=>directoryIds.includes(c.id)).id,roofer,"Open project needs change relevant suppliers");
+  checks += 5;
+  const personal = await account("Personal follower",h.company,"member",{individual:true});
+  await db.query("DELETE FROM memberships WHERE user_id=$1",[personal.user]);
+  await db.query("UPDATE sessions SET company_id=NULL WHERE user_id=$1",[personal.user]);
+  await call(`/companies/${farSupplier}/follow`,personal,"POST",{following:true});
+  assert.ok((await call("/bootstrap",personal)).following_company_ids.includes(farSupplier));
+  checks++;
+  // Rolling caps and backoff survive sessions and cannot be reset by refresh.
+  await db.query("INSERT INTO network_recommendation_events(user_id,id,company_id,kind,created_at) SELECT $1,gen_random_uuid(),$2,'impression',now()-make_interval(hours=>n) FROM generate_series(2,4) n",[teammate.user,teammate.company]);
+  assert.equal((await recs(teammate)).policy.eligible,false,"Three daily modules cap the feed");
+  await db.query("UPDATE network_recommendation_events SET created_at=now()-interval '25 hours' WHERE user_id=$1",[teammate.user]);
+  assert.equal((await recs(teammate)).policy.eligible,true,"Old exposures expire");
+  await db.query("INSERT INTO network_recommendation_events(user_id,id,company_id,kind,created_at) SELECT $1,gen_random_uuid(),$2,'dismiss',now()-make_interval(days=>n) FROM generate_series(2,3) n",[teammate.user,teammate.company]);
+  assert.equal((await recs(teammate)).policy.eligible,false,"Repeated dismissals produce a week of quiet");
+  await db.query("DELETE FROM network_recommendation_events WHERE user_id=$1",[teammate.user]);
+  checks+=3;
   // Following always includes the active company's own updates, even before
   // anyone follows another company. Follow preferences remain personal, and
   // the same hidden-post and chronological-order rules still apply.

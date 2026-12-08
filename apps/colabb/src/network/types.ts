@@ -10,6 +10,9 @@ export type NetworkCompany = {
   is_demo?: boolean;
   listing_status?: "managed" | "unclaimed";
   on_colabb?: boolean;
+  type?: string;
+  services?: string[];
+  recommendation_reason?: string;
 };
 export type NetworkPerson = { id: string; name: string };
 export type NetworkAttachment = {
@@ -180,6 +183,13 @@ export type NetworkBootstrap = {
   };
   communities: NetworkCommunity[];
   suggested_companies: NetworkCompany[];
+  feed_suggested_companies?: NetworkCompany[];
+  recommendation_policy?: {
+    eligible: boolean;
+    after_posts: number;
+    max_per_visit: number;
+    max_per_day: number;
+  };
   following_company_ids: string[];
   draft_count: number;
   unread_count: number;

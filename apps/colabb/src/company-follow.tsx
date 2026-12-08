@@ -17,9 +17,11 @@ export function useCompanyFollowing() {
   const scope = `${session.user?.id || ""}:${session.activeCompanyId || ""}`;
   const currentScope = useRef(scope);
   currentScope.current = scope;
-  const data = bootstrap.data?.viewer.id === session.user?.id &&
+  const data =
+    bootstrap.data?.viewer.id === session.user?.id &&
     (bootstrap.data?.viewer.company?.id || null) === session.activeCompanyId
-    ? bootstrap.data : null;
+      ? bootstrap.data
+      : null;
   async function toggle(id: string) {
     if (!session.user) {
       signIn(location.pathname + location.search + location.hash);
@@ -37,24 +39,34 @@ export function useCompanyFollowing() {
       toast("Verify your email before following companies.");
       return;
     }
-    if (session.user.account_type === "individual" || !data.viewer.company) {
+    if (session.user.account_type === "individual" && data.viewer.company) {
       toast("Switch to a company account to follow companies.");
       return;
     }
-    if (data.viewer.company.id === id) return;
+    if (data.viewer.company?.id === id) return;
     const following = !data.following_company_ids.includes(id);
     const requestScope = scope;
     setBusy(id);
     try {
-      await networkPost(`/companies/${encodeURIComponent(id)}/follow`, { following });
+      await networkPost(`/companies/${encodeURIComponent(id)}/follow`, {
+        following,
+      });
       if (currentScope.current !== requestScope) return;
-      bootstrap.setData(current => current ? {
-        ...current,
-        following_company_ids: following
-          ? [...new Set([...current.following_company_ids, id])]
-          : current.following_company_ids.filter(value => value !== id),
-      } : current);
-      toast(following ? "Company followed. Its posts will appear in your Network feed." : "Company unfollowed.");
+      bootstrap.setData((current) =>
+        current
+          ? {
+              ...current,
+              following_company_ids: following
+                ? [...new Set([...current.following_company_ids, id])]
+                : current.following_company_ids.filter((value) => value !== id),
+            }
+          : current,
+      );
+      toast(
+        following
+          ? "Company followed. Its posts will appear in your Network feed."
+          : "Company unfollowed.",
+      );
     } catch (error) {
       if (currentScope.current === requestScope) toast(networkError(error));
     } finally {

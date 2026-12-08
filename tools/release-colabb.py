@@ -29,7 +29,7 @@ NETWORK_TABLES = (
     'network_administrators', 'network_communities', 'network_members', 'network_invitations',
     'network_posts', 'network_files', 'network_post_files', 'network_drafts',
     'network_post_states', 'network_follows', 'network_comments', 'network_reports',
-    'network_moderation_log', 'network_notification_preferences',
+    'network_moderation_log', 'network_notification_preferences', 'network_recommendation_events',
 )
 NETWORK_FUNCTIONS = (
     'network_can_read_community(uuid,uuid,boolean)',

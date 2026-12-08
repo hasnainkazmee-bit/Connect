@@ -576,7 +576,7 @@ function CompanyCard({
           <Link className="cd-button cd-view-company" to={href}>
             View company <Icon name="arrow-right" size={18} />
           </Link>
-          {c.on_colabb && c.id !== ownCompanyId && (
+          {c.id !== ownCompanyId && (
             <button className="company-wide-follow" aria-pressed={following}
               disabled={followDisabled} onClick={onFollow}>
               {following ? <Check size={15} /> : <Plus size={15} />}

@@ -8,6 +8,8 @@ mod communities;
 mod fields;
 #[path = "network_posts.rs"]
 mod posts;
+#[path = "network_recommendations.rs"]
+mod recommendations;
 
 pub(super) struct Context {
     pub actor: Actor,
@@ -272,7 +274,7 @@ async fn bootstrap(State(app): State<Arc<App>>, headers: HeaderMap) -> Result<Js
     for id in ids {
         comm.push(communities::access(&app, &id, &c).await?);
     }
-    let following:Vec<String>=sqlx::query_scalar("SELECT followed_company_id::text FROM network_follows WHERE user_id=$1::uuid AND company_id=$2::uuid LIMIT 1000").bind(&c.actor.user).bind(c.actor.company.as_deref()).fetch_all(&app.db).await?;
+    let following:Vec<String>=sqlx::query_scalar("SELECT followed_company_id::text FROM network_follows WHERE user_id=$1::uuid AND company_id=$2::uuid UNION SELECT company_id::text FROM individual_follows WHERE user_id=$1::uuid AND $2::uuid IS NULL LIMIT 1000").bind(&c.actor.user).bind(c.actor.company.as_deref()).fetch_all(&app.db).await?;
     let suggested = companies_query(
         &app,
         &c,
@@ -292,15 +294,17 @@ async fn bootstrap(State(app): State<Arc<App>>, headers: HeaderMap) -> Result<Js
     .fetch_one(&app.db)
     .await?;
     Ok(Json(
-        json!({"viewer":{"id":user["id"],"name":user["name"],"email_verified":c.actor.verified,"company":company,"can_publish":writer(&c,true).is_ok(),"can_host":writer(&c,true).is_ok(),"is_platform_admin":c.is_admin},"communities":comm,"suggested_companies":suggested["items"],"following_company_ids":following,"unread_count":unread,"draft_count":drafts}),
+        json!({"viewer":{"id":user["id"],"name":user["name"],"email_verified":c.actor.verified,"company":company,"can_publish":writer(&c,true).is_ok(),"can_host":writer(&c,true).is_ok(),"is_platform_admin":c.is_admin},"communities":comm,"suggested_companies":suggested["items"],"feed_suggested_companies":suggested["feed_items"],"recommendation_policy":suggested["policy"],"following_company_ids":following,"unread_count":unread,"draft_count":drafts}),
     ))
 }
 async fn companies_query(app: &App, c: &Context, s: &Search) -> Result<Value> {
-    // Only maintained company pages can publish/follow Network content.
+    if s.suggested.unwrap_or(false) {
+        return recommendations::suggestions(app, c, s.limit() as usize).await;
+    }
     let cursor = s.cursor.unwrap_or(0).max(0);
     let limit = s.limit();
-    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT ({}||jsonb_build_object('following',EXISTS(SELECT 1 FROM network_follows f WHERE f.followed_company_id=co.id AND f.user_id=$2::uuid AND f.company_id=$3::uuid),'sequence',row_number))::text FROM (SELECT co.*,row_number() OVER(ORDER BY CASE WHEN $7 THEN completeness.score ELSE 0 END DESC NULLS LAST,co.name,co.id) AS row_number FROM companies co LEFT JOIN provider_directory_completeness completeness ON completeness.company_id=co.id WHERE co.is_demo=$1 AND co.profile_archived_at IS NULL AND co.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=co.id) AND co.name ILIKE $4 AND (NOT $7 OR (length(trim(co.description))>=60 AND co.logo_url<>'' AND co.website<>'' AND co.location<>'' AND EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=co.id AND u.email_verified_at IS NOT NULL)))) co WHERE row_number>$5 AND co.id IS DISTINCT FROM $3::uuid AND (NOT $7 OR NOT EXISTS(SELECT 1 FROM network_follows f WHERE f.followed_company_id=co.id AND f.user_id=$2::uuid AND f.company_id=$3::uuid)) ORDER BY row_number LIMIT $6",company_sql("co")))
-        .bind(c.is_demo).bind(&c.actor.user).bind(c.actor.company.as_deref()).bind(s.query()?).bind(cursor).bind(limit).bind(s.suggested.unwrap_or(false)).fetch_all(&app.db).await?;
+    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT ({}||jsonb_build_object('listing_status',co.listing_status,'following',(EXISTS(SELECT 1 FROM network_follows f WHERE f.followed_company_id=co.id AND f.user_id=$2::uuid AND f.company_id=$3::uuid) OR ($3::uuid IS NULL AND EXISTS(SELECT 1 FROM individual_follows f WHERE f.user_id=$2::uuid AND f.company_id=co.id))),'sequence',row_number))::text FROM (SELECT co.*,row_number() OVER(ORDER BY co.name,co.id) AS row_number FROM companies co WHERE co.is_demo=$1 AND co.profile_archived_at IS NULL AND co.name ILIKE $4 AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=$3::uuid AND b.blocked_id=co.id) OR (b.blocked_id=$3::uuid AND b.blocker_id=co.id))) co WHERE row_number>$5 AND co.id IS DISTINCT FROM $3::uuid ORDER BY row_number LIMIT $6",company_sql("co")))
+        .bind(c.is_demo).bind(&c.actor.user).bind(c.actor.company.as_deref()).bind(s.query()?).bind(cursor).bind(limit).fetch_all(&app.db).await?;
     Ok(page(json_rows(rows)?, limit))
 }
 async fn companies(
@@ -318,20 +322,43 @@ async fn follow(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     let c = context(&app, &headers).await?;
-    let company = writer(&c, false)?;
-    checked_id(&id)?;
-    let valid:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM companies co WHERE id=$1::uuid AND is_demo=$2 AND profile_archived_at IS NULL AND listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=co.id))").bind(&id).bind(c.is_demo).fetch_one(&app.db).await?;
-    if !valid || id == company {
-        return Err(bad("Choose another company on Colabb."));
-    }
-    if v["following"]
-        .as_bool()
-        .ok_or_else(|| bad("Choose a follow setting."))?
+    // Targets include unclaimed directory listings. Claiming preserves their ID.
+    if !c.actor.verified
+        || c.profile_archived
+        || (c.actor.company.is_some() && c.actor.account_type != "company")
     {
-        sqlx::query("INSERT INTO network_follows(user_id,company_id,followed_company_id) VALUES($1::uuid,$2::uuid,$3::uuid) ON CONFLICT DO NOTHING").bind(&c.actor.user).bind(company).bind(id).execute(&app.db).await?;
-    } else {
-        sqlx::query("DELETE FROM network_follows WHERE user_id=$1::uuid AND company_id=$2::uuid AND followed_company_id=$3::uuid").bind(&c.actor.user).bind(company).bind(id).execute(&app.db).await?;
+        return Err(forbidden());
     }
+    let company = c.actor.company.as_deref();
+    checked_id(&id)?;
+    let valid:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM companies co WHERE id=$1::uuid AND is_demo=$2 AND profile_archived_at IS NULL AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=$3::uuid AND b.blocked_id=co.id) OR (b.blocked_id=$3::uuid AND b.blocker_id=co.id)))").bind(&id).bind(c.is_demo).bind(company).fetch_one(&app.db).await?;
+    if !valid || Some(id.as_str()) == company {
+        return Err(bad("Choose another available company."));
+    }
+    let following = v["following"]
+        .as_bool()
+        .ok_or_else(|| bad("Choose a follow setting."))?;
+    let mut tx = app.db.begin().await?;
+    let affected = if let Some(company) = company {
+        if following {
+            sqlx::query("INSERT INTO network_follows(user_id,company_id,followed_company_id) VALUES($1::uuid,$2::uuid,$3::uuid) ON CONFLICT DO NOTHING").bind(&c.actor.user).bind(company).bind(&id).execute(&mut *tx).await?.rows_affected()
+        } else {
+            sqlx::query("DELETE FROM network_follows WHERE user_id=$1::uuid AND company_id=$2::uuid AND followed_company_id=$3::uuid").bind(&c.actor.user).bind(company).bind(&id).execute(&mut *tx).await?.rows_affected()
+        }
+    } else if following {
+        sqlx::query("INSERT INTO individual_follows(user_id,company_id) VALUES($1::uuid,$2::uuid) ON CONFLICT DO NOTHING").bind(&c.actor.user).bind(&id).execute(&mut *tx).await?.rows_affected()
+    } else {
+        sqlx::query("DELETE FROM individual_follows WHERE user_id=$1::uuid AND company_id=$2::uuid")
+            .bind(&c.actor.user)
+            .bind(&id)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected()
+    };
+    if following && affected > 0 {
+        sqlx::query("INSERT INTO network_recommendation_events(user_id,id,company_id,kind,company_ids) VALUES($1::uuid,gen_random_uuid(),$2::uuid,'follow',ARRAY[$3::uuid])").bind(&c.actor.user).bind(company).bind(&id).execute(&mut *tx).await?;
+    }
+    tx.commit().await?;
     Ok(Json(json!({"ok":true})))
 }
 async fn mentions(
@@ -412,6 +439,10 @@ pub(super) fn routes() -> Router<Arc<App>> {
     Router::new()
         .route("/network-v2/bootstrap", get(bootstrap))
         .route("/network-v2/companies", get(companies))
+        .route(
+            "/network-v2/recommendations/feedback",
+            post(recommendations::feedback),
+        )
         .route("/network-v2/companies/{id}/follow", post(follow))
         .route("/network-v2/mentions", get(mentions))
         .route("/network-v2/notifications", get(notifications))

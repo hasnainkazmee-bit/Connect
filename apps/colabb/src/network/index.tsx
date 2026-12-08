@@ -1,3 +1,4 @@
+import { CompanyRecommendationsProvider } from "./recommendations";
 import {
   lazy,
   Suspense,
@@ -431,147 +432,160 @@ export function NetworkPage() {
     </nav>
   );
   return (
-    <div className="nw-root">
-      <div
-        className={`nw-workspace nw-approved-shell ${isFeed ? "nw-feed-workspace" : ""} ${rfpArea ? "nw-rfp-workspace" : ""}`}
-      >
-        <aside className="nw-sidebar nw-panel">
-          {data.viewer.company && (
-            <Link
-              className="nw-sidebar-identity"
-              to={companyPath(data.viewer.company)}
-            >
-              <CompanyLogo company={data.viewer.company} size={40} />
-              <span>
-                <strong>{data.viewer.company.name}</strong>
-                <small>
-                  {data.viewer.company.tagline || "Your working network"}
-                </small>
-              </span>
-            </Link>
-          )}
-          <h2 className="nw-sr">Network</h2>
-          <nav aria-label="Network">
-            {navItems.slice(0, 4).map(({ to, label, icon: Icon }) => (
-              <button
-                key={to}
-                className="nw-side-link"
-                aria-current={active(to) ? "page" : undefined}
-                onClick={() => go(to)}
-              >
-                <Icon size={18} />
-                <span>{label}</span>
-              </button>
-            ))}
-          </nav>
-          <div className="nw-side-section">
-            <h3>Your communities</h3>
-            {data.communities.length ? (
-              data.communities.map((c) => (
-                <button
-                  className="nw-side-link"
-                  key={c.id}
-                  aria-current={
-                    path.startsWith(`/communities/${c.id}`) ? "page" : undefined
-                  }
-                  onClick={() => go(`/communities/${c.id}`)}
-                >
-                  <Users size={18} />
-                  <span>
-                    {c.name}
-                    {c.membership?.status === "pending" && (
-                      <small>Request pending</small>
-                    )}
-                  </span>
-                </button>
-              ))
-            ) : (
-              <p className="nw-muted">Join a community to keep it here.</p>
-            )}
-          </div>
-          <div className="nw-side-section nw-side-tools">
-            {data.viewer.can_host && (
-              <button
-                className="nw-side-link"
-                onClick={() => go("/communities/new")}
-              >
-                <Plus size={18} />
-                Create a community
-              </button>
-            )}
+    <CompanyRecommendationsProvider
+      key={`${data.viewer.id}:${data.viewer.company?.id || "personal"}`}
+      bootstrap={data}
+    >
+      <div className="nw-root">
+        <div
+          className={`nw-workspace nw-approved-shell ${isFeed ? "nw-feed-workspace" : ""} ${rfpArea ? "nw-rfp-workspace" : ""}`}
+        >
+          <aside className="nw-sidebar nw-panel">
             {data.viewer.company && (
               <Link
-                className="nw-side-link"
+                className="nw-sidebar-identity"
                 to={companyPath(data.viewer.company)}
               >
-                <Building2 size={18} />
-                Your company page
+                <CompanyLogo company={data.viewer.company} size={40} />
+                <span>
+                  <strong>{data.viewer.company.name}</strong>
+                  <small>
+                    {data.viewer.company.tagline || "Your working network"}
+                  </small>
+                </span>
               </Link>
             )}
-          </div>
-          <div className="nw-side-lower">
-            {navItems.slice(4).map(({ to, label, icon: Icon, count }) => (
-              <button
-                key={to}
-                className="nw-side-link"
-                aria-current={active(to) ? "page" : undefined}
-                onClick={() => go(to)}
-              >
-                <Icon size={16} />
-                <span>{label}</span>
-                {!!count && <small>{count}</small>}
-              </button>
-            ))}
-            {data.viewer.is_platform_admin && (
-              <button
-                className="nw-side-link"
-                aria-current={path === "/reports" ? "page" : undefined}
-                onClick={() => go("/reports")}
-              >
-                <Flag size={16} />
-                Reported posts
-              </button>
+            <h2 className="nw-sr">Network</h2>
+            <nav aria-label="Network">
+              {navItems.slice(0, 4).map(({ to, label, icon: Icon }) => (
+                <button
+                  key={to}
+                  className="nw-side-link"
+                  aria-current={active(to) ? "page" : undefined}
+                  onClick={() => go(to)}
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
+            <div className="nw-side-section">
+              <h3>Your communities</h3>
+              {data.communities.length ? (
+                data.communities.map((c) => (
+                  <button
+                    className="nw-side-link"
+                    key={c.id}
+                    aria-current={
+                      path.startsWith(`/communities/${c.id}`)
+                        ? "page"
+                        : undefined
+                    }
+                    onClick={() => go(`/communities/${c.id}`)}
+                  >
+                    <Users size={18} />
+                    <span>
+                      {c.name}
+                      {c.membership?.status === "pending" && (
+                        <small>Request pending</small>
+                      )}
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="nw-muted">Join a community to keep it here.</p>
+              )}
+            </div>
+            <div className="nw-side-section nw-side-tools">
+              {data.viewer.can_host && (
+                <button
+                  className="nw-side-link"
+                  onClick={() => go("/communities/new")}
+                >
+                  <Plus size={18} />
+                  Create a community
+                </button>
+              )}
+              {data.viewer.company && (
+                <Link
+                  className="nw-side-link"
+                  to={companyPath(data.viewer.company)}
+                >
+                  <Building2 size={18} />
+                  Your company page
+                </Link>
+              )}
+            </div>
+            <div className="nw-side-lower">
+              {navItems.slice(4).map(({ to, label, icon: Icon, count }) => (
+                <button
+                  key={to}
+                  className="nw-side-link"
+                  aria-current={active(to) ? "page" : undefined}
+                  onClick={() => go(to)}
+                >
+                  <Icon size={16} />
+                  <span>{label}</span>
+                  {!!count && <small>{count}</small>}
+                </button>
+              ))}
+              {data.viewer.is_platform_admin && (
+                <button
+                  className="nw-side-link"
+                  aria-current={path === "/reports" ? "page" : undefined}
+                  onClick={() => go("/reports")}
+                >
+                  <Flag size={16} />
+                  Reported posts
+                </button>
+              )}
+              {data.viewer.company && (
+                <Link
+                  className="nw-side-manage"
+                  to="/settings/profile/overview"
+                >
+                  Manage your company
+                  <ArrowRight size={13} />
+                </Link>
+              )}
+            </div>
+          </aside>
+          {mobileNavigation}
+          <main
+            className="nw-main nw-content"
+            onScroll={(event) =>
+              scrolls.current.set(path, event.currentTarget.scrollTop)
+            }
+            ref={content}
+            tabIndex={-1}
+            aria-label="Network content"
+          >
+            {main}
+          </main>
+          <aside className="nw-context">
+            {communityArea && parts[1] ? (
+              <CommunityAside {...communityProps} />
+            ) : parts[0] === "companies" && companyContext ? (
+              <CompanyContext company={companyContext} />
+            ) : (
+              <>
+                {rfpArea && <RfpContext go={go} />}
+                <CompanySuggestions
+                  bootstrap={data}
+                  onRefresh={sidebarRefresh}
+                />
+                {!rfpArea && defaultContext}
+              </>
             )}
-            {data.viewer.company && (
-              <Link className="nw-side-manage" to="/settings/profile/overview">
-                Manage your company
-                <ArrowRight size={13} />
-              </Link>
-            )}
-          </div>
-        </aside>
-        {mobileNavigation}
-        <main
-          className="nw-main nw-content"
-          onScroll={(event) =>
-            scrolls.current.set(path, event.currentTarget.scrollTop)
-          }
-          ref={content}
-          tabIndex={-1}
-          aria-label="Network content"
-        >
-          {main}
-        </main>
-        <aside className="nw-context">
-          {communityArea && parts[1] ? (
-            <CommunityAside {...communityProps} />
-          ) : parts[0] === "companies" && companyContext ? (
-            <CompanyContext company={companyContext} />
-          ) : (
-            <>
-              {rfpArea && <RfpContext go={go} />}
-              <CompanySuggestions bootstrap={data} onRefresh={sidebarRefresh} />
-              {!rfpArea && defaultContext}
-            </>
-          )}
-          <footer className="nw-right-footer">
-            <Link to="/our-story">About Colabb</Link>
-            <Link to="/help">Help & support</Link>
-            <p>© Colabb · A Sunhub company</p>
-          </footer>
-        </aside>
+            <footer className="nw-right-footer">
+              <Link to="/our-story">About Colabb</Link>
+              <Link to="/help">Help & support</Link>
+              <p>© Colabb · A Sunhub company</p>
+            </footer>
+          </aside>
+        </div>
       </div>
-    </div>
+    </CompanyRecommendationsProvider>
   );
 }
 function RfpContext({ go }: { go: (path: string) => void }) {

@@ -442,16 +442,7 @@ export function ProviderProfilePage() {
             )}
           </div>
           <div className="company-profile-actions">
-            {owner ? (
-              <Link
-                className="pd-btn pd-primary"
-                to="/settings/profile/overview"
-              >
-                <Pencil size={16} />
-                Edit profile
-              </Link>
-            ) : c.on_colabb && mine?.id !== c.id ? (
-              <>
+            {!owner && mine?.id !== c.id && (
                 <button
                   className="pd-btn pp-follow-button"
                   aria-pressed={follows.following.includes(c.id)}
@@ -465,6 +456,17 @@ export function ProviderProfilePage() {
                   )}{" "}
                   {follows.following.includes(c.id) ? "Following" : "Follow"}
                 </button>
+            )}
+            {owner ? (
+              <Link
+                className="pd-btn pd-primary"
+                to="/settings/profile/overview"
+              >
+                <Pencil size={16} />
+                Edit profile
+              </Link>
+            ) : c.on_colabb && mine?.id !== c.id ? (
+              <>
                 <CompanyMessageLink
                   company={c}
                   className="pd-btn pd-primary"
