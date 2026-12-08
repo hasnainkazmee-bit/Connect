@@ -21,6 +21,7 @@ NETWORK_MIGRATION = '043_network_post_types.sql'
 COMPANY_TYPES_MIGRATION = '044_company_business_types.sql'
 EVENTS_MIGRATION = '045_company_events.sql'
 RFP_MIGRATION = '051_connected_rfp_workflow.sql'
+MEDIA_MIGRATION = '052_network_video_storage.sql'
 RFP_TABLES = ('rfps', 'rfp_versions', 'rfp_invitations', 'rfp_saved', 'rfp_proposals', 'rfp_proposal_versions', 'rfp_files', 'rfp_questions', 'rfp_addenda', 'rfp_addendum_acknowledgements', 'rfp_proposal_reviews')
 RFP_FUNCTIONS = ('rfp_can_read(uuid,uuid)',)
 NETWORK_TABLES = (
@@ -126,6 +127,21 @@ def check_rfp_schema():
     return {'rfpMigration': RFP_MIGRATION, 'rfpSchema': 'complete'}
 
 
+def check_media_schema():
+    query = f"""SELECT json_build_object(
+        'migrationApplied', EXISTS(SELECT 1 FROM public.schema_migrations WHERE name='{MEDIA_MIGRATION}'),
+        'videoSizeConstraint', EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.network_files')
+          AND conname='network_files_size_bytes_check'
+          AND pg_get_constraintdef(oid) LIKE '%video/mp4%' AND pg_get_constraintdef(oid) LIKE '%video/webm%'
+          AND pg_get_constraintdef(oid) LIKE '%12582912%')
+    )"""
+    schema = json.loads(output(['docker', 'exec', DB, 'psql', '-X', '-U', 'connect', '-d', 'connect',
+                               '-v', 'ON_ERROR_STOP=1', '-Atc', query]))
+    if not all(schema.get(key) is True for key in ['migrationApplied', 'videoSizeConstraint']):
+        raise RuntimeError('Video storage schema is incomplete.')
+    return {'mediaMigration': MEDIA_MIGRATION, 'mediaSchema': 'complete'}
+
+
 def check_rfp_http():
     status = output(['curl', '--silent', '--show-error', '--max-time', '20', '--output', '/dev/null',
                      '--write-out', '%{http_code}', 'http://127.0.0.1:14100/api/rfps'])
@@ -175,7 +191,7 @@ def backup_metadata(previous, next_sha):
     return {
         'previous': previous,
         'next': next_sha,
-        'database': 'migrations through ' + RFP_MIGRATION + '; existing company and job data is retained; RFP tables are additive; event participation imports are explicit and separately audited',
+        'database': 'migrations through ' + MEDIA_MIGRATION + '; existing company and job data is retained; RFP tables are additive; video file sizes use available storage; event participation imports are explicit and separately audited',
         'backupScope': 'This Connect Postgres database and protected app configuration on this host only',
         'excludedFromBackup': 'Uploaded attachment bytes and off-host copies; the existing upload volume is preserved, not backed up by this script',
     }
@@ -297,7 +313,7 @@ console.log('Both frontends, migrations and API dependencies are readable by the
             run(['git', '-C', str(BASE), 'checkout', '--detach', args.sha])
             changed = True
             composition(args.sha, 'run', '--rm', '--no-deps', 'app', 'node', 'apps/api/dist/migrate.js')
-            schema = {**check_network_schema(), **check_company_type_schema(), **check_rfp_schema()}
+            schema = {**check_network_schema(), **check_company_type_schema(), **check_rfp_schema(), **check_media_schema()}
             event_schema = output(['docker', 'exec', DB, 'psql', '-X', '-U', 'connect', '-d', 'connect',
                 '-v', 'ON_ERROR_STOP=1', '-Atc',
                 "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE name='" + EVENTS_MIGRATION + "') AND to_regclass('public.company_public_events') IS NOT NULL AND to_regclass('public.company_event_imports') IS NOT NULL"])

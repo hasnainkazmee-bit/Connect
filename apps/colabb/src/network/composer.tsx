@@ -379,10 +379,11 @@ export function NetworkComposer({
         "video/mp4",
         "video/webm",
       ].includes(file.type) ||
-      file.size > (video ? 100 : 12) * 1024 * 1024
+      (!video && file.size > 12 * 1024 * 1024) ||
+      file.size === 0
     ) {
       setError(
-        `${file.name}: choose a JPG, PNG, WebP or PDF up to 12 MB, or an MP4/WebM video up to 100 MB.`,
+        `${file.name}: choose a JPG, PNG, WebP or PDF up to 12 MB, or an MP4/WebM video. The file must not be empty.`,
       );
       return;
     }
@@ -400,9 +401,16 @@ export function NetworkComposer({
       { id, file, replaces, state: "uploading" },
     ]);
     try {
-      const r = await uploadNetworkFile(file, id, input.community_id, progress => {
-        setUploads(rows => rows.map(row => row.id === id ? {...row, progress} : row));
-      });
+      const r = await uploadNetworkFile(
+        file,
+        id,
+        input.community_id,
+        (progress) => {
+          setUploads((rows) =>
+            rows.map((row) => (row.id === id ? { ...row, progress } : row)),
+          );
+        },
+      );
       attachmentOrder.current.set(r.file.id, attachmentOrder.current.get(id)!);
       const position = (fileId: string) =>
         attachmentOrder.current.get(fileId) ?? Number.MAX_SAFE_INTEGER;
@@ -643,9 +651,7 @@ export function NetworkComposer({
                 <strong>{bootstrap.viewer.company?.name}</strong>
                 <small>
                   {bootstrap.viewer.name} ·{" "}
-                  {community
-                    ? `In ${community.name}`
-                    : "Public"}
+                  {community ? `In ${community.name}` : "Public"}
                 </small>
               </div>
             </header>
@@ -1097,7 +1103,8 @@ export function NetworkComposer({
                   <p>
                     Choose one frame for your album. Adjust each photo before
                     posting. JPG, PNG, WebP or PDF · 12 MB per file · Up to 10
-                    files, or one MP4/WebM video up to 100 MB.
+                    files, or one MP4/WebM video. Large videos upload in parts
+                    and can be retried without starting over.
                   </p>
                 </details>
               </div>

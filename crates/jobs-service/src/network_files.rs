@@ -7,9 +7,40 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use tokio_stream::wrappers::ReceiverStream;
 
 const MAX_FILE: usize = 12 * 1024 * 1024;
-const MAX_VIDEO: usize = 100 * 1024 * 1024;
+// Direct requests remain bounded. Videos of any supported file size use chunks;
+// their total is constrained by storage capacity, not an arbitrary media cap.
+const MAX_DIRECT_UPLOAD: usize = 12 * 1024 * 1024;
 const CHUNK_SIZE: usize = 768 * 1024;
-const MAX_PARTS: usize = MAX_VIDEO.div_ceil(CHUNK_SIZE);
+const MAX_PARTS: usize = (i64::MAX as usize) / CHUNK_SIZE;
+const STORAGE_RESERVE: u64 = 1024 * 1024 * 1024;
+static ASSEMBLY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+async fn require_storage(app: &App, additional: u64) -> Result<()> {
+    let path = app.uploads.clone();
+    let available = tokio::task::spawn_blocking(move || -> std::io::Result<u64> {
+        use std::os::unix::ffi::OsStrExt;
+        let path = std::ffi::CString::new(path.as_os_str().as_bytes())?;
+        let mut stats = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+        // SAFETY: path is a valid NUL-terminated string, stats is writable, and
+        // it is only read after statvfs has reported successful initialization.
+        let result = unsafe { libc::statvfs(path.as_ptr(), stats.as_mut_ptr()) };
+        if result != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let stats = unsafe { stats.assume_init() };
+        Ok((stats.f_bavail as u64).saturating_mul(stats.f_frsize as u64))
+    })
+    .await
+    .map_err(|_| bad("Upload storage is temporarily unavailable. Please try again."))?
+    .map_err(|_| bad("Upload storage is temporarily unavailable. Please try again."))?;
+    if available.saturating_sub(STORAGE_RESERVE) < additional {
+        return Err(Error(
+            StatusCode::INSUFFICIENT_STORAGE,
+            "There is not enough upload storage available right now. Your saved upload parts are kept; please try again later.",
+        ));
+    }
+    Ok(())
+}
 struct StagedFile(std::path::PathBuf);
 impl Drop for StagedFile {
     fn drop(&mut self) {
@@ -92,6 +123,7 @@ pub(super) struct UploadQuery {
     total: Option<usize>,
     width: Option<i32>,
     height: Option<i32>,
+    size_bytes: Option<u64>,
 }
 #[derive(Deserialize)]
 pub(super) struct ReadQuery {
@@ -103,7 +135,7 @@ pub(super) fn routes() -> Router<Arc<App>> {
     Router::new()
         .route(
             "/network-v2/files",
-            post(upload).layer(DefaultBodyLimit::max(MAX_VIDEO)),
+            post(upload).layer(DefaultBodyLimit::max(MAX_DIRECT_UPLOAD)),
         )
         .route(
             "/network-v2/files/chunks",
@@ -261,6 +293,11 @@ async fn upload_context(app: &App, headers: &HeaderMap, q: &UploadQuery) -> Resu
         ));
     }
     safe_name(&q.name)?;
+    if q.size_bytes
+        .is_some_and(|size| size == 0 || size > i64::MAX as u64)
+    {
+        return Err(bad("This file size is invalid."));
+    }
     let purpose = q.purpose.as_deref().unwrap_or("post");
     if !["post", "cover"].contains(&purpose) {
         return Err(bad("Choose a valid file destination."));
@@ -313,6 +350,11 @@ async fn upload_status(
             }
         }
     }
+    if let Some(size) = q.size_bytes {
+        let stored: u64 = parts.iter().filter_map(|part| part["size"].as_u64()).sum();
+        // Allow space for both the remaining chunks and the assembled file.
+        require_storage(&app, size.saturating_mul(2).saturating_sub(stored)).await?;
+    }
     Ok(Json(json!({"parts":parts})))
 }
 async fn upload_chunk(
@@ -345,6 +387,7 @@ async fn upload_chunk(
             "The upload could not be stored.",
         )
     })?;
+    require_storage(&app, bytes.len() as u64 * 2).await?;
     let nonce: String = sqlx::query_scalar("SELECT gen_random_uuid()::text")
         .fetch_one(&app.db)
         .await?;
@@ -388,6 +431,9 @@ async fn upload(
     } else {
         None
     };
+    // Serialize assemblies so simultaneous large uploads cannot each claim the
+    // same free space. Chunk transfers remain concurrent and retryable.
+    let _assembly = ASSEMBLY.lock().await;
     // A completed chunk upload may be retried after its response was lost. The
     // part directory is removed after commit, so recover the authorized result
     // before attempting to assemble it again. New bytes still take the hash check.
@@ -408,8 +454,33 @@ async fn upload(
             }
         }
     }
-    // Stage chunks on disk and hash incrementally; a 100 MB video never becomes
-    // one 100 MB allocation in the service. The guard cleans rejected attempts.
+    let expected_size = if let Some((dir, parts)) = &chunk_directory {
+        let mut size = 0u64;
+        for part in 0..*parts {
+            let length = tokio::fs::metadata(dir.join(format!("{part:03}")))
+                .await
+                .map_err(|_| bad("An upload part is missing. Retry to resume this upload."))?
+                .len();
+            if length == 0 || length > CHUNK_SIZE as u64 {
+                return Err(bad("This upload part is invalid."));
+            }
+            size = size
+                .checked_add(length)
+                .filter(|size| *size <= i64::MAX as u64)
+                .ok_or_else(|| bad("This file size is invalid."))?;
+        }
+        size
+    } else {
+        bytes.len() as u64
+    };
+    if expected_size == 0 || q.size_bytes.is_some_and(|size| size != expected_size) {
+        return Err(bad(
+            "The upload is incomplete. Retry to resume this upload.",
+        ));
+    }
+    require_storage(&app, expected_size).await?;
+    // Stage chunks on disk and hash incrementally. A large video never becomes
+    // one large allocation in the service. The guard cleans rejected attempts.
     let staging = app.uploads.join("network-staging");
     tokio::fs::create_dir_all(&staging)
         .await
@@ -431,9 +502,15 @@ async fn upload(
             let next = tokio::fs::read(dir.join(format!("{part:03}")))
                 .await
                 .map_err(|_| bad("An upload part is missing. Retry to resume this upload."))?;
-            if next.is_empty() || next.len() > CHUNK_SIZE || size + next.len() > MAX_VIDEO {
-                return Err(bad("This upload is too large or incomplete."));
+            if next.is_empty()
+                || next.len() > CHUNK_SIZE
+                || (size as u64 + next.len() as u64) > expected_size
+            {
+                return Err(bad(
+                    "This upload is incomplete. Retry to resume this upload.",
+                ));
             }
+            require_storage(&app, next.len() as u64).await?;
             digest.update(&next);
             output
                 .write_all(&next)
@@ -479,9 +556,9 @@ async fn upload(
         .read_exact(&mut bytes)
         .await
         .map_err(|_| file_error())?;
-    if size == 0 || size > MAX_VIDEO {
+    if size as u64 != expected_size {
         return Err(bad(
-            "Videos must be under 100 MB; photos and PDFs under 12 MB.",
+            "The upload is incomplete. Retry to resume this upload.",
         ));
     }
     let mime =

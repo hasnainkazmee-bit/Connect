@@ -15,7 +15,13 @@ async function retry<T>(work: () => Promise<T>) {
           ![408, 429].includes(error.status))
       )
         throw error;
-      await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
+      // Large videos can cross a rate-limit window. Respect the server's reset
+      // instead of exhausting retries while the same window is still closed.
+      const delay =
+        error instanceof ApiError && error.status === 429
+          ? Math.max(1000, error.retryAfterMs || 60000) + 250
+          : 1000 * 2 ** attempt;
+      await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
 }
@@ -55,6 +61,7 @@ export async function uploadNetworkFile(
     name: file.name,
     purpose: "post",
     upload_id: id,
+    size_bytes: String(file.size),
     ...(community ? { community_id: community } : {}),
   });
   const size = await dimensions(file);

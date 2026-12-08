@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import sharp from "sharp";
 import pg from "pg";
+import { mp4OfSize } from "./fixtures/video.mjs";
 const database = new URL(
   process.env.DATABASE_URL ||
     "postgres://sunhub:sunhub_local@127.0.0.1:5438/colabb_network_ui_v2_test",
@@ -443,6 +444,105 @@ assert.deepEqual(
   clipBytes.subarray(0, 1024),
 );
 checks += 3;
+// A normal phone MP4 failed before the first chunk: width/height accidentally
+// routed /files/chunks into the image-preview endpoint. Also cross the original
+// 12 MB database limit and the former 100 MB video cap through the real gateway.
+for (const size of [Math.floor(6.5 * 1024 * 1024), 101 * 1024 * 1024]) {
+  const bytes = await mp4OfSize(size);
+  const total = Math.ceil(bytes.length / chunkSize);
+  const query = {
+    name: "Sunhub — RE+ 2026.mp4",
+    purpose: "post",
+    upload_id: randomUUID(),
+    width: "320",
+    height: "240",
+    size_bytes: String(size),
+  };
+  const statusUrl = `${n}/files/chunks?${new URLSearchParams(query)}`;
+  assert.deepEqual((await call(statusUrl, owner)).parts, []);
+  for (let part = 0; part < total; part++) {
+    const response = await fetch(
+      base + statusUrl + `&part=${part}&total=${total}`,
+      {
+        method: "POST",
+        headers: {
+          cookie: owner.cookie,
+          "content-type": "application/octet-stream",
+        },
+        body: bytes.subarray(part * chunkSize, (part + 1) * chunkSize),
+      },
+    );
+    assert.equal(response.status, 200, await response.text());
+    if (part === 0) {
+      const resumed = await call(statusUrl, owner);
+      assert.deepEqual(resumed.parts, [{ part: 0, size: chunkSize }]);
+    }
+  }
+  const { file: mp4 } = await upload(
+    owner,
+    { ...query, parts: String(total) },
+    Buffer.alloc(0),
+    "video/mp4",
+  );
+  assert.equal(mp4.size_bytes, size);
+  assert.equal(mp4.width, 320);
+  assert.equal(mp4.height, 240);
+  assert.equal(
+    (
+      await upload(
+        owner,
+        { ...query, parts: String(total) },
+        Buffer.alloc(0),
+        "video/mp4",
+      )
+    ).file.id,
+    mp4.id,
+  );
+  const range = await fetch(base + mp4.url, {
+    headers: { cookie: owner.cookie, range: "bytes=0-1023" },
+  });
+  assert.equal(range.status, 206);
+  assert.equal(range.headers.get("content-range"), `bytes 0-1023/${size}`);
+  assert.deepEqual(
+    Buffer.from(await range.arrayBuffer()),
+    bytes.subarray(0, 1024),
+  );
+  const poster = await fetch(base + mp4.url + "?poster=1&width=320", {
+    headers: { cookie: owner.cookie },
+  });
+  assert.equal(poster.status, 200, "A playable MP4 produces a poster");
+  assert.equal(
+    (await sharp(Buffer.from(await poster.arrayBuffer())).metadata()).format,
+    "webp",
+  );
+  const { post: published } = await call(n + "/posts", owner, "POST", {
+    client_id: randomUUID(),
+    kind: "post",
+    body: "Video upload check.",
+    file_ids: [mp4.id],
+    media_format: "16:9",
+    comments_open: true,
+  });
+  assert.equal(published.files[0].size_bytes, size);
+  checks += 10;
+}
+// Reject an upload that cannot fit before sending its bytes, preserving the
+// reserve for the rest of the app. No real disk-filling test is necessary.
+await call(
+  n +
+    "/files/chunks?" +
+    new URLSearchParams({
+      name: "capacity-check.mp4",
+      upload_id: randomUUID(),
+      width: "320",
+      height: "240",
+      size_bytes: String(Number.MAX_SAFE_INTEGER),
+    }),
+  owner,
+  "GET",
+  undefined,
+  507,
+);
 if (process.env.NETWORK_UI_FIXTURES)
   await fs.writeFile(
     process.env.NETWORK_UI_FIXTURES,

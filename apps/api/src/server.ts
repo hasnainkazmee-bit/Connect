@@ -131,7 +131,9 @@ const networkChunkLimit = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many upload parts. Please try again in a minute." },
 });
-app.use("/api/network-v2/files/chunks", networkChunkLimit);
+// Upload status includes the video's dimensions. Keep this reserved endpoint
+// ahead of /files/:id so it never enters the image-derivative handler.
+app.use("/api/network-v2/files/chunks", networkChunkLimit, networkProxy);
 app.get("/api/network-v2/files/:id", networkMedia);
 app.use("/api/network-v2", networkWriteLimit, networkProxy);
 app.use("/api/jobs", (req, res) => {

@@ -1,5 +1,11 @@
 export class ApiError extends Error {
-  constructor(message: string, public status: number) { super(message); }
+  constructor(
+    message: string,
+    public status: number,
+    public retryAfterMs?: number,
+  ) {
+    super(message);
+  }
 }
 export async function api<T = any>(
   path: string,
@@ -41,14 +47,24 @@ export async function api<T = any>(
       window.dispatchEvent(new Event("connect:session-expired"));
     }
     const data = await response.json().catch(() => null);
-    if (!response.ok)
+    if (!response.ok) {
+      const retryAfter = response.headers.get("retry-after");
+      const seconds = retryAfter === null ? NaN : Number(retryAfter);
+      const retryAfterMs = Number.isFinite(seconds)
+        ? Math.max(0, seconds * 1000)
+        : retryAfter
+          ? Math.max(0, Date.parse(retryAfter) - Date.now())
+          : undefined;
       throw new ApiError(
-        (response.status === 413
-          ? "This upload is too large. Choose a photo or PDF under 12 MB, or a video under 100 MB."
-          : data?.error) ||
+        data?.error ||
+          (response.status === 413
+            ? "This upload request is too large. Retry the upload to send it in smaller parts."
+            : undefined) ||
           "Colabb couldn’t complete that request. Please try again.",
         response.status,
+        retryAfterMs,
       );
+    }
     if (data === null)
       throw new Error(
         "Colabb returned an unexpected response. Please try again.",

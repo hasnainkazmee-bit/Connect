@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { mp4OfSize } from "../fixtures/video.mjs";
 import {
   expect,
   test,
@@ -702,6 +703,70 @@ test("Composer attachment controls never publish and edited posts warn before le
     page.getByRole("button", { name: /Keep editing|Stay/ }),
   ).toBeVisible();
   expect(publishes).toEqual([]);
+});
+
+test("MP4 upload resumes failed parts, publishes and plays", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  await fixture(request, baseURL!);
+  await page.context().addCookies((await request.storageState()).cookies);
+  await openReady(page, `/network/compose/${randomUUID()}`);
+  await page
+    .getByLabel("Caption", { exact: true })
+    .fill("A site video, ready to share.");
+  let interruption = false,
+    throttled = false;
+  await page.route("**/api/network-v2/files/chunks?*", async (route) => {
+    const request = route.request(),
+      q = new URL(request.url()).searchParams;
+    if (request.method() === "POST" && q.get("part") === "1" && !interruption) {
+      interruption = true;
+      return route.abort("connectionreset");
+    }
+    if (request.method() === "POST" && q.get("part") === "2" && !throttled) {
+      throttled = true;
+      return route.fulfill({
+        status: 429,
+        contentType: "application/json",
+        headers: { "retry-after": "1" },
+        body: JSON.stringify({ error: "Wait for the upload window." }),
+      });
+    }
+    await route.continue();
+  });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "Sunhub — RE+ 2026.mp4",
+    mimeType: "video/mp4",
+    buffer: await mp4OfSize(Math.floor(6.5 * 1024 * 1024)),
+  });
+  const preview = page.locator(".nw-compose-card video");
+  await expect(preview).toBeVisible({ timeout: 90000 });
+  expect(interruption).toBe(true);
+  expect(throttled).toBe(true);
+  await expect(page.getByText("File not found.", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect
+    .poll(() => preview.evaluate((v: HTMLVideoElement) => v.videoWidth))
+    .toBe(320);
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page).toHaveURL(/\/network\/posts\//);
+  const video = page.locator(".nw-post-detail video");
+  await expect(video).toBeVisible();
+  await video.evaluate(async (v: HTMLVideoElement) => {
+    v.muted = true;
+    await v.play();
+  });
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(0);
+  await page.reload();
+  await expect(video).toBeVisible();
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth))
+    .toBe(320);
 });
 
 test("Photo selection order survives parallel uploads and photo adjustments", async ({

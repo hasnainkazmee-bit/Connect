@@ -15,6 +15,15 @@ SPEC.loader.exec_module(release)
 
 
 class NetworkReleaseChecks(unittest.TestCase):
+    def test_video_storage_migration_and_constraint_are_required(self):
+        valid = {'migrationApplied': True, 'videoSizeConstraint': True}
+        with patch.object(release, 'output', return_value=json.dumps(valid)):
+            self.assertEqual(release.check_media_schema()['mediaMigration'], '052_network_video_storage.sql')
+        for invalid in [{**valid, 'migrationApplied': False}, {**valid, 'videoSizeConstraint': False}, {}]:
+            with self.subTest(invalid=invalid), patch.object(release, 'output', return_value=json.dumps(invalid)):
+                with self.assertRaisesRegex(RuntimeError, 'Video storage schema'):
+                    release.check_media_schema()
+
     def test_company_type_migration_and_unclassified_default_are_required(self):
         valid = {'migrationApplied': True, 'default': "''::text"}
         with patch.object(release, 'output', return_value=json.dumps(valid)) as output:
@@ -182,7 +191,7 @@ class NetworkReleaseChecks(unittest.TestCase):
                     release.smoke()
 
     def test_schema_failure_prevents_new_service_start_and_records_backup_boundary(self):
-        for failed_check in ['check_network_schema', 'check_rfp_schema']:
+        for failed_check in ['check_network_schema', 'check_rfp_schema', 'check_media_schema']:
             previous, next_sha = 'a' * 40, 'b' * 40
             with tempfile.TemporaryDirectory() as directory:
                 base, releases = Path(directory) / 'connect', Path(directory) / 'releases'
@@ -207,6 +216,7 @@ class NetworkReleaseChecks(unittest.TestCase):
                     stack.enter_context(patch.object(release, 'check_network_schema', return_value={}))
                     stack.enter_context(patch.object(release, 'check_company_type_schema', return_value={}))
                     stack.enter_context(patch.object(release, 'check_rfp_schema', return_value={}))
+                    stack.enter_context(patch.object(release, 'check_media_schema', return_value={}))
                     stack.enter_context(patch.object(release, failed_check, side_effect=RuntimeError('Required schema is incomplete')))
                     stack.enter_context(patch.object(release.os, 'umask'))
                     stack.enter_context(patch('sys.argv', ['release-colabb.py', 'deploy', next_sha, '--expected', previous]))
@@ -220,7 +230,7 @@ class NetworkReleaseChecks(unittest.TestCase):
                 smoke.assert_not_called()
                 self.assertEqual((base / '.env.production').read_text(), env)
                 metadata = json.loads(next(releases.glob('colabb-backup-*/release.json')).read_text())
-                self.assertIn('051_connected_rfp_workflow.sql', metadata['database'])
+                self.assertIn('052_network_video_storage.sql', metadata['database'])
                 self.assertNotIn('041', metadata['database'])
                 self.assertIn('Uploaded attachment bytes', metadata['excludedFromBackup'])
                 self.assertIn('not backed up', metadata['excludedFromBackup'])
