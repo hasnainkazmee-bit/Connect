@@ -4,7 +4,7 @@ import {
   ArrowRight,
   CornerDownRight,
   Send,
-  MessageCircle,
+  LoaderCircle,
   X,
   LockKeyhole,
 } from "lucide-react";
@@ -88,8 +88,7 @@ export function PostDetail({
     if (!newCommentId) return;
     const element = document.getElementById(`network-comment-${newCommentId}`);
     const pane = commentsPane.current;
-    if (element && pane)
-      revealInNetwork(element);
+    if (element && pane) revealInNetwork(element);
   }, [newCommentId]);
   useEffect(() => {
     const input = document.getElementById(
@@ -140,7 +139,7 @@ export function PostDetail({
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy || !body.trim()) return;
+    if (busy || comments.loading || !body.trim()) return;
     setBusy(true);
     setError("");
     try {
@@ -264,7 +263,9 @@ export function PostDetail({
                 className="nw-comments"
                 aria-labelledby="network-comments-heading"
               >
-                <header className="nw-comments-heading">
+                <header
+                  className={`nw-comments-heading${post.comment_count ? "" : " nw-sr"}`}
+                >
                   <h2 id="network-comments-heading">
                     Comments <span>{post.comment_count}</span>
                   </h2>
@@ -277,25 +278,28 @@ export function PostDetail({
                   role="region"
                   aria-label="Comments"
                 >
-                  {comments.loading || comments.error ? (
-                    <NetworkState
-                      loading={comments.loading}
-                      error={comments.error}
-                      retry={comments.retry}
-                    />
+                  {comments.loading ? (
+                    <div
+                      className="nw-comments-status"
+                      role="status"
+                      aria-label="Loading comments"
+                    >
+                      <LoaderCircle size={16} className="nw-spin" />
+                      <span>Loading comments…</span>
+                    </div>
+                  ) : comments.error ? (
+                    <div className="nw-comments-status" role="alert">
+                      <span>Comments couldn’t load.</span>
+                      <button
+                        type="button"
+                        className="nw-text"
+                        onClick={comments.retry}
+                      >
+                        Try again
+                      </button>
+                    </div>
                   ) : (
                     <>
-                      {!commentItems.length && (
-                        <div className="nw-comments-empty">
-                          <MessageCircle size={25} />
-                          <strong>Start the conversation.</strong>
-                          <p>
-                            {canWrite
-                              ? "Share a useful detail or ask a question."
-                              : "There are no comments on this post yet."}
-                          </p>
-                        </div>
-                      )}
                       {commentItems
                         .filter((comment) => !comment.parent_id)
                         .map((comment) => {
@@ -367,7 +371,14 @@ export function PostDetail({
                 </div>
                 {canWrite ? (
                   <form className="nw-comment-form" onSubmit={submit}>
-                    <CompanyLogo company={bootstrap.viewer.company} size={32} />
+                    <span
+                      title={`Commenting as ${bootstrap.viewer.name}${bootstrap.viewer.company ? ` · ${bootstrap.viewer.company.name}` : ""}`}
+                    >
+                      <CompanyLogo
+                        company={bootstrap.viewer.company}
+                        size={32}
+                      />
+                    </span>
                     <div className="nw-comment-compose-main">
                       {reply && (
                         <div className="nw-replying">
@@ -412,17 +423,12 @@ export function PostDetail({
                           }
                           rows={1}
                           maxLength={5000}
+                          submitOnEnter
+                          describedBy="network-comment-help"
                         />
-                      </div>
-                      <footer>
-                        <span>
-                          As {bootstrap.viewer.name}
-                          {bootstrap.viewer.company
-                            ? ` · ${bootstrap.viewer.company.name}`
-                            : ""}
-                        </span>
                         <button
-                          className="nw-button nw-primary nw-comment-send"
+                          className="nw-comment-send"
+                          title={reply ? "Post reply" : "Post comment"}
                           aria-label={
                             busy
                               ? "Sending comment"
@@ -430,12 +436,19 @@ export function PostDetail({
                                 ? "Post reply"
                                 : "Post comment"
                           }
-                          disabled={busy || !body.trim()}
+                          disabled={busy || comments.loading || !body.trim()}
                         >
-                          <Send size={15} />
-                          {busy ? "Sending…" : reply ? "Reply" : "Comment"}
+                          {busy ? (
+                            <LoaderCircle size={18} className="nw-spin" />
+                          ) : (
+                            <Send size={18} />
+                          )}
                         </button>
-                      </footer>
+                      </div>
+                      <span id="network-comment-help" className="nw-sr">
+                        Commenting as {bootstrap.viewer.name}. Enter to send,
+                        Shift + Enter for a new line. Use @ to mention someone.
+                      </span>
                       {error && (
                         <p className="nw-error" role="alert">
                           {error}

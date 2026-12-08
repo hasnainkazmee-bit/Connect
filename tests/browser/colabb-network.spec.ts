@@ -267,12 +267,30 @@ test("Saved posts and focused comments persist through reload", async ({
   const f = await fixture(request, baseURL!);
   await page.context().addCookies((await request.storageState()).cookies);
   await openReady(page, `/network/posts/${f.post.id}`);
-  await expect(page.getByRole("heading", { name: /Comments/ })).toBeVisible();
+  await expect(
+    page.getByLabel("Write a comment", { exact: true }),
+  ).toBeVisible();
   const caption = await page.locator(".nw-post-body").boundingBox();
   const photo = await page.locator(".nw-post img").last().boundingBox();
   expect(caption).not.toBeNull();
   expect(photo).not.toBeNull();
   expect(caption!.y + caption!.height).toBeLessThanOrEqual(photo!.y);
+  const author = await page
+    .locator(".nw-post-author > div:nth-child(2)")
+    .boundingBox();
+  expect(caption!.y - author!.y - author!.height).toBeLessThan(20);
+  expect(
+    await page
+      .locator(".nw-post-body")
+      .evaluate((element) => parseFloat(getComputedStyle(element).fontSize)),
+  ).toBeGreaterThanOrEqual(15);
+  // An empty thread should be one compact input, not an empty-state panel.
+  await expect(
+    page.getByRole("status", { name: "Loading comments", exact: true }),
+  ).toHaveCount(0);
+  expect(
+    (await page.locator(".nw-comments").boundingBox())!.height,
+  ).toBeLessThan(100);
   await page.getByRole("button", { name: "Save post", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Unsave post", exact: true }),
@@ -368,6 +386,76 @@ test("Saved posts and focused comments persist through reload", async ({
   await expect(replyText).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Hide reply", exact: true }),
+  ).toBeVisible();
+});
+
+test("Compact comments support mentions, multiline text and phone editing", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const f = await fixture(request, baseURL!);
+  await page.context().addCookies((await request.storageState()).cookies);
+  await openReady(page, `/network/posts/${f.post.id}`);
+  const input = page.getByLabel("Write a comment", { exact: true });
+  const send = page.getByRole("button", { name: "Post comment", exact: true });
+  await expect(send).toBeDisabled();
+  await input.fill(`@${f.companyName.slice(0, 30)}`);
+  await expect(
+    page.getByRole("option").filter({ hasText: f.companyName }),
+  ).toBeVisible();
+  await input.press("Enter");
+  await expect(input).toHaveValue(`@${f.companyName} `);
+  // Selecting a mention must not submit the comment.
+  await expect(page.locator(".nw-comment-thread")).toHaveCount(0);
+  await input.press("Shift+Enter");
+  await input.pressSequentially("Can you share the plans?");
+  await expect(input).toHaveValue(
+    `@${f.companyName} \nCan you share the plans?`,
+  );
+  await input.press("Enter");
+  const comment = page.locator(".nw-comment-thread");
+  await expect(comment).toBeVisible();
+  await expect(comment).toContainText("Can you share the plans?");
+  await expect(
+    comment.getByRole("link", { name: `@${f.companyName}`, exact: true }),
+  ).toBeVisible();
+  await expect(input).toHaveValue("");
+  await expect(send).toBeDisabled();
+  for (const width of [1366, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page
+      .getByRole("button", { name: "Read 1 comment", exact: true })
+      .click();
+    await expect(input).toBeFocused();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    const entry = await page.locator(".nw-comment-entry").boundingBox();
+    expect(entry!.height).toBeLessThan(52);
+    const button = await send.boundingBox();
+    expect(button!.y).toBeGreaterThanOrEqual(entry!.y);
+    expect(button!.y + button!.height).toBeLessThanOrEqual(
+      entry!.y + entry!.height,
+    );
+    await page.screenshot({
+      path: test.info().outputPath(`compact-comments-${width}.png`),
+    });
+  }
+  await comment.getByRole("button", { name: "Edit", exact: true }).click();
+  await comment
+    .getByLabel("Edit comment", { exact: true })
+    .fill("The updated plans are ready.");
+  await comment
+    .getByRole("button", { name: "Save changes", exact: true })
+    .click();
+  await expect(comment.getByLabel("Edit comment", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByText("The updated plans are ready.", { exact: true }),
   ).toBeVisible();
 });
 

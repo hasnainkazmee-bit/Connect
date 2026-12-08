@@ -1213,7 +1213,7 @@ body.nw-enabled .app-main {
   margin: 0 0 20px;
 }
 .nw-root .nw-post > .nw-post-author {
-  padding: 18px 20px;
+  padding: 18px 20px 12px;
   gap: 12px;
 }
 .nw-root .nw-post .nw-author {
@@ -1240,7 +1240,7 @@ body.nw-enabled .app-main {
   margin: 0;
 }
 .nw-root .nw-post > .nw-post-copy {
-  padding: 18px 20px 0;
+  padding: 0 20px 14px;
 }
 .nw-root .nw-post .nw-post-title,
 .nw-root .nw-post-detail h1 {
@@ -1251,10 +1251,11 @@ body.nw-enabled .app-main {
   margin: 0 0 7px;
 }
 .nw-root .nw-post .nw-post-body {
-  font-size: 13px;
-  line-height: 1.75;
-  color: #525f67;
-  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 400;
+  color: var(--nw-ink);
+  margin: 0 !important;
 }
 .nw-root .nw-post > .nw-documents {
   margin: 16px 20px;
@@ -1307,18 +1308,18 @@ body.nw-enabled .app-main {
   border: 0;
   border-top: 1px solid var(--nw-line);
   border-radius: 0 0 12px 12px;
-  padding: 22px;
+  padding: 16px 20px;
   margin: 0;
   display: block;
   overflow: visible;
 }
 .nw-root .nw-comments > .nw-comments-heading {
   padding: 0;
-  margin: 0 0 22px;
+  margin: 0 0 14px;
   border: 0;
 }
 .nw-root .nw-comments > .nw-comments-heading h2 {
-  font-size: 17px;
+  font-size: 14px;
   margin: 0;
 }
 .nw-root .nw-comments > .nw-comments-heading h2 span {
@@ -1332,17 +1333,34 @@ body.nw-enabled .app-main {
   overflow: visible;
   padding: 0;
 }
+.nw-root .nw-comments-scroll:empty {
+  display: none;
+}
+.nw-root .nw-comments-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 12px;
+  color: var(--nw-muted);
+  font-size: 12px;
+}
+.nw-root .nw-comments-status .nw-text {
+  margin-left: auto;
+  font-size: 12px;
+}
 .nw-root .nw-comment-thread {
-  margin: 0 0 24px;
+  margin: 0 0 16px;
   padding: 0;
+  border: 0;
 }
 .nw-root .nw-comment {
   margin: 0;
   gap: 11px;
 }
 .nw-root .nw-comment-avatar {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   background: #eeeff0;
   color: #5b646b;
   font-size: 10px;
@@ -1350,19 +1368,20 @@ body.nw-enabled .app-main {
 }
 .nw-root .nw-comment-by {
   align-items: baseline;
-  gap: 7px;
+  gap: 2px 7px;
 }
 .nw-root .nw-comment-by strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 .nw-root .nw-comment-by > span {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--nw-muted);
 }
-.nw-root .nw-comment-main > p {
-  font-size: 13px;
-  line-height: 1.7;
-  margin: 5px 0;
+.nw-root .nw-comment-thread .nw-comment-main > p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--nw-ink);
+  margin: 3px 0 2px;
 }
 .nw-root .nw-comment-actions {
   gap: 18px;
@@ -1370,75 +1389,96 @@ body.nw-enabled .app-main {
 }
 .nw-root .nw-comment-actions button {
   padding: 5px 0;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--nw-muted);
 }
 .nw-root .nw-comment-thread .nw-comment-child {
-  margin: 8px 0 0 45px;
-  padding: 16px 0 0 15px;
-  border-left: 1px solid var(--nw-line);
+  margin: 6px 0 0 43px;
+  padding: 0;
+  border: 0;
 }
 .nw-root .nw-comment-thread .nw-comment-child .nw-comment {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.nw-root .nw-comment-thread .nw-comment-child .nw-comment:last-child {
+  margin-bottom: 0;
 }
 .nw-root .nw-replies-toggle {
-  margin: 3px 0 0 45px;
-  font-size: 10px;
-}
-.nw-root .nw-comments-empty {
-  text-align: left;
-  display: block;
-  padding: 0 0 22px;
-  margin: 0;
-}
-.nw-root .nw-comments-empty svg,
-.nw-root .nw-comments-empty strong {
-  display: none;
-}
-.nw-root .nw-comments-empty p {
-  font-size: 13px;
+  margin: 0 0 0 43px;
+  font-size: 11px;
 }
 .nw-root .nw-discussion-page .nw-comment-form {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 18px 0 0;
+  gap: 10px;
+  padding: 0;
   margin: 0;
+  border: 0;
   border-radius: 0;
+}
+.nw-root .nw-comment-form > span {
+  flex: none;
+  padding-top: 6px;
 }
 .nw-comment-compose-main {
   min-width: 0;
   flex: 1;
 }
 .nw-root .nw-comment-entry {
-  display: block;
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  padding: 1px 4px 1px 0;
+  background: #f4f5f5;
+  border: 1px solid #e5e8e9;
+  border-radius: 22px;
+  transition: border-color 120ms;
+}
+.nw-root .nw-comment-entry:focus-within {
+  border-color: #a9b3b9;
 }
 .nw-root .nw-comment-entry #network-comment {
-  min-height: 80px;
-  max-height: 180px;
-  font-size: 13px;
-  border: 1px solid #dfe2e3;
-  border-radius: 8px;
-  background: var(--nw-field);
-}
-.nw-comment-compose-main > footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 9px;
-}
-.nw-comment-compose-main > footer > span {
-  color: var(--nw-muted);
-  font-size: 10px;
+  display: block;
+  min-height: 40px;
+  max-height: 144px;
+  height: 40px;
+  padding: 10px 4px 10px 14px;
+  font-size: 14px;
+  line-height: 20px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  outline: 0;
+  box-shadow: none;
 }
 .nw-root .nw-comment-compose-main .nw-comment-send {
-  width: auto;
-  min-height: 39px;
-  height: 39px;
-  padding: 8px 13px;
-  border-radius: 8px;
-  font-size: 12px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  height: 36px;
+  margin-bottom: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--nw-orange);
+  background: transparent;
+}
+.nw-root .nw-comment-send:disabled {
+  color: #9aa3a8;
+  background: transparent;
+  opacity: 0.65;
+}
+.nw-root .nw-comment-send:not(:disabled):hover {
+  background: #fff0e5;
+}
+.nw-root .nw-discussion-page .nw-replying {
+  padding: 0 4px 6px;
+  margin: 0;
+  border: 0;
 }
 .nw-root .nw-post .nw-source-cta {
   margin: 0;
@@ -1927,10 +1967,10 @@ body.nw-enabled .app-main {
     font-size: 11px;
   }
   .nw-root .nw-post > .nw-post-author {
-    padding: 16px;
+    padding: 16px 16px 12px;
   }
   .nw-root .nw-post > .nw-post-copy {
-    padding: 16px 16px 0;
+    padding: 0 16px 12px;
   }
   .nw-root .nw-post .nw-post-title,
   .nw-root .nw-post-detail h1 {
@@ -1943,13 +1983,21 @@ body.nw-enabled .app-main {
     padding: 0 16px 12px;
   }
   .nw-root .nw-discussion-page .nw-comments {
-    padding: 18px 16px;
+    padding: 14px 16px;
   }
-  .nw-comment-compose-main > footer {
-    flex-wrap: wrap;
+  .nw-root .nw-comment-entry #network-comment {
+    font-size: 16px;
+    min-height: 44px;
+    padding-block: 12px;
   }
-  .nw-comment-compose-main > footer > span {
-    flex: 1;
+  .nw-root .nw-comment-compose-main .nw-comment-send {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+  .nw-root .nw-comment-form > span {
+    padding-top: 8px;
   }
   .nw-root .nw-compose-page {
     padding: 20px 16px 35px;

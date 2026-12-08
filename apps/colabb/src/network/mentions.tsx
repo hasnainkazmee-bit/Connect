@@ -15,6 +15,8 @@ export function MentionInput({
   rows = 4,
   autoGrow = false,
   maxLength = 10000,
+  submitOnEnter = false,
+  describedBy,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -26,6 +28,8 @@ export function MentionInput({
   rows?: number;
   autoGrow?: boolean;
   maxLength?: number;
+  submitOnEnter?: boolean;
+  describedBy?: string;
 }) {
   const [query, setQuery] = useState<string | null>(null),
     [results, setResults] = useState<Mention[]>([]),
@@ -98,6 +102,7 @@ export function MentionInput({
         rows={rows}
         maxLength={maxLength}
         placeholder={placeholder}
+        aria-describedby={describedBy}
         aria-expanded={results.length > 0}
         aria-controls={
           results.length ? `${id || "network"}-mentions` : undefined
@@ -113,7 +118,20 @@ export function MentionInput({
           blurTimer.current = window.setTimeout(() => setQuery(null), 150);
         }}
         onKeyDown={(e) => {
-          if (!results.length) return;
+          if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)
+            return;
+          if (!results.length) {
+            if (
+              submitOnEnter &&
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              query === null
+            ) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+            return;
+          }
           if (e.key === "ArrowDown") {
             e.preventDefault();
             setSelected((i) => (i + 1) % results.length);
