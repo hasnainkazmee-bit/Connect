@@ -1521,6 +1521,7 @@ test("Company recommendations respect feed exposure, persistent feedback and dir
     const position=await module.evaluate(el => [...el.parentElement!.children].slice(0,[...el.parentElement!.children].indexOf(el)).filter(n=>n.classList.contains('nw-post')).length);
     expect(position).toBeGreaterThanOrEqual(4);
     expect(position).toBeLessThanOrEqual(8);
+    expect(await module.evaluate(el => Number.parseFloat(getComputedStyle(el).marginBottom))).toBeGreaterThanOrEqual(16);
     const exposures=async()=>Number((await db.query("SELECT count(*) FROM network_recommendation_events WHERE company_id=$1 AND kind='impression'",[f.company])).rows[0].count);
     expect(await exposures()).toBe(0);
     await module.scrollIntoViewIfNeeded();

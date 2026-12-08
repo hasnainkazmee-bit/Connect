@@ -505,6 +505,25 @@ export function accountRoutes() {
             [req.auth!.userId, id],
           );
       }
+      // Colabb's feed preference belongs to the user in their active company.
+      // Keep onboarding selections connected to the same follow graph as Network.
+      if (req.auth!.companyId && req.auth!.accountType === "company" && req.auth!.emailVerified) {
+        for (const id of [...new Set(b.followIds)]) {
+          const added = await db.query(
+            `INSERT INTO network_follows(user_id,company_id,followed_company_id)
+             SELECT $1,$2,c.id FROM companies c WHERE c.id=$3 AND c.id<>$2
+             AND c.profile_archived_at IS NULL
+             AND c.is_demo=(SELECT is_demo FROM companies WHERE id=$2)
+             AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=$2 AND blocked_id=$3) OR (blocker_id=$3 AND blocked_id=$2))
+             ON CONFLICT DO NOTHING RETURNING followed_company_id`,
+            [req.auth!.userId, req.auth!.companyId, id],
+          );
+          if (added.rowCount) await db.query(
+            "INSERT INTO network_recommendation_events(user_id,id,company_id,kind,company_ids) VALUES($1,gen_random_uuid(),$2,'follow',ARRAY[$3::uuid])",
+            [req.auth!.userId, req.auth!.companyId, id],
+          );
+        }
+      }
       if (b.browse)
         await db.query(
           "UPDATE users SET account_type='individual' WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM memberships WHERE user_id=$1)",

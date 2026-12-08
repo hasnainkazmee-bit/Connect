@@ -196,7 +196,23 @@ fn reason(candidate: &Value, states: &[&str], project: f64, history: f64, relate
         .next()
         .unwrap_or_else(|| "Solar industry company".into());
     if let Some(state) = states.iter().find(|s| serves(candidate, s)) {
-        return format!("{service} · serves {state}");
+        let area = strings(candidate, "service_areas")
+            .into_iter()
+            .find(|area| state_names(area).contains(state))
+            .or_else(|| {
+                candidate["coverage"].as_array().and_then(|areas| {
+                    areas
+                        .iter()
+                        .find(|a| {
+                            a["country"] == "US"
+                                && state_names(a["state"].as_str().unwrap_or("")).contains(state)
+                        })
+                        .and_then(|a| a["label"].as_str())
+                        .map(str::to_owned)
+                })
+            })
+            .unwrap_or_else(|| (*state).to_owned());
+        return format!("{service} · serves {area}");
     }
     if project >= 0.18 {
         return "Relevant to your open project needs".into();
@@ -224,7 +240,7 @@ async fn model(app: &App, demo: bool) -> Result<Arc<Model>> {
     {
         return Ok(m.clone());
     }
-    let rows: Vec<String> = sqlx::query_scalar("SELECT jsonb_build_object('id',c.id,'name',c.name,'slug',COALESCE(c.username,c.slug),'logo_url',c.logo_url,'tagline',c.tagline,'description',left(c.description,1600),'type',c.type,'services',c.services,'service_areas',c.service_areas,'location',c.location,'listing_status',c.listing_status,'on_colabb',c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id),'quality',COALESCE(d.score,0),'coverage',COALESCE((SELECT jsonb_agg(jsonb_build_object('country',a.country_code,'kind',a.kind,'state',a.state_code,'states',a.included_state_codes)) FROM provider_coverage_areas a WHERE a.company_id=c.id AND EXISTS(SELECT 1 FROM provider_current_offerings o WHERE o.company_id=c.id)),'[]'::jsonb),'offerings',COALESCE((SELECT string_agg(o.title||' '||o.category_id,' ') FROM provider_current_offerings o WHERE o.company_id=c.id),''))::text FROM companies c LEFT JOIN provider_directory_completeness d ON d.company_id=c.id WHERE c.is_demo=$1 AND c.profile_archived_at IS NULL ORDER BY c.id").bind(demo).fetch_all(&app.db).await?;
+    let rows: Vec<String> = sqlx::query_scalar("SELECT jsonb_build_object('id',c.id,'name',c.name,'slug',COALESCE(c.username,c.slug),'logo_url',c.logo_url,'tagline',c.tagline,'description',left(c.description,1600),'type',c.type,'services',c.services,'service_areas',c.service_areas,'location',c.location,'listing_status',c.listing_status,'on_colabb',c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id),'quality',COALESCE(d.score,0),'coverage',COALESCE((SELECT jsonb_agg(jsonb_build_object('label',a.label,'country',a.country_code,'kind',a.kind,'state',a.state_code,'states',a.included_state_codes)) FROM provider_coverage_areas a WHERE a.company_id=c.id AND EXISTS(SELECT 1 FROM provider_current_offerings o WHERE o.company_id=c.id)),'[]'::jsonb),'offerings',COALESCE((SELECT string_agg(o.title||' '||o.category_id,' ') FROM provider_current_offerings o WHERE o.company_id=c.id),''))::text FROM companies c LEFT JOIN provider_directory_completeness d ON d.company_id=c.id WHERE c.is_demo=$1 AND c.profile_archived_at IS NULL ORDER BY c.id").bind(demo).fetch_all(&app.db).await?;
     let companies = json_rows(rows)?;
     let texts: Vec<_> = companies.iter().map(profile_text).collect();
     let mut idf = Vector::new();
@@ -334,11 +350,14 @@ pub(super) async fn suggestions(app: &App, c: &Context, limit: usize) -> Result<
             .then_with(|| a.1["name"].as_str().cmp(&b.1["name"].as_str()))
             .then_with(|| a.1["id"].as_str().cmp(&b.1["id"].as_str()))
     });
+    let recent: Vec<String> = sqlx::query_scalar("SELECT DISTINCT unnest(company_ids)::text FROM network_recommendation_events WHERE user_id=$1::uuid AND company_id IS NOT DISTINCT FROM $2::uuid AND kind='impression' AND created_at>now()-interval '7 days'")
+        .bind(&c.actor.user).bind(c.actor.company.as_deref()).fetch_all(&app.db).await?;
+
     // Mild diminishing returns per business type keeps a supplier-heavy corpus
     // from crowding out otherwise relevant installers, engineers and developers.
     let mut items = Vec::new();
     let mut roles: HashMap<String, usize> = HashMap::new();
-    while !ranked.is_empty() && items.len() < limit.max(24) {
+    while !ranked.is_empty() && items.len() < limit.max(24) + recent.len() {
         let best = (0..ranked.len())
             .max_by(|&a, &b| {
                 let adjusted = |i: usize| {
@@ -351,15 +370,31 @@ pub(super) async fn suggestions(app: &App, c: &Context, limit: usize) -> Result<
         *roles.entry(role(&item).to_owned()).or_default() += 1;
         items.push(item);
     }
-    let recent: Vec<String> = sqlx::query_scalar("SELECT DISTINCT unnest(company_ids)::text FROM network_recommendation_events WHERE user_id=$1::uuid AND company_id IS NOT DISTINCT FROM $2::uuid AND kind='impression' AND created_at>now()-interval '7 days'")
-        .bind(&c.actor.user).bind(c.actor.company.as_deref()).fetch_all(&app.db).await?;
-    let feed: Vec<_> = items
+    let sidebar_ids: HashSet<_> = items
+        .iter()
+        .take(3)
+        .filter_map(|v| v["id"].as_str())
+        .collect();
+    let unseen: Vec<_> = items
         .iter()
         .filter(|co| !recent.iter().any(|id| co["id"] == *id))
-        .skip(3.min(items.len().saturating_sub(2)))
-        .take(3)
-        .cloned()
         .collect();
+    let mut feed: Vec<_> = unseen
+        .iter()
+        .filter(|co| !sidebar_ids.contains(co["id"].as_str().unwrap_or("")))
+        .take(3)
+        .map(|v| (*v).clone())
+        .collect();
+    if feed.len() < 2 {
+        for co in unseen {
+            if feed.len() >= 2 {
+                break;
+            }
+            if !feed.iter().any(|v| v["id"] == co["id"]) {
+                feed.push(co.clone());
+            }
+        }
+    }
     let policy = policy(app, c, follow_ids.len()).await?;
     Ok(
         json!({"items":items.into_iter().take(limit).collect::<Vec<_>>(),"feed_items":feed,"policy":policy,"next_cursor":null}),
@@ -457,6 +492,14 @@ mod tests {
         assert!(!serves(&c, "Ohio"));
         assert!(reason(&c, &["Ohio"], 0., 0., 0.).contains("based in Ohio"));
         assert!(reason(&c, &["Texas"], 0., 0., 0.).contains("serves Texas"));
+        assert!(reason(
+            &json!({"service_areas":["Cleveland, OH"]}),
+            &["Ohio"],
+            0.,
+            0.,
+            0.
+        )
+        .contains("serves Cleveland, OH"));
         assert!(state_names("Work in solar or storage").is_empty());
         assert_eq!(state_names("Washington, DC"), vec!["District of Columbia"]);
         assert!(state_names("Toronto, Canada").is_empty());

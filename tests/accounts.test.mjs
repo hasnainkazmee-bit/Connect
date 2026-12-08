@@ -56,6 +56,12 @@ test('verified account lifecycle, recovery and device access', async t => {
     const r=await a('/onboarding/company',{name:companyName,type:'EPC',location:'Austin, TX',services:['Installation'],serviceAreas:['Texas']});
     assert.equal(r.status,200); assert.equal(r.data.companies[0].type,'EPC');
     assert.ok((await a('/onboarding/complete',{})).data.user.onboarding_completed_at);
+    const target=(await db.query("INSERT INTO companies(slug,name,listing_status) VALUES($1,'Onboarding directory supplier','unclaimed') RETURNING id",['onboarding-'+randomUUID()])).rows[0].id;
+    for(let i=0;i<2;i++) assert.equal((await a('/onboarding/complete',{followIds:[target]})).status,200);
+    const follows=await db.query("SELECT followed_company_id FROM network_follows WHERE user_id=$1 AND company_id=$2",[userId,r.data.activeCompanyId]);
+    assert.deepEqual(follows.rows.map(f=>f.followed_company_id),[target]);
+    assert.equal((await db.query("SELECT count(*)::int n FROM network_recommendation_events WHERE user_id=$1 AND kind='follow'",[userId])).rows[0].n,1);
+
   });
   await t.test('session inventory excludes secrets and revoking other devices is enforced',async()=>{
     assert.equal((await b('/auth/login',{email:address,password})).status,200);
