@@ -220,7 +220,7 @@ export function AuthExperience({
   return (
     <AccountLayout
       className="account-authentication"
-      context={<AccountContext returning={destination !== "/"} />}
+      context={<AccountContext returning={mode !== "register"} />}
     >
       <div className="account-heading">
         <span className="account-eyebrow">

@@ -320,7 +320,7 @@ test("SPA navigation replaces canonical and structured data, and removes public 
   await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(
     1,
   );
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Sign up", exact: true }).click();
   await expect(page.locator("meta[name=robots]")).toHaveAttribute(
     "content",
     "noindex,follow",

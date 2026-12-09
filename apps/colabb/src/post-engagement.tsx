@@ -977,7 +977,8 @@ function CommentsPanel({
           className="conversation-join"
           onClick={() => (session.user ? createCompany() : signIn())}
         >
-          Sign in with your company to join the conversation
+          {session.user ? "Set up your company" : "Sign up"} to join the
+          conversation
         </button>
       )}
     </section>

@@ -353,7 +353,13 @@ function App() {
     const returnTo = sunhubReturnTo(
       location.pathname + location.search + location.hash,
     );
-    setModal(<AuthModal sunhubErrorCode={code} returnTo={returnTo} />);
+    setModal(
+      <AuthModal
+        initialMode="login"
+        sunhubErrorCode={code}
+        returnTo={returnTo}
+      />,
+    );
     navigate(returnTo, { replace: true });
   }, [
     ready,
@@ -366,7 +372,7 @@ function App() {
   const auth = (
     after?: () => void,
     returnTo?: string,
-    mode: "login" | "register" = "login",
+    mode: "login" | "register" = session.user ? "login" : "register",
   ) => {
     if (sessionExpired) {
       setReauthenticate(true);
@@ -413,7 +419,7 @@ function App() {
     if (destination.companyId)
       returnUrl.searchParams.set("notificationCompany", destination.companyId);
     if (!session.user || sessionExpired) {
-      auth(undefined, returnUrl.pathname + returnUrl.search);
+      auth(undefined, returnUrl.pathname + returnUrl.search, "login");
       return;
     }
     const owner = session.user.id,
@@ -526,10 +532,11 @@ function App() {
             // Select the real destination before opening sign-in. Native
             // sidebar state follows the URL, including cancellation and Back.
             navigate(command.path);
-            auth(undefined, command.path);
+            auth(undefined, command.path, "login");
           } else navigate(command.path);
         } else if (command.type === "account") {
-          if (!session.user || sessionExpired) auth();
+          if (!session.user || sessionExpired)
+            auth(undefined, undefined, "login");
           else
             setModal(
               <DesktopPanel title="Your account">
@@ -538,7 +545,11 @@ function App() {
             );
         } else if (command.type === "notifications") {
           if (!session.user || sessionExpired)
-            auth(() => setDesktopIntentAfterSignIn(command));
+            auth(
+              () => setDesktopIntentAfterSignIn(command),
+              undefined,
+              "login",
+            );
           else
             setModal(
               <DesktopPanel title="Notifications">
@@ -550,7 +561,8 @@ function App() {
             );
         } else if (command.type === "profile") {
           if (company) navigate("/company/" + company.slug);
-          else if (!session.user || sessionExpired) auth();
+          else if (!session.user || sessionExpired)
+            auth(undefined, undefined, "login");
           else if (session.user.account_type === "individual")
             navigate("/account");
           else setModal(<NewCompany />);
@@ -756,10 +768,10 @@ function App() {
                   <AccountDropdown />
                 ) : (
                   <button
-                    className="jobs-button jobs-secondary header-sign-in"
-                    onClick={() => auth()}
+                    className="jobs-button jobs-primary header-sign-up"
+                    onClick={() => auth(undefined, undefined, "register")}
                   >
-                    Sign in
+                    Sign up
                   </button>
                 )}
               </div>
@@ -922,7 +934,25 @@ function App() {
                   />
                 }
               />
-              <Route path="/account" element={<AccountSecurity />} />
+              <Route
+                path="/account"
+                element={
+                  session.user ? (
+                    <AccountSecurity />
+                  ) : (
+                    <AuthModal
+                      key={location.search}
+                      initialMode={
+                        new URLSearchParams(location.search).get("mode") ===
+                        "login"
+                          ? "login"
+                          : "register"
+                      }
+                      returnTo="/network"
+                    />
+                  )
+                }
+              />
               <Route
                 path="/account/updates"
                 element={<Navigate to="/account#updates" replace />}
@@ -994,6 +1024,7 @@ function App() {
               Sign in again to continue. Your unsaved changes are still here.
             </div>
             <AuthExperience
+              initialMode="login"
               onSuccess={(value) => {
                 if (
                   value.user?.id !== session.user?.id ||
@@ -1263,11 +1294,12 @@ function Protected({
             className="button primary"
             onClick={() => open(<AuthModal />)}
           >
-            Sign in to continue
+            Sign up to continue
           </button>
         }
       >
-        Sign in to connect with companies and manage your shared conversations.
+        Create an account to connect with companies and manage your shared
+        conversations.
       </Empty>
     );
   if (session.user.account_type === "individual")
@@ -1303,7 +1335,7 @@ function Protected({
 }
 function AuthModal({
   after,
-  initialMode = "login",
+  initialMode = "register",
   returnTo,
   sunhubErrorCode,
 }: {
@@ -1573,12 +1605,14 @@ function CompanySetupPage() {
     return (
       <div className="team-standalone">
         <h1>Find your team on Colabb.</h1>
-        <p>Sign in to find your company or check a team request.</p>
+        <p>
+          Create an account to find your company and request to join its team.
+        </p>
         <button
           className="button primary"
           onClick={() => signIn(location.pathname + location.search)}
         >
-          Sign in
+          Sign up
         </button>
       </div>
     );

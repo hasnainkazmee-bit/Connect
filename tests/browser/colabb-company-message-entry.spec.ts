@@ -98,9 +98,16 @@ test("A guest can sign in from Message company and return to that company", asyn
         name:
           entry === "profile"
             ? `Message ${recipient.company.name}`
-            : "Sign in to message",
+            : "Sign up to message",
         exact: true,
       })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Create your account." }),
+    ).toBeVisible();
+    await page
+      .locator(".account-switch")
+      .getByRole("button", { name: "Sign in", exact: true })
       .click();
     await expect(
       page.getByRole("heading", { name: "Welcome back." }),

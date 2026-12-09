@@ -607,7 +607,7 @@ export function NetworkPage() {
                     <button
                       className="nw-text"
                       onClick={() =>
-                        signIn(location.pathname + location.search)
+                        signIn(location.pathname + location.search, "login")
                       }
                     >
                       Already a member? Sign in

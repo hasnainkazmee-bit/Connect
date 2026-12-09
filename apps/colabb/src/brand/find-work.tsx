@@ -335,7 +335,8 @@ export function FindWork() {
                 </Link>
               ) : (
                 <button className="aw-text-link" onClick={signIn}>
-                  Sign in <ArrowRight size={15} />
+                  {session.user ? "Use a company account" : "Sign up"}{" "}
+                  <ArrowRight size={15} />
                 </button>
               )}
             </div>
@@ -513,7 +514,7 @@ export function FindWork() {
               </h2>
               <p>
                 {collection !== "all" && !company
-                  ? "Sign in with your company to keep saved jobs and proposal drafts together."
+                  ? "Join Colabb to keep your company’s saved jobs and proposal drafts together."
                   : collection === "saved"
                     ? "Save a job while browsing to come back to it later."
                     : collection === "drafts"
@@ -522,7 +523,7 @@ export function FindWork() {
               </p>
               {collection !== "all" && !company ? (
                 <button className="aw-button aw-primary" onClick={signIn}>
-                  Sign in
+                  {session.user ? "Use a company account" : "Sign up"}
                 </button>
               ) : (
                 <button

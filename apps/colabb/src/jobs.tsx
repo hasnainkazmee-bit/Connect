@@ -505,7 +505,7 @@ export function JobsPage({ mine = false }: { mine?: boolean }) {
           <p>
             {session.user
               ? "A company profile lets you post jobs, send quotes, and manage projects."
-              : "Sign in to see your jobs, quotes, and invitations."}
+              : "Create an account to post jobs, send quotes, and manage invitations."}
           </p>
           <button
             className="jobs-button jobs-primary"
@@ -519,7 +519,7 @@ export function JobsPage({ mine = false }: { mine?: boolean }) {
               ? "Use a company account"
               : session.user
                 ? "Create company profile"
-                : "Sign in"}
+                : "Sign up"}
           </button>
         </div>
       </div>
@@ -734,7 +734,7 @@ export function JobsPage({ mine = false }: { mine?: boolean }) {
                   Keep your quotes and work in one place.
                 </p>
                 <button onClick={signIn}>
-                  Sign in
+                  Sign up
                   <ArrowRight size={16} />
                 </button>
               </>
@@ -3085,7 +3085,7 @@ export function JobDetailPage() {
               ? "Use a company account"
               : session.user
                 ? "Create company profile"
-                : "Sign in to quote"}
+                : "Sign up to quote"}
             <ArrowRight size={16} />
           </button>
         )}
@@ -5048,7 +5048,7 @@ export function JobDetailPage() {
                     ? "Use a company account"
                     : session.user
                       ? "Create company profile"
-                      : "Sign in to quote"}{" "}
+                      : "Sign up to quote"}{" "}
                   <ArrowRight size={17} />
                 </button>
               ) : (
