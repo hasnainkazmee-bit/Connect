@@ -335,9 +335,12 @@ test("Feed comments open in place, keep drafts and support replies on desktop an
       commentReads++;
   });
   await openReady(page, "/network");
-  const card = page.locator(".nw-post").filter({ hasText: f.post.body });
-  const other = page
-    .locator(".nw-post")
+  const companyPosts = page.getByRole("article", {
+    name: `Post from ${f.companyName}`,
+    exact: true,
+  });
+  const card = companyPosts.filter({ hasText: f.post.body });
+  const other = companyPosts
     .filter({ hasText: "A separate conversation about batteries." });
   await expect(card).toBeVisible();
   expect(commentReads).toBe(0);
@@ -1073,7 +1076,7 @@ test("Portrait video fills the card, overlays actions and restores sound only in
   baseURL,
   playwright,
 }) => {
-  await fixture(request, baseURL!);
+  const f = await fixture(request, baseURL!);
   const upload = await request.post(
     "/api/network-v2/files?name=portrait-audio.mp4",
     {
@@ -1106,9 +1109,12 @@ test("Portrait video fills the card, overlays actions and restores sound only in
     const page = await context.newPage();
     await page.setViewportSize({ width: 1366, height: 844 });
     await openReady(page, "/network");
-    const card = page
-      .locator(".nw-post")
-      .filter({ hasText: "Portrait video with sound" });
+    const companyPosts = page.getByRole("article", {
+      name: `Post from ${f.companyName}`,
+      exact: true,
+    });
+    const card = companyPosts.filter({ hasText: "Portrait video with sound" });
+    const photoCard = companyPosts.filter({ hasText: f.post.body });
     const video = card.locator("video");
     await expect
       .poll(() =>
@@ -1182,10 +1188,7 @@ test("Portrait video fills the card, overlays actions and restores sound only in
     await card
       .getByRole("button", { name: "Close comments", exact: true })
       .click();
-    await page
-      .locator(".nw-post")
-      .filter({ hasText: "A rooftop installation" })
-      .scrollIntoViewIfNeeded();
+    await photoCard.scrollIntoViewIfNeeded();
     await expect
       .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused && v.muted))
       .toBe(true);
@@ -1196,10 +1199,7 @@ test("Portrait video fills the card, overlays actions and restores sound only in
       )
       .toBe(true);
     await card.getByRole("button", { name: "Mute video", exact: true }).click();
-    await page
-      .locator(".nw-post")
-      .filter({ hasText: "A rooftop installation" })
-      .scrollIntoViewIfNeeded();
+    await photoCard.scrollIntoViewIfNeeded();
     await video.scrollIntoViewIfNeeded();
     await expect
       .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused && v.muted))
