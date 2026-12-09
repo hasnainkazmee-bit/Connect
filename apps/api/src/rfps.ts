@@ -122,6 +122,10 @@ const cleanFile = (f: any): RfpFile => ({
   url: `/api/rfps/files/${f.id}`,
 });
 const actor = (req: Request) => req.auth!.companyId!;
+const readerCompany = (req: Request) => req.auth?.companyId || null;
+// A visitor only sees published, real, public briefs from active companies.
+// Existing company-specific access still checks invitations, demo scope and blocks.
+const publicRfp = `r.visibility='public' AND r.status<>'draft' AND NOT r.is_demo AND c.profile_archived_at IS NULL`;
 function requireVersion(current: number, expected: number) {
   if (current !== expected)
     throw new HttpError(
@@ -187,9 +191,14 @@ export function validateRfpProposal(b: RfpProposalInput, brief: RfpBrief) {
   if (brief.submission.documents && !b.fileIds.length)
     throw new HttpError(400, "Attach the required supporting documents.");
 }
-async function getRfp(db: DB, id: string, company: string, lock = false) {
+async function getRfp(
+  db: DB,
+  id: string,
+  company: string | null,
+  lock = false,
+) {
   const { rows } = await db.query(
-    `SELECT r.*,${companyObject} AS company_details FROM rfps r JOIN companies c ON c.id=r.company_id WHERE r.id=$1 AND rfp_can_read(r.id,$2) ${lock ? "FOR UPDATE OF r" : ""}`,
+    `SELECT r.*,${companyObject} AS company_details FROM rfps r JOIN companies c ON c.id=r.company_id WHERE r.id=$1 AND (($2::uuid IS NULL AND ${publicRfp}) OR ($2::uuid IS NOT NULL AND rfp_can_read(r.id,$2))) ${lock ? "FOR UPDATE OF r" : ""}`,
     [id, company],
   );
   if (!rows[0]) throw new HttpError(404, "RFP not found.");
@@ -246,13 +255,13 @@ async function presentFiles(db: DB, ids: string[]) {
   return rows.map(cleanFile);
 }
 async function presentRfp(db: DB, r: any, req: Request): Promise<RfpRecord> {
-  const company = actor(req),
+  const company = readerCompany(req),
     mine = r.company_id === company;
   const {
     rows: [counts],
   } = await db.query(
     `SELECT (SELECT count(*)::int FROM rfp_invitations WHERE rfp_id=$1) AS invitations,(SELECT count(*)::int FROM rfp_proposals WHERE rfp_id=$1 AND submitted IS NOT NULL) AS proposals,EXISTS(SELECT 1 FROM rfp_invitations WHERE rfp_id=$1 AND company_id=$2) AS invited,EXISTS(SELECT 1 FROM rfp_saved WHERE rfp_id=$1 AND user_id=$3) AS saved,EXISTS(SELECT 1 FROM companies c WHERE c.id=$2 AND c.id<>$4 AND c.is_demo=$5 AND c.listing_status='managed' AND c.profile_archived_at IS NULL AND EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=c.id AND m.role IN ('owner','admin') AND u.email_verified_at IS NOT NULL)) AS eligible`,
-    [r.id, company, req.auth!.userId, r.company_id, r.is_demo],
+    [r.id, company, req.auth?.userId || null, r.company_id, r.is_demo],
   );
   return {
     ...r.brief,
@@ -268,19 +277,19 @@ async function presentRfp(db: DB, r: any, req: Request): Promise<RfpRecord> {
     updatedAt: iso(r.updated_at)!,
     publishedAt: iso(r.published_at),
     selectedCompany: r.selected_company_id,
-    selectedProposalId: r.selected_proposal_id,
+    selectedProposalId: company ? r.selected_proposal_id : null,
     invited: counts.invited,
     saved: counts.saved,
     invitationCount: mine ? counts.invitations : 0,
     proposalCount: mine ? counts.proposals : 0,
-    canManage: mine && ["owner", "admin"].includes(req.auth!.role || ""),
+    canManage: mine && ["owner", "admin"].includes(req.auth?.role || ""),
     canRespond:
       !mine &&
       r.status === "open" &&
       r.brief.deadline >= new Date().toISOString().slice(0, 10) &&
       counts.eligible &&
-      req.auth!.emailVerified &&
-      ["owner", "admin"].includes(req.auth!.role || ""),
+      !!req.auth?.emailVerified &&
+      ["owner", "admin"].includes(req.auth?.role || ""),
   };
 }
 async function presentProposal(
@@ -409,8 +418,21 @@ async function sniff(file: Express.Multer.File) {
 }
 export function rfpRoutes() {
   const router = Router();
-  router.use(requireCompany);
-  router.use(rfpWorkflowRoutes({getRfp,owner,eligible,snapshot,notification}));
+  router.use((req, res, next) => {
+    // Only these reading endpoints support visitors. Everything else, including
+    // proposal reads and all mutations, still requires a company membership.
+    const publicRead =
+      ["GET", "HEAD"].includes(req.method) &&
+      (req.path === "/" ||
+        /^\/(?:files\/[0-9a-f-]{36}|[0-9a-f-]{36}(?:\/workflow)?)\/?$/i.test(
+          req.path,
+        ));
+    if (publicRead) next();
+    else requireCompany(req, res, next);
+  });
+  router.use(
+    rfpWorkflowRoutes({ getRfp, owner, eligible, snapshot, notification }),
+  );
   router.get("/", async (req, res) => {
     const query = z
       .object({
@@ -430,12 +452,17 @@ export function rfpRoutes() {
         page: z.coerce.number().int().min(1).max(2001).optional(),
       })
       .parse(req.query);
+    if (query.view !== "browse" && !readerCompany(req))
+      throw new HttpError(
+        req.auth ? 403 : 401,
+        "Join a company to view your RFPs, invitations and saved projects.",
+      );
     const { rows } = await pool.query(
-      `SELECT r.*,${companyObject} AS company_details FROM rfps r JOIN companies c ON c.id=r.company_id WHERE rfp_can_read(r.id,$1) AND CASE $2 WHEN 'mine' THEN r.company_id=$1 WHEN 'invited' THEN EXISTS(SELECT 1 FROM rfp_invitations i WHERE i.rfp_id=r.id AND i.company_id=$1) WHEN 'saved' THEN EXISTS(SELECT 1 FROM rfp_saved s WHERE s.rfp_id=r.id AND s.user_id=$3) ELSE r.status<>'draft' END AND ($4='' OR concat_ws(' ',r.brief->>'title',r.brief->>'site',r.brief->>'description') ILIKE '%'||$4||'%') AND ($5::text IS NULL OR (r.brief->'scope') ? $5) ORDER BY r.updated_at DESC,r.id LIMIT $6 OFFSET $7`,
+      `SELECT r.*,${companyObject} AS company_details FROM rfps r JOIN companies c ON c.id=r.company_id WHERE (($1::uuid IS NULL AND ${publicRfp}) OR ($1::uuid IS NOT NULL AND rfp_can_read(r.id,$1))) AND CASE $2 WHEN 'mine' THEN r.company_id=$1 WHEN 'invited' THEN EXISTS(SELECT 1 FROM rfp_invitations i WHERE i.rfp_id=r.id AND i.company_id=$1) WHEN 'saved' THEN EXISTS(SELECT 1 FROM rfp_saved s WHERE s.rfp_id=r.id AND s.user_id=$3) ELSE r.status<>'draft' END AND ($4='' OR concat_ws(' ',r.brief->>'title',r.brief->>'site',r.brief->>'description') ILIKE '%'||$4||'%') AND ($5::text IS NULL OR (r.brief->'scope') ? $5) ORDER BY r.updated_at DESC,r.id LIMIT $6 OFFSET $7`,
       [
-        actor(req),
+        readerCompany(req),
         query.view,
-        req.auth!.userId,
+        req.auth?.userId || null,
         query.q,
         query.scope || null,
         query.limit + 1,
@@ -477,11 +504,12 @@ export function rfpRoutes() {
       rows: [file],
     } = await pool.query("SELECT * FROM rfp_files WHERE id=$1", [id]);
     if (!file) throw new HttpError(404, "File not found.");
-    const r = await getRfp(pool, file.rfp_id, actor(req));
-    let allowed = file.company_id === actor(req);
+    const company = readerCompany(req);
+    const r = await getRfp(pool, file.rfp_id, company);
+    let allowed = file.company_id === company;
     if (file.purpose === "brief")
       allowed = allowed || (r.brief.fileIds || []).includes(file.id);
-    else if (r.company_id === actor(req)) {
+    else if (r.company_id === company) {
       const p = await pool.query(
         `SELECT 1 FROM rfp_proposals WHERE rfp_id=$1 AND company_id=$2 AND submitted IS NOT NULL AND (submitted->'fileIds') ? $3`,
         [r.id, file.company_id, id],
@@ -503,11 +531,12 @@ export function rfpRoutes() {
     await sendStored(req, res, file.storage_backend, file.storage_key);
   });
   router.get("/:id", async (req, res) => {
-    const r = await getRfp(pool, uuid.parse(req.params.id), actor(req));
+    const company = readerCompany(req);
+    const r = await getRfp(pool, uuid.parse(req.params.id), company);
     res.json({
       rfp: await presentRfp(pool, r, req),
-      proposals: await proposals(pool, r, actor(req)),
-      invitations: await invitations(pool, r, actor(req)),
+      proposals: company ? await proposals(pool, r, company) : [],
+      invitations: company ? await invitations(pool, r, company) : [],
     });
   });
   router.patch("/:id", requireAdmin, async (req, res) => {
@@ -689,8 +718,17 @@ export function rfpRoutes() {
       const r = await getRfp(db, uuid.parse(req.params.id), actor(req), true);
       open(r);
       await eligible(db, r, actor(req));
-      const amendment = (await db.query(`SELECT COALESCE(max(a.version),0) AS latest,COALESCE((SELECT version FROM rfp_addendum_acknowledgements WHERE rfp_id=$1 AND company_id=$2),0) AS acknowledged FROM rfp_addenda a WHERE a.rfp_id=$1`,[r.id,actor(req)])).rows[0];
-      if(amendment.latest>amendment.acknowledged)throw new HttpError(409,"Read and acknowledge the latest addendum in Questions & updates before submitting.");
+      const amendment = (
+        await db.query(
+          `SELECT COALESCE(max(a.version),0) AS latest,COALESCE((SELECT version FROM rfp_addendum_acknowledgements WHERE rfp_id=$1 AND company_id=$2),0) AS acknowledged FROM rfp_addenda a WHERE a.rfp_id=$1`,
+          [r.id, actor(req)],
+        )
+      ).rows[0];
+      if (amendment.latest > amendment.acknowledged)
+        throw new HttpError(
+          409,
+          "Read and acknowledge the latest addendum in Questions & updates before submitting.",
+        );
       const {
         rows: [p],
       } = await db.query(
@@ -728,7 +766,11 @@ export function rfpRoutes() {
   });
   router.post("/:id/select", requireAdmin, async (req, res) => {
     const body = z
-      .object({ proposalId: uuid, expectedVersion: version, proposalRevision: version.optional() })
+      .object({
+        proposalId: uuid,
+        expectedVersion: version,
+        proposalRevision: version.optional(),
+      })
       .strict()
       .parse(req.body);
     const result = await tx(async (db) => {
@@ -748,7 +790,14 @@ export function rfpRoutes() {
       );
       if (!p)
         throw new HttpError(400, "Choose a submitted proposal for this RFP.");
-      if (body.proposalRevision !== undefined && p.revision !== body.proposalRevision) throw new HttpError(409, "This proposal was revised. Refresh and review the latest version before choosing a company.");
+      if (
+        body.proposalRevision !== undefined &&
+        p.revision !== body.proposalRevision
+      )
+        throw new HttpError(
+          409,
+          "This proposal was revised. Refresh and review the latest version before choosing a company.",
+        );
       await eligible(db, r, p.company_id);
       const {
         rows: [updated],

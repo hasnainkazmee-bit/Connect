@@ -347,10 +347,14 @@ function MembershipButton({
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const { toast } = useApp();
+  const { toast, session, signIn } = useApp();
   const joined = c.membership?.status === "joined",
     pending = c.membership?.status === "pending";
   async function action(value: "join" | "cancel" | "leave") {
+    if (!session.user) {
+      signIn(`/network/communities/${c.id}`, "register");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -951,6 +955,7 @@ export function DiscussionRow({
   viewer?: NetworkBootstrap["viewer"];
   onNavigate?: (path: string) => void;
 }) {
+  const { signIn } = useApp();
   const [open, setOpen] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const [count, setCount] = useState(p.comment_count);
@@ -1040,6 +1045,9 @@ export function DiscussionRow({
           inline
           focusRequest={focusRequest}
           onNavigate={onNavigate}
+          onRequireAccount={
+            !viewer.id ? (returnTo) => signIn(returnTo, "register") : undefined
+          }
           onCountChange={(delta) => setCount((n) => Math.max(0, n + delta))}
           onClose={() => {
             setOpen(false);
@@ -1324,7 +1332,7 @@ function CommunityEditor(
                   <strong>{option === "public" ? "Public" : "Private"}</strong>
                   <small>
                     {option === "public"
-                      ? "People on Colabb can read discussions. Members can post."
+                      ? "Anyone can read discussions. Members can post."
                       : "Only approved members can read discussions and files."}
                   </small>
                 </span>

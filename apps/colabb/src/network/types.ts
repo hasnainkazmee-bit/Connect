@@ -173,7 +173,7 @@ export type NetworkNotification = {
 };
 export type NetworkBootstrap = {
   viewer: {
-    id: string;
+    id: string | null;
     name: string;
     email_verified: boolean;
     company: NetworkCompany | null;
@@ -184,7 +184,11 @@ export type NetworkBootstrap = {
   communities: NetworkCommunity[];
   suggested_companies: NetworkCompany[];
   feed_suggested_companies?: NetworkCompany[];
-  recommendation_heading?: { title: string; description: string; theme?: string };
+  recommendation_heading?: {
+    title: string;
+    description: string;
+    theme?: string;
+  };
   recommendation_policy?: {
     eligible: boolean;
     after_posts: number;

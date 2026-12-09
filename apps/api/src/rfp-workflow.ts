@@ -5,7 +5,12 @@ import { pool, tx, HttpError } from "./db.js";
 import { requireAdmin } from "./auth.js";
 type DB = Pick<PoolClient, "query">;
 type Dependencies = {
-  getRfp: (db: DB, id: string, company: string, lock?: boolean) => Promise<any>;
+  getRfp: (
+    db: DB,
+    id: string,
+    company: string | null,
+    lock?: boolean,
+  ) => Promise<any>;
   owner: (r: any, company: string) => void;
   eligible: (db: DB, r: any, company: string) => Promise<void>;
   snapshot: (db: DB, r: any, user: string) => Promise<void>;
@@ -39,16 +44,17 @@ export function rfpWorkflowRoutes(d: Dependencies) {
     ).rows;
   }
   router.get("/:id/workflow", async (req, res) => {
-    const r = await d.getRfp(pool, uuid.parse(req.params.id), actor(req));
-    const mine = r.company_id === actor(req);
+    const company = req.auth?.companyId || null;
+    const r = await d.getRfp(pool, uuid.parse(req.params.id), company);
+    const mine = r.company_id === company;
     const [questions, addenda, reviews, job] = await Promise.all([
       pool.query(
         `SELECT q.id,q.question,q.answer,q.shared,q.version,q.created_at,q.answered_at,CASE WHEN $2 OR q.company_id=$3 THEN c.name ELSE NULL END AS company_name FROM rfp_questions q JOIN companies c ON c.id=q.company_id WHERE q.rfp_id=$1 AND ($2 OR q.company_id=$3 OR (q.shared AND q.answer<>'')) ORDER BY q.created_at`,
-        [r.id, mine, actor(req)],
+        [r.id, mine, company],
       ),
       pool.query(
-        `SELECT a.*,EXISTS(SELECT 1 FROM rfp_addendum_acknowledgements ack WHERE ack.rfp_id=a.rfp_id AND ack.company_id=$2 AND ack.version>=a.version) AS acknowledged FROM rfp_addenda a WHERE a.rfp_id=$1 ORDER BY a.version DESC`,
-        [r.id, actor(req)],
+        `SELECT a.id,a.rfp_id,a.version,a.title,a.body,a.previous_deadline,a.deadline,a.created_at,EXISTS(SELECT 1 FROM rfp_addendum_acknowledgements ack WHERE ack.rfp_id=a.rfp_id AND ack.company_id=$2 AND ack.version>=a.version) AS acknowledged FROM rfp_addenda a WHERE a.rfp_id=$1 ORDER BY a.version DESC`,
+        [r.id, company],
       ),
       mine
         ? pool.query(

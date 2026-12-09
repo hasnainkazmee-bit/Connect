@@ -37,7 +37,7 @@ export const statusLabel = (rfp: RfpRecord) =>
           ? "Deadline passed"
           : "Open for proposals";
 export function RfpDirectory() {
-  const { company, admin, revision } = useApp();
+  const { company, admin, revision, session, signIn } = useApp();
   const [tab, setTab] = useState("browse"),
     [q, setQ] = useState(""),
     [search, setSearch] = useState(""),
@@ -85,6 +85,10 @@ export function RfpDirectory() {
   }, [tab, page, search, scope, company?.id, revision, retry]);
   const searching = loading || q.trim() !== search;
   async function save(rfp: RfpRecord) {
+    if (!session.user) {
+      signIn(`/network/rfps/${rfp.id}`, "register");
+      return;
+    }
     setBusy((v) => [...v, rfp.id]);
     try {
       await api(`/rfps/${rfp.id}/saved`, {
@@ -113,12 +117,24 @@ export function RfpDirectory() {
               <Plus size={17} />
               Post an RFP
             </Button>
+          ) : !session.user ? (
+            <Button
+              variant="primary"
+              onClick={() => signIn("/network/rfps/new", "register")}
+            >
+              <Plus size={17} />
+              Post an RFP
+            </Button>
           ) : undefined
         }
       />
       <Tabs
         value={tab}
         onChange={(v) => {
+          if (!session.user && v !== "browse") {
+            signIn("/network/rfps", "register");
+            return;
+          }
           setTab(v);
           setPage(1);
         }}

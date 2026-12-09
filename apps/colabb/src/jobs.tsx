@@ -1205,21 +1205,21 @@ function NewJobForm() {
               ? "Use a company account to post a job and receive quotes."
               : session.user
                 ? "Add your company profile to post work and receive quotes from solar professionals."
-                : "Sign in to post your job, compare quotes, and find the right company for the work."}
+                : "Sign up to post your job, compare quotes, and find the right company for the work."}
           </p>
           <button
             className="jobs-button jobs-primary"
             onClick={
               session.user && session.user.account_type !== "individual"
                 ? createCompany
-                : signIn
+                : () => signIn(undefined, session.user ? "login" : "register")
             }
           >
             {session.user?.account_type === "individual"
               ? "Use a company account"
               : session.user
                 ? "Create company profile"
-                : "Sign in to post a job"}
+                : "Sign up to post a job"}
             <ArrowRight size={18} />
           </button>
           <Link className="job-access-back" to="/providers">
@@ -1248,7 +1248,15 @@ function NewJobForm() {
           Tell companies what you need. Review everything before publishing.
         </p>
       </header>
-      {sourceRfp && <p className="jobs-panel">Delivery draft from your selected proposal. <Link to={`/network/rfps/${sourceRfp}`}>View RFP, proposal and scope documents</Link>. This job is invite-only.</p>}
+      {sourceRfp && (
+        <p className="jobs-panel">
+          Delivery draft from your selected proposal.{" "}
+          <Link to={`/network/rfps/${sourceRfp}`}>
+            View RFP, proposal and scope documents
+          </Link>
+          . This job is invite-only.
+        </p>
+      )}
       <div className="posting-layout">
         <div className="aw-posting-main">
           <nav

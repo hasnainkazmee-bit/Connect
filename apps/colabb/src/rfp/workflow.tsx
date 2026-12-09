@@ -80,7 +80,7 @@ export function QuestionsPanel({
   flow: Flow;
   onChanged: () => Promise<unknown>;
 }) {
-  const { company } = useApp();
+  const { company, session, signIn } = useApp();
   const [question, setQuestion] = useState(""),
     [questionId, setQuestionId] = useState(() => crypto.randomUUID()),
     [busy, setBusy] = useState(false),
@@ -264,6 +264,11 @@ export function QuestionsPanel({
             </div>
           )}
       </Card>
+      {!session.user && rfp.status === "open" && (
+        <Button onClick={() => signIn(`/network/rfps/${rfp.id}`, "register")}>
+          Sign up to ask a question
+        </Button>
+      )}
       {!owner &&
         rfp.canRespond &&
         (rfp.clarification || rfp.deadline) >=

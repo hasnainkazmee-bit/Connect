@@ -139,7 +139,10 @@ test("formal RFP API enforces identity, privacy, evidence and transactional sele
   let rfp, af, bf, ap, bp;
   try {
     await t.test("authentication and roles are server enforced", async () => {
-      assert.equal((await fetch(base)).status, 401);
+      assert.equal((await fetch(base)).status, 200);
+      for (const view of ["mine", "saved", "invited"])
+        assert.equal((await fetch(`${base}?view=${view}`)).status, 401);
+      assert.equal((await fetch(base, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brief:brief()})})).status, 401);
       assert.equal((await member.call("", { brief: brief() })).status, 403);
       assert.equal(
         (await owner.call("", { brief: brief(), companyId: a.company })).status,
@@ -557,11 +560,38 @@ test("formal RFP API enforces identity, privacy, evidence and transactional sele
           201,
         ).rfp;
         ids.rfps.push(publicRfp.id);
+        const attached = ok(await upload(owner, publicRfp.id), 201).file;
+        const unlinked = ok(await upload(owner, publicRfp.id, "brief", "unpublished.pdf"), 201).file;
+        publicRfp = ok(await owner.call(`/${publicRfp.id}`, {expectedVersion:publicRfp.version,brief:{...publicBrief,fileIds:[attached.id]}}, "PATCH")).rfp;
+        assert.equal((await fetch(`${base}/${publicRfp.id}`)).status, 404, "Draft brief is private");
+        assert.equal((await fetch(`${base}/files/${attached.id}`)).status, 404, "Draft attachment is private");
         publicRfp = ok(
           await owner.call(`/${publicRfp.id}/publish`, {
             expectedVersion: publicRfp.version,
           }),
         ).rfp;
+        const anonymousDetail = await (await fetch(`${base}/${publicRfp.id}`)).json();
+        assert.equal(anonymousDetail.rfp.title, publicBrief.title);
+        assert.equal(anonymousDetail.rfp.canRespond, false);
+        assert.equal(anonymousDetail.rfp.canManage, false);
+        assert.equal(anonymousDetail.rfp.saved, false);
+        assert.deepEqual(anonymousDetail.proposals, []);
+        assert.deepEqual(anonymousDetail.invitations, []);
+        assert.equal((await fetch(`${base}/files/${attached.id}`)).status, 200);
+        assert.equal((await fetch(`${base}/files/${unlinked.id}`)).status, 404, "Unattached files never become public");
+        assert.equal((await fetch(`${base}/${rfp.id}`)).status, 404, "Invitation-only RFP stays private");
+        assert.equal((await fetch(`${base}/${rfp.id}/workflow`)).status, 404);
+        const publicFlow = await (await fetch(`${base}/${publicRfp.id}/workflow`)).json();
+        assert.deepEqual(publicFlow.reviews, []);
+        assert.equal(publicFlow.deliveryJob, null);
+        for (const [route,method] of [["saved","PUT"],["proposal","PUT"],["questions","POST"],["invitations","POST"],["files","POST"]])
+          assert.equal((await fetch(`${base}/${publicRfp.id}/${route}`, {method,headers:{"Content-Type":"application/json"},body:"{}"})).status, 401, route);
+        const publicList = await (await fetch(`${base}?q=${encodeURIComponent(fixturePrefix)}`)).json();
+        assert.ok(publicList.rfps.some(item=>item.id===publicRfp.id));
+        assert.ok(!publicList.rfps.some(item=>item.id===rfp.id));
+        await db.query("UPDATE companies SET profile_archived_at=now() WHERE id=$1", [owner.company]);
+        assert.equal((await fetch(`${base}/${publicRfp.id}`)).status, 404, "Archived company brief is hidden");
+        await db.query("UPDATE companies SET profile_archived_at=NULL WHERE id=$1", [owner.company]);
         assert.equal(publicRfp.canRespond, false);
         assert.equal(ok(await a.call(`/${publicRfp.id}`)).rfp.canRespond, true);
         for (const who of [member, unverified, unclaimed])

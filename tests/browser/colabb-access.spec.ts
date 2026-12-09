@@ -68,10 +68,10 @@ test.describe("Colabb access and interface selection", () => {
       await expect(page).toHaveURL(/\/jobs\/new$/);
       await expect(gate).toBeVisible();
       await page
-        .getByRole("button", { name: "Sign in to post a job", exact: true })
+        .getByRole("button", { name: "Sign up to post a job", exact: true })
         .click();
       const welcome = page.getByRole("heading", {
-        name: "Welcome back.",
+        name: "Create your account.",
         exact: true,
       });
       await expect(welcome).toBeVisible();
@@ -85,9 +85,13 @@ test.describe("Colabb access and interface selection", () => {
       await expect(welcome).not.toBeVisible();
 
       await page
-        .getByRole("button", { name: "Sign in to post a job", exact: true })
+        .getByRole("button", { name: "Sign up to post a job", exact: true })
         .click();
       await expect(welcome).toBeVisible();
+      await page
+        .locator(".account-switch")
+        .getByRole("button", { name: "Sign in", exact: true })
+        .click();
       await page.getByLabel("Email address", { exact: true }).fill(email);
       await page.getByLabel("Password", { exact: true }).fill(password);
       await page
@@ -181,7 +185,7 @@ test.describe("Colabb access and interface selection", () => {
       page.getByRole("region", { name: `Posts from ${companyName}` }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Sign in to see posts", exact: true }),
+      page.getByRole("heading", { name: "No company posts yet", exact: true }),
     ).toBeVisible();
     await expect(page.getByText(body, { exact: true })).toHaveCount(0);
     expect(socialRequests).toEqual([]);

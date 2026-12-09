@@ -13,7 +13,7 @@ export type Context = {
   toast: (s: string) => void;
   leave: (action: () => void | Promise<void>) => void;
   admin: boolean;
-  signIn: (returnTo?: unknown) => void;
+  signIn: (returnTo?: unknown, mode?: "login" | "register") => void;
   createCompany: () => void;
 };
 export const AppContext = createContext<Context>(null!);

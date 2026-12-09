@@ -59,7 +59,7 @@ export function RfpDetail() {
 function RfpDetailScreen() {
   const { id } = useParams(),
     [params] = useSearchParams();
-  const { company, admin, toast } = useApp();
+  const { company, admin, toast, session, signIn } = useApp();
   const [data, setData] = useState<Detail | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -179,6 +179,10 @@ function RfpDetailScreen() {
     candidateRetry,
   ]);
   async function action(fn: () => Promise<void>) {
+    if (!session.user) {
+      signIn(`/network/rfps/${id}`, "register");
+      return;
+    }
     if (busy || uploading) return;
     setBusy(true);
     setError("");
@@ -348,6 +352,14 @@ function RfpDetailScreen() {
               </Button>
             )}
           </>
+        ) : !session.user && !closed ? (
+          <Button
+            variant="primary"
+            onClick={() => signIn(`/network/rfps/${id}`, "register")}
+          >
+            <FileText size={17} />
+            Sign up to submit a proposal
+          </Button>
         ) : rfp.canRespond ? (
           <>
             <Button variant="primary" onClick={() => setTab("respond")}>

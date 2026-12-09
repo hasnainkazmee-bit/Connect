@@ -33,6 +33,7 @@ export function PostComments({
   onClose,
   onCountChange,
   onNavigate,
+  onRequireAccount,
 }: {
   post: Pick<
     NetworkPost,
@@ -44,6 +45,7 @@ export function PostComments({
   onClose?: () => void;
   onCountChange: (delta: number) => void;
   onNavigate: (path: string) => void;
+  onRequireAccount?: (returnTo?: string) => void;
 }) {
   const id = post.id;
   const comments = useNetworkResource<NetworkList<NetworkComment>>(
@@ -115,6 +117,10 @@ export function PostComments({
     if (focusRequest) focusComment();
   }, [focusRequest, comments.loading]);
   function startReply(comment: NetworkComment) {
+    if (onRequireAccount) {
+      onRequireAccount(`/network/posts/${id}?comments=1`);
+      return;
+    }
     setReply(comment);
     focusComment();
   }
@@ -300,7 +306,7 @@ export function PostComments({
                   <div className="nw-comment-thread" key={comment.id}>
                     <CommentRow
                       comment={comment}
-                      canReply={canWrite}
+                      canReply={canWrite || (!viewer.id && post.comments_open)}
                       onReply={startReply}
                       onUpdated={updateComment}
                     />
@@ -330,7 +336,9 @@ export function PostComments({
                               <CommentRow
                                 key={child.id}
                                 comment={child}
-                                canReply={canWrite}
+                                canReply={
+                                  canWrite || (!viewer.id && post.comments_open)
+                                }
                                 onReply={startReply}
                                 onUpdated={updateComment}
                               />
@@ -438,17 +446,29 @@ export function PostComments({
           </div>
         </form>
       ) : (
-        <div className="nw-comment-gate">
+        <div className="nw-comment-gate" tabIndex={-1}>
           <LockKeyhole size={17} />
           <p>
             {!post.comments_open
               ? "Comments are turned off for this post. You can still read the discussion."
-              : !viewer.email_verified
-                ? "Verify your email to join the conversation."
-                : post.community_id
-                  ? "Join this community to take part in the discussion."
-                  : "Join or create your company to take part."}
+              : !viewer.id
+                ? "Sign up to join the conversation."
+                : !viewer.email_verified
+                  ? "Verify your email to join the conversation."
+                  : post.community_id
+                    ? "Join this community to take part in the discussion."
+                    : "Join or create your company to take part."}
           </p>
+          {!viewer.id && post.comments_open && (
+            <button
+              className="nw-text"
+              onClick={() =>
+                onRequireAccount?.(`/network/posts/${id}?comments=1`)
+              }
+            >
+              Sign up <ArrowRight size={15} />
+            </button>
+          )}
           {post.community_id && post.comments_open && viewer.email_verified && (
             <button
               className="nw-text"

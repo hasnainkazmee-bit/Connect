@@ -72,7 +72,14 @@ test("Company recommendations respect feed exposure, persistent feedback and dir
     expect(await exposures()).toBe(0);
     await module.scrollIntoViewIfNeeded();
     await expect.poll(exposures).toBe(1);
-    expect((await db.query("SELECT theme FROM network_recommendation_events WHERE company_id=$1 AND kind='impression'", [f.company])).rows[0].theme).toBe("battery");
+    expect(
+      (
+        await db.query(
+          "SELECT theme FROM network_recommendation_events WHERE company_id=$1 AND kind='impression'",
+          [f.company],
+        )
+      ).rows[0].theme,
+    ).toBe("battery");
     const cardCount = await module.locator(".nw-recommend-card").count();
     expect(cardCount).toBeGreaterThanOrEqual(5);
     expect(cardCount).toBeLessThanOrEqual(8);
@@ -316,6 +323,7 @@ test("Network loads more posts on scroll, retries once asked and cancels stale t
     return route.continue();
   });
   await openReady(page, "/network");
+  await page.getByRole("button", { name: "Following", exact: true }).click();
   await expect(page.locator(".nw-post")).toHaveCount(20);
   await page.locator(".nw-feed-sentinel").scrollIntoViewIfNeeded();
   await expect(

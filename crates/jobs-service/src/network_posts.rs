@@ -5,25 +5,33 @@ fn selection() -> String {
 fn joins() -> &'static str {
     "FROM network_posts p JOIN companies co ON co.id=p.company_id JOIN users u ON u.id=p.author_id LEFT JOIN network_communities comm ON comm.id=p.community_id LEFT JOIN network_post_states st ON st.post_id=p.id AND st.user_id=$2::uuid AND st.company_id=$3::uuid"
 }
-async fn decorate(app: &App, mut p: Value, c: &Context) -> Result<Value> {
+async fn decorate(app: &App, mut p: Value, c: Option<&Context>) -> Result<Value> {
     let comm = if let Some(id) = p["community_id"].as_str() {
-        Some(community_access(app, id, c).await?)
+        Some(community_read_access(app, id, c).await?)
     } else {
         None
     };
     let allowed = comm.as_ref().is_none_or(|v| v["can_post"] == true);
-    p["can_edit"] = json!(can_edit_post(&p, c) && allowed && writer(c, false).is_ok());
-    p["can_delete"] = json!(can_edit_post(&p, c) && writer(c, false).is_ok());
-    p["can_comment"] = json!(writer(c, false).is_ok() && allowed && p["comments_open"] == true);
-    p["can_moderate"] =
-        json!(comm.as_ref().is_some_and(|v| v["can_moderate"] == true) || c.is_admin);
-    if p["author_id"] != c.actor.user || p["company_id"].as_str() != c.actor.company.as_deref() {
+    p["can_edit"] =
+        json!(c.is_some_and(|c| can_edit_post(&p, c) && allowed && writer(c, false).is_ok()));
+    p["can_delete"] = json!(c.is_some_and(|c| can_edit_post(&p, c) && writer(c, false).is_ok()));
+    p["can_comment"] =
+        json!(c.is_some_and(|c| writer(c, false).is_ok()) && allowed && p["comments_open"] == true);
+    p["can_moderate"] = json!(
+        comm.as_ref().is_some_and(|v| v["can_moderate"] == true) || c.is_some_and(|c| c.is_admin)
+    );
+    if !c.is_some_and(|c| {
+        p["author_id"] == c.actor.user && p["company_id"].as_str() == c.actor.company.as_deref()
+    }) {
         p["source_job_id"] = Value::Null;
     }
     p.as_object_mut().unwrap().remove("request_hash");
     Ok(p)
 }
 pub(super) async fn access(app: &App, id: &str, c: &Context) -> Result<Value> {
+    read_access(app, id, Some(c)).await
+}
+pub(super) async fn read_access(app: &App, id: &str, c: Option<&Context>) -> Result<Value> {
     checked_id(id)?;
     let raw: Option<String> = sqlx::query_scalar(&format!(
         "SELECT {} {} WHERE p.id=$1::uuid AND (co.profile_archived_at IS NULL OR p.company_id=$3::uuid) AND network_can_read_post(p.id,$2::uuid,$4)",
@@ -31,9 +39,9 @@ pub(super) async fn access(app: &App, id: &str, c: &Context) -> Result<Value> {
         joins()
     ))
     .bind(id)
-    .bind(&c.actor.user)
-    .bind(c.actor.company.as_deref())
-    .bind(c.is_demo)
+    .bind(c.map(|c| c.actor.user.as_str()))
+    .bind(c.and_then(|c| c.actor.company.as_deref()))
+    .bind(c.is_some_and(|c| c.is_demo))
     .fetch_optional(&app.db)
     .await?;
     decorate(app, parse_json(raw.ok_or_else(missing)?)?, c).await
@@ -43,7 +51,14 @@ async fn list(
     headers: HeaderMap,
     Query(s): Query<Search>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
+    let context = read_context(&app, &headers).await?;
+    let c = context.as_ref();
+    if c.is_none() && (s.saved.unwrap_or(false) || s.following.unwrap_or(false)) {
+        return Err(Error(
+            StatusCode::UNAUTHORIZED,
+            "Sign in to see your saved posts and companies you follow.",
+        ));
+    }
     for id in [&s.company_id, &s.community_id, &s.topic_id]
         .into_iter()
         .flatten()
@@ -51,15 +66,15 @@ async fn list(
         checked_id(id)?;
     }
     if let Some(id) = &s.community_id {
-        if community_access(&app, id, &c).await?["can_read"] != true {
+        if community_read_access(&app, id, c).await?["can_read"] != true {
             return Err(forbidden());
         }
     }
     let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} {} WHERE p.sequence<$1 AND co.profile_archived_at IS NULL AND network_can_read_post(p.id,$2::uuid,$4) AND NOT COALESCE(st.hidden,false) AND ($5::uuid IS NULL OR p.company_id=$5::uuid) AND (($6::uuid IS NOT NULL AND p.community_id=$6::uuid) OR ($6::uuid IS NULL AND ($7 OR p.community_id IS NULL))) AND (NOT $7 OR COALESCE(st.saved,false)) AND (NOT $8 OR p.company_id=$3::uuid OR EXISTS(SELECT 1 FROM network_follows f WHERE f.user_id=$2::uuid AND f.company_id=$3::uuid AND f.followed_company_id=p.company_id) OR ($3::uuid IS NULL AND EXISTS(SELECT 1 FROM individual_follows f WHERE f.user_id=$2::uuid AND f.company_id=p.company_id))) AND (p.body ILIKE $9 OR p.title ILIKE $9) AND ($10::uuid IS NULL OR p.topic_id=$10::uuid) ORDER BY p.sequence DESC LIMIT $11",selection(),joins()))
- .bind(s.cursor()).bind(&c.actor.user).bind(c.actor.company.as_deref()).bind(c.is_demo).bind(s.company_id.as_deref()).bind(s.community_id.as_deref()).bind(s.saved.unwrap_or(false)).bind(s.following.unwrap_or(false)).bind(s.query()?).bind(s.topic_id.as_deref()).bind(s.limit()).fetch_all(&app.db).await?;
+ .bind(s.cursor()).bind(c.map(|c| c.actor.user.as_str())).bind(c.and_then(|c| c.actor.company.as_deref())).bind(c.is_some_and(|c| c.is_demo)).bind(s.company_id.as_deref()).bind(s.community_id.as_deref()).bind(s.saved.unwrap_or(false)).bind(s.following.unwrap_or(false)).bind(s.query()?).bind(s.topic_id.as_deref()).bind(s.limit()).fetch_all(&app.db).await?;
     let mut items = Vec::new();
     for raw in rows {
-        items.push(decorate(&app, parse_json(raw)?, &c).await?)
+        items.push(decorate(&app, parse_json(raw)?, c).await?)
     }
     Ok(Json(page(items, s.limit())))
 }
@@ -68,8 +83,10 @@ async fn detail(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
-    Ok(Json(json!({"post":access(&app,&id,&c).await?})))
+    let c = read_context(&app, &headers).await?;
+    Ok(Json(
+        json!({"post":read_access(&app,&id,c.as_ref()).await?}),
+    ))
 }
 fn validate_content(v: &Value, community: bool, has_files: bool) -> Result<()> {
     let body = txt(v, "body", 10000)?;
@@ -428,7 +445,7 @@ async fn report(
     Ok(Json(json!({"ok":true})))
 }
 fn comment_select() -> String {
-    format!("(to_jsonb(cm)-'request_hash'||jsonb_build_object('body',CASE WHEN cm.deleted_at IS NULL THEN cm.body ELSE '' END,'author',jsonb_build_object('id',u.id,'name',u.name),'company',{},'can_edit',cm.author_id=$2::uuid AND cm.company_id=$3::uuid AND cm.deleted_at IS NULL))::text",company_sql("co"))
+    format!("(to_jsonb(cm)-'request_hash'||jsonb_build_object('body',CASE WHEN cm.deleted_at IS NULL THEN cm.body ELSE '' END,'author',jsonb_build_object('id',u.id,'name',u.name),'company',{},'can_edit',COALESCE(cm.author_id=$2::uuid AND cm.company_id=$3::uuid AND cm.deleted_at IS NULL,false)))::text",company_sql("co"))
 }
 async fn comment(app: &App, id: &str, c: &Context) -> Result<Value> {
     let raw:String=sqlx::query_scalar(&format!("SELECT {} FROM network_comments cm JOIN users u ON u.id=cm.author_id JOIN companies co ON co.id=cm.company_id WHERE cm.id=$1::uuid",comment_select())).bind(id).bind(&c.actor.user).bind(c.actor.company.as_deref()).fetch_one(&app.db).await?;
@@ -440,9 +457,10 @@ async fn comments(
     Path(id): Path<String>,
     Query(s): Query<Search>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
-    access(&app, &id, &c).await?;
-    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} FROM network_comments cm JOIN users u ON u.id=cm.author_id JOIN companies co ON co.id=cm.company_id WHERE cm.post_id=$1::uuid AND cm.sequence>$4 ORDER BY cm.sequence LIMIT $5",comment_select())).bind(id).bind(&c.actor.user).bind(c.actor.company.as_deref()).bind(s.cursor.unwrap_or(0).max(0)).bind(s.limit()).fetch_all(&app.db).await?;
+    let context = read_context(&app, &headers).await?;
+    let c = context.as_ref();
+    read_access(&app, &id, c).await?;
+    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} FROM network_comments cm JOIN users u ON u.id=cm.author_id JOIN companies co ON co.id=cm.company_id WHERE cm.post_id=$1::uuid AND cm.sequence>$4 ORDER BY cm.sequence LIMIT $5",comment_select())).bind(id).bind(c.map(|c| c.actor.user.as_str())).bind(c.and_then(|c| c.actor.company.as_deref())).bind(s.cursor.unwrap_or(0).max(0)).bind(s.limit()).fetch_all(&app.db).await?;
     Ok(Json(page(json_rows(rows)?, s.limit())))
 }
 async fn add_comment(

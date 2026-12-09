@@ -1,78 +1,126 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { fixture, openReady } from "./network-fixtures";
 
 test.beforeAll(async ({ baseURL }) => {
-  expect(["localhost", "127.0.0.1", "[::1]"]).toContain(new URL(baseURL!).hostname);
+  expect(["localhost", "127.0.0.1", "[::1]"]).toContain(
+    new URL(baseURL!).hostname,
+  );
 });
 
-for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
-  test(`Network marketing explains both feeds and returns to the app after sign-in at ${viewport.width}px`, async ({ page, request }) => {
+for (const viewport of [
+  { width: 1440, height: 1000 },
+  { width: 390, height: 844 },
+]) {
+  test(`visitors read posts and comments, and sign up only to participate at ${viewport.width}px`, async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const f = await fixture(request, baseURL!);
+    const comment = `Public comment ${randomUUID()}`;
+    expect(
+      (
+        await request.post(`/api/network-v2/posts/${f.post.id}/comments`, {
+          data: { client_id: randomUUID(), body: comment },
+        })
+      ).ok(),
+    ).toBeTruthy();
     await page.setViewportSize(viewport);
-    const errors: string[] = [];
-    page.on("pageerror", error => errors.push(error.message));
-    await page.goto("/");
-    if (viewport.width < 1050) await page.getByRole("button", { name: "Open navigation" }).click();
-    await page.getByRole("navigation", { name: viewport.width < 1050 ? "Mobile navigation" : "Main navigation", exact: true }).getByRole("link", { name: "Network", exact: true }).click();
+    const errors: string[] = [],
+      writes: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (sent) => {
+      if (sent.method() !== "GET" && sent.url().includes("/api/network-v2"))
+        writes.push(sent.url());
+    });
+    await openReady(page, "/network");
+    await expect(
+      page.getByRole("main", { name: "Network content", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Discover", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    const card = page.getByRole("article", {
+      name: `Post from ${f.companyName}`,
+      exact: true,
+    });
+    await expect(card).toContainText(f.post.body);
+    await card
+      .getByRole("button", { name: "Read 1 comment", exact: true })
+      .click();
     await expect(page).toHaveURL(/\/network$/);
-    await expect(page.getByRole("heading", { name: "Follow companies. Join the conversation." })).toBeVisible();
-    await expect(page.locator("#mx-network-example")).toContainText("Company post");
-    await page.getByRole("button", { name: "Communities", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Equipment sourcing", exact: true })).toBeVisible();
-    await expect(page.locator("#mx-network-example")).toContainText("200 modules");
-    await expect(page.getByRole("button", { name: "Communities", exact: true })).toBeFocused();
-    await page.getByRole("button", { name: "Company posts", exact: true }).click();
-    await expect(page.locator("#mx-network-example")).toContainText("Colabb team");
-    const preview = page.locator("#mx-network-example");
-    const writes: string[] = [];
-    page.on("request", sent => { if (sent.method() !== "GET" && sent.url().includes("/api/network")) writes.push(sent.url()); });
-    await expect(preview.getByRole("button", { name: "Like post", exact: true }).locator("svg")).toHaveClass(/lucide-heart/);
-    await preview.getByRole("button", { name: "Like post", exact: true }).click();
-    await expect(preview.getByRole("button", { name: "Unlike post", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await preview.getByRole("button", { name: "Save post", exact: true }).click();
-    await expect(preview.getByRole("button", { name: "Unsave post", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(card.getByText(comment, { exact: true })).toBeVisible();
+    await expect(card.getByRole("textbox")).toHaveCount(0);
+    await expect(
+      card.getByRole("button", { name: "Sign up", exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await card.getByRole("button", { name: "Like post", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Create your account.", exact: true }),
+    ).toBeVisible();
     expect(writes).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-
-    // A test-owned account is created through the normal isolated test API.
-    const suffix = randomUUID();
-    const email = `network-marketing-${suffix}@example.test`;
-    const password = "NetworkMarketing123!";
-    const registered = await request.post("/api/auth/register", { data: { name: "Network Marketing Owner", companyName: "Network Marketing Solar " + suffix, email, password } });
-    expect(registered.status()).toBe(201);
-    expect((await request.post("/api/onboarding/complete", { data: { followIds: [] } })).ok()).toBeTruthy();
-    await page.getByRole("button", { name: "Sign in to Network", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Welcome back.", exact: true })).toBeVisible();
-    await page.getByLabel("Email address", { exact: true }).fill(email);
-    await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.locator("form").filter({ has: page.getByLabel("Email address", { exact: true }) }).getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(page).toHaveURL(/\/network$/);
-    await expect(page.getByRole("main", { name: "Network content", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Follow companies. Join the conversation." })).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByRole("main", { name: "Network content", exact: true })).toBeVisible();
+    await expect(
+      card.getByRole("button", { name: "Like post", exact: true }),
+    ).toHaveAttribute("aria-pressed", "false");
+    await openReady(page, `/network/companies/${f.company}`);
+    await expect(page.getByText(f.post.body, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "+ Follow", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Create your account.", exact: true }),
+    ).toBeVisible();
+    await openReady(page, `/network/communities/${f.community.id}`);
+    await expect(
+      page.getByRole("heading", { name: f.community.name, exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Join community", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Create your account.", exact: true }),
+    ).toBeVisible();
+    expect(writes).toEqual([]);
     expect(errors).toEqual([]);
   });
 }
 
-test("only the public Network overview is indexable; private routes still require sign-in", async ({ page, request }) => {
-  const overview = await request.get("/network");
+test("public Network pages have share metadata while personal workspaces keep their sign-up gate", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const f = await fixture(request, baseURL!);
+  const overview = await page.request.get("/network");
   expect(overview.ok()).toBeTruthy();
-  const html = await overview.text();
-  expect(html).toContain("Follow companies.");
-  expect(html).toContain("Company posts and communities | Colabb");
-  expect(html).not.toContain("noindex,follow");
-  const privatePage = await request.get("/network/communities");
-  expect(await privatePage.text()).toContain("noindex,follow");
-  expect((await request.get("/api/network-v2/bootstrap")).status()).toBe(401);
-  const robots = await (await request.get("/robots.txt")).text();
-  expect(robots).toContain("Allow: /network$");
-  expect(robots).toContain("Disallow: /network/");
-  await page.goto("/");
-  await page.getByRole("link", { name: "Company messaging", exact: true }).click();
-  await expect(page).toHaveURL(/how-it-works#mx-messaging-title$/);
-  await expect.poll(async () => (await page.locator("#mx-messaging-title").boundingBox())?.y ?? -1).toBeGreaterThan(0);
-  await expect.poll(async () => (await page.locator("#mx-messaging-title").boundingBox())?.y ?? 9999).toBeLessThan(300);
-  await page.goto("/network/communities");
-  await expect(page.getByRole("heading", { name: "Your network in solar", exact: true })).toBeVisible();
-  await expect(page.getByText("Sign in to follow companies, join communities and share what you’re working on.")).toBeVisible();
+  expect(await overview.text()).toContain(
+    "Company posts and communities | Colabb",
+  );
+  const post = await page.request.get(`/network/posts/${f.post.id}`);
+  expect(await post.text()).toContain(f.companyName);
+  expect(post.headers()["x-robots-tag"]).toContain("index,follow");
+  expect((await page.request.get("/api/network-v2/bootstrap")).status()).toBe(
+    200,
+  );
+  expect((await page.request.get("/api/network-v2/drafts")).status()).toBe(401);
+  const communities = await page.request.get("/network/communities");
+  expect(await communities.text()).toContain(f.community.name);
+  expect(communities.headers()["x-robots-tag"]).toContain("index,follow");
+  const robots = await (await page.request.get("/robots.txt")).text();
+  expect(robots).toContain("Allow: /network/posts/");
+  await openReady(page, "/network/drafts");
+  await expect(
+    page.getByRole("heading", { name: "Join the conversation", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Keep browsing", exact: true }).click();
+  await expect(page).toHaveURL(/\/network$/);
+  await expect(
+    page.getByRole("main", { name: "Network content", exact: true }),
+  ).toBeVisible();
 });

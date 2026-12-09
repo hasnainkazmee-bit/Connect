@@ -1174,7 +1174,7 @@ export function NetworkComposer({
               </div>
             </footer>
           </form>
-          {!simplePost && (
+          {!simplePost && bootstrap.viewer.id && (
             <aside className="nw-live-preview">
               <header>
                 <strong>Your post, as people will see it</strong>

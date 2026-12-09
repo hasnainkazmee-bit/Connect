@@ -84,10 +84,17 @@ def check_network_schema():
 
 
 def check_network_http():
+    guest = json.loads(request('/api/network-v2/bootstrap'))
+    viewer = guest.get('viewer', {})
+    if viewer.get('id') is not None or viewer.get('can_publish') is not False or viewer.get('can_host') is not False:
+        raise RuntimeError('Guest Network bootstrap must allow reading without publishing privileges.')
+    for endpoint in ['/api/network-v2/posts', '/api/network-v2/communities']:
+        if not isinstance(json.loads(request(endpoint)).get('items'), list):
+            raise RuntimeError('Guest Network reading is unavailable: ' + endpoint)
     status = output(['curl', '--silent', '--show-error', '--max-time', '20', '--output', '/dev/null',
-                     '--write-out', '%{http_code}', 'http://127.0.0.1:14100/api/network-v2/bootstrap'])
+                     '--write-out', '%{http_code}', 'http://127.0.0.1:14100/api/network-v2/drafts'])
     if status != '401':
-        raise RuntimeError('Guest Network bootstrap must return 401; received ' + status + '.')
+        raise RuntimeError('Guest Network drafts must remain protected; received ' + status + '.')
     page = request('/network')
     assets = re.findall(r'(?:src|href)="(/assets/[^" ]+\.(?:js|css))"', page)
     if 'Colabb' not in page or not any(asset.endswith('.js') for asset in assets):
@@ -113,7 +120,7 @@ def check_network_http():
                     pending.append(child)
     if network_asset is None:
         raise RuntimeError('The served Colabb assets do not include Network.')
-    return {'networkGuestStatus': 401, 'networkAsset': network_asset}
+    return {'networkGuestStatus': 200, 'networkAsset': network_asset}
 
 
 
@@ -153,10 +160,13 @@ def check_media_schema():
 
 
 def check_rfp_http():
+    public_rfps = json.loads(request('/api/rfps')).get('rfps')
+    if not isinstance(public_rfps, list) or any(rfp.get('visibility') != 'public' or rfp.get('status') == 'draft' or rfp.get('canManage') or rfp.get('canRespond') for rfp in public_rfps):
+        raise RuntimeError('Guest RFP directory must contain only readable public briefs.')
     status = output(['curl', '--silent', '--show-error', '--max-time', '20', '--output', '/dev/null',
-                     '--write-out', '%{http_code}', 'http://127.0.0.1:14100/api/rfps'])
+                     '--write-out', '%{http_code}', 'http://127.0.0.1:14100/api/rfps?view=invited'])
     if status != '401':
-        raise RuntimeError('Guest RFP directory must return 401; received ' + status + '.')
+        raise RuntimeError('Guest RFP invitations must remain protected; received ' + status + '.')
     page = request('/network/rfps')
     assets = re.findall(r'(?:src|href)="(/assets/[^" ]+\.(?:js|css))"', page)
     if 'Colabb' not in page or not any(asset.endswith('.js') for asset in assets):
@@ -181,7 +191,7 @@ def check_rfp_http():
                     pending.append(child)
     if rfp_asset is None:
         raise RuntimeError('The served Colabb assets do not include the RFP proposal flow.')
-    return {'rfpGuestStatus': 401, 'rfpAsset': rfp_asset}
+    return {'rfpGuestStatus': 200, 'rfpAsset': rfp_asset}
 
 
 def check_company_type_schema():

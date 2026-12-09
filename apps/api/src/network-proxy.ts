@@ -1,8 +1,8 @@
 import http from "node:http";
 import type { RequestHandler } from "express";
 
-// Network shares the authenticated session with the Rust jobs service. Never
-// forward client-supplied identity headers; authorization is checked from the DB.
+// Public reads and authenticated actions share the Rust service. Never forward
+// client-supplied identity headers; current access is checked from the DB.
 export const networkProxy: RequestHandler = (req, res) => {
   const target = new URL(
     process.env.JOBS_SERVICE_URL || "http://127.0.0.1:4201",
@@ -43,9 +43,8 @@ export const networkProxy: RequestHandler = (req, res) => {
       ]) {
         if (response.headers[key]) res.setHeader(key, response.headers[key]!);
       }
-      // Only authenticated file responses may be retained by the browser, and
-      // they must revalidate access on every use. Never pass a public cache
-      // policy through this private gateway, including on error responses.
+      // Published media can be public, but community visibility can change.
+      // Revalidate file access on every use and never allow shared caching.
       const revalidatedFile =
         /^\/api\/network-v2\/files\/[^/?]+(?:\?|$)/.test(req.originalUrl) &&
         [200, 206, 304].includes(response.statusCode || 0) &&

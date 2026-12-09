@@ -45,6 +45,7 @@ export type PostActions = {
   onFile: (file: NetworkAttachment) => void;
   onNavigate: (path: string) => void;
   onChanged?: () => void;
+  onRequireAccount?: (returnTo?: string) => void;
   // Optional adapters let public product examples use the real UI without API writes.
   onState?: (
     id: string,
@@ -110,6 +111,10 @@ export function NetworkPostCard({
     };
   }, [menu]);
   async function state(action: string, value: boolean | string) {
+    if (actions.onRequireAccount) {
+      actions.onRequireAccount(`/network/posts/${post.id}`);
+      return;
+    }
     setBusy(action);
     setError("");
     try {
@@ -428,6 +433,7 @@ export function NetworkPostCard({
           inline
           focusRequest={commentFocus}
           onNavigate={actions.onNavigate}
+          onRequireAccount={actions.onRequireAccount}
           onCountChange={(delta) =>
             setPost((current) => ({
               ...current,
@@ -459,7 +465,7 @@ export function NetworkFeed({
   actions: PostActions;
   onCompose: () => void;
 }) {
-  const [feedTab, setFeedTab] = useState<"discover" | "following">("following");
+  const [feedTab, setFeedTab] = useState<"discover" | "following">("discover");
   const suggestedAfter = useRecommendationPosition();
   const query = new URLSearchParams({
     limit: "20",
@@ -479,9 +485,11 @@ export function NetworkFeed({
     <div className="nw-feed-stream">
       {mode !== "saved" &&
         (!companyId || bootstrap.viewer.company?.id === companyId) &&
-        bootstrap.viewer.can_publish && (
+        (bootstrap.viewer.can_publish || !bootstrap.viewer.id) && (
           <div className="nw-composer-prompt nw-panel">
-            <CompanyLogo company={bootstrap.viewer.company} />
+            {bootstrap.viewer.id && (
+              <CompanyLogo company={bootstrap.viewer.company} />
+            )}
             <button onClick={onCompose}>
               Share an update, ask a question…
             </button>
@@ -498,16 +506,20 @@ export function NetworkFeed({
         <div className="nw-feed-tabs">
           <nav className="nw-tabs" aria-label="Company posts">
             <button
-              aria-current={feedTab === "following" ? "page" : undefined}
-              onClick={() => setFeedTab("following")}
-            >
-              Following
-            </button>
-            <button
               aria-current={feedTab === "discover" ? "page" : undefined}
               onClick={() => setFeedTab("discover")}
             >
               Discover
+            </button>
+            <button
+              aria-current={feedTab === "following" ? "page" : undefined}
+              onClick={() =>
+                actions.onRequireAccount
+                  ? actions.onRequireAccount("/network")
+                  : setFeedTab("following")
+              }
+            >
+              Following
             </button>
           </nav>
           <span>Your industry. In good company.</span>

@@ -10,7 +10,7 @@ export function useCompanyFollowing() {
   const { session, signIn, toast } = useApp();
   const location = useLocation();
   const bootstrap = useNetworkResource<NetworkBootstrap>(
-    session.user ? "/bootstrap" : null,
+    "/bootstrap",
     `${session.user?.id || ""}:${session.activeCompanyId || ""}`,
   );
   const [busy, setBusy] = useState("");
@@ -18,13 +18,14 @@ export function useCompanyFollowing() {
   const currentScope = useRef(scope);
   currentScope.current = scope;
   const data =
-    bootstrap.data?.viewer.id === session.user?.id &&
-    (bootstrap.data?.viewer.company?.id || null) === session.activeCompanyId
+    (bootstrap.data?.viewer.id ?? null) === (session.user?.id ?? null) &&
+    (bootstrap.data?.viewer.company?.id || null) ===
+      (session.activeCompanyId || null)
       ? bootstrap.data
       : null;
   async function toggle(id: string) {
     if (!session.user) {
-      signIn(location.pathname + location.search + location.hash);
+      signIn(location.pathname + location.search + location.hash, "register");
       return;
     }
     if (busy) return;

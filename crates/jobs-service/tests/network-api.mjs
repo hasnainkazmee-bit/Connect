@@ -116,7 +116,16 @@ try {
       individual: true,
     }),
     demo = await account("Demo", undefined, "owner", { demo: true });
-  await call("/bootstrap", null, "GET", undefined, 401);
+  const visitor = await call("/bootstrap", null);
+  assert.equal(visitor.viewer.id, null);
+  assert.equal(visitor.viewer.can_publish, false);
+  assert.equal(visitor.viewer.can_host, false);
+  assert.equal(visitor.viewer.is_platform_admin, false);
+  assert.deepEqual(visitor.following_company_ids, []);
+  assert.equal(visitor.unread_count, 0);
+  assert.equal(visitor.draft_count, 0);
+  for (const path of ["/drafts", "/notifications", "/posts?saved=true", "/posts?following=true", "/communities?joined=true"])
+    await call(path, null, "GET", undefined, 401);
   assert.equal((await call("/bootstrap", member)).viewer.can_publish, false);
   assert.equal((await call("/bootstrap", h)).viewer.can_host, true);
   checks += 2;
@@ -214,6 +223,17 @@ try {
   // the same hidden-post and chronological-order rules still apply.
   const ownUpdate = await post(p, { body: "Our company's latest project update." });
   const followedUpdate = await post(h, { body: "An update from a company we can follow." });
+  const visitorPost = (await call(`/posts/${followedUpdate.id}`, null)).post;
+  assert.equal(visitorPost.body, followedUpdate.body);
+  for (const permission of ["can_comment", "can_edit", "can_delete", "can_moderate"])
+    assert.equal(visitorPost[permission], false, permission);
+  assert.ok((await call("/posts", null)).items.some(item => item.id === followedUpdate.id));
+  assert.ok((await call(`/posts?company_id=${h.company}`, null)).items.some(item => item.id === followedUpdate.id));
+  assert.ok((await call(`/posts?company_id=${h.company}`, teammate)).items.some(item => item.id === followedUpdate.id), "Non-followers can read public company posts");
+  await call(`/posts/${followedUpdate.id}/state`, null, "POST", {action:"like",value:true}, 401);
+  await call(`/posts/${followedUpdate.id}/comments`, null, "POST", {client_id:randomUUID(),body:"Visitor cannot comment"}, 401);
+  await call("/posts", null, "POST", {client_id:randomUUID(),kind:"post",body:"Visitor cannot publish",file_ids:[]}, 401);
+  await call(`/posts/${followedUpdate.id}`, null, "DELETE", {version:followedUpdate.version}, 401);
   await post(other, { body: "An unrelated company's update." });
   const followingIds = async (actor) =>
     (await call("/posts?following=true", actor)).items.map((item) => item.id);
@@ -249,6 +269,14 @@ try {
   );
   const publicCommunity = await comm(h),
     privateCommunity = await comm(h, "private");
+  assert.equal((await call(`/communities/${publicCommunity.id}`, null)).community.can_read, true);
+  assert.equal((await call(`/communities/${publicCommunity.id}`, null)).community.can_post, false);
+  assert.ok(!(await call("/communities", null)).items.some(item => item.id === privateCommunity.id));
+  assert.ok(!(await call("/bootstrap", null)).communities.some(item => item.id === privateCommunity.id));
+  await call(`/communities/${privateCommunity.id}`, null, "GET", undefined, 404);
+  await call(`/posts?community_id=${privateCommunity.id}`, null, "GET", undefined, 404);
+  await call(`/communities/${publicCommunity.id}/membership`, null, "POST", {action:"join"}, 401);
+  await call(`/communities/${publicCommunity.id}/members`, null, "GET", undefined, 401);
   assert.deepEqual(publicCommunity.post_types, []);
   assert.deepEqual(privateCommunity.post_types, []);
   checks += 2;
@@ -410,6 +438,8 @@ try {
   assert.equal(race[0].data.post.id, race[1].data.post.id);
   checks += 2;
   let sourced = race[0].data.post;
+  await call(`/posts/${sourced.id}`, null, "GET", undefined, 404);
+  await call(`/posts/${sourced.id}/comments`, null, "GET", undefined, 404);
   assert.equal(sourced.answers[0].label, "Quantity");
   checks++;
   await call(
@@ -955,6 +985,13 @@ try {
     title: "Public community discussion",
     kind: "post",
   });
+  const visitorComment = await call(`/posts/${publicPost.id}/comments`, member, "POST", {
+    client_id: randomUUID(), body: "Public discussion comment visible to visitors.",
+  });
+  assert.ok((await call(`/posts?community_id=${publicCommunity.id}`, null)).items.some(item => item.id === publicPost.id));
+  const publicComments = (await call(`/posts/${publicPost.id}/comments`, null)).items;
+  assert.ok(publicComments.some(item => item.body === "Public discussion comment visible to visitors."));
+  assert.ok(publicComments.every(item => item.can_edit === false));
   await call(`/posts/${publicPost.id}/state`, h, "POST", {
     action: "pin",
     value: true,
@@ -1045,6 +1082,8 @@ try {
   await call("/drafts/" + manyDrafts[0], p, "GET", undefined, 404);
   await call("/drafts/" + randomUUID(), h, "GET", undefined, 404);
   const demoPost = await post(demo);
+  await call("/posts/" + demoPost.id, null, "GET", undefined, 404);
+  assert.ok(!(await call("/posts", null)).items.some(item => item.id === demoPost.id));
   await call("/posts/" + demoPost.id, p, "GET", undefined, 404);
   assert.equal(
     (await call("/posts", demo)).items.some((p) => p.id === companyPost.id),

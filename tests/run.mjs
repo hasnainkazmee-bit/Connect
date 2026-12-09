@@ -126,6 +126,7 @@ try {
     "tests/company-business-types.test.mjs",
     "tests/rfp-api.test.mjs",
     "tests/rfp-workflow.test.mjs",
+    "tests/public-network.test.mjs",
     "tests/team-invitations.test.mjs",
     "tests/team-onboarding.test.mjs",
     "tests/session-persistence.test.mjs",

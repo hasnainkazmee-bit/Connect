@@ -266,6 +266,8 @@ const { file: photo } = await upload(
 const actualSize = await sharp(image).metadata();
 assert.equal(photo.width, actualSize.width);
 assert.equal(photo.height, actualSize.height);
+for (const suffix of ["", "?width=320", "?metadata=1"])
+  assert.equal((await fetch(base + photo.url + suffix)).status, 404, "Draft images remain private");
 checks += 2;
 for (const format of ["png", "webp"]) {
   const bytes = await sharp(image).resize(900, 600).toFormat(format).toBuffer();
@@ -317,6 +319,21 @@ const publicPost = await call(n + "/posts", owner, "POST", {
   media_format: "4:5",
   comments_open: true,
 });
+const publicPhoto = await fetch(base + photo.url);
+assert.equal(publicPhoto.status, 200);
+assert.deepEqual(Buffer.from(await publicPhoto.arrayBuffer()), image);
+const publicPreview = await fetch(base + photo.url + "?width=320");
+assert.equal(publicPreview.status, 200);
+assert.equal(publicPreview.headers.get("content-type"), "image/webp");
+const publicEtag = publicPreview.headers.get("etag");
+await publicPreview.arrayBuffer();
+assert.match(publicPreview.headers.get("cache-control"), /must-revalidate/);
+// Access is rechecked even for an already-cached derivative if a post is hidden.
+await db.query("UPDATE network_posts SET status='removed' WHERE id=$1", [publicPost.post.id]);
+assert.equal((await fetch(base + photo.url + "?width=320", {headers:{"if-none-match":publicEtag}})).status, 404);
+await db.query("UPDATE network_posts SET status='published' WHERE id=$1", [publicPost.post.id]);
+assert.equal((await fetch(base + file.url)).status, 404, "Private community documents remain private");
+checks += 10;
 const commentMarker = Buffer.alloc(65535);
 commentMarker.set([0xff, 0xfe, 0xff, 0xfd]);
 const largeImage = Buffer.concat([
@@ -432,7 +449,7 @@ const { post: videoPost } = await call(n + "/posts", owner, "POST", {
 assert.equal(videoPost.files[0].mime_type, "video/webm");
 checks++;
 const clipRead = await fetch(base + clip.url, {
-  headers: { cookie: owner.cookie, range: "bytes=0-1023" },
+  headers: { range: "bytes=0-1023" },
 });
 assert.equal(clipRead.status, 206);
 assert.equal(
@@ -515,6 +532,7 @@ for (const size of [Math.floor(6.5 * 1024 * 1024), 101 * 1024 * 1024]) {
     (await sharp(Buffer.from(await poster.arrayBuffer())).metadata()).format,
     "webp",
   );
+  assert.equal((await fetch(base + mp4.url + "?poster=1&width=320")).status, 404, "Unpublished video poster stays private");
   const { post: published } = await call(n + "/posts", owner, "POST", {
     client_id: randomUUID(),
     kind: "post",
@@ -524,6 +542,9 @@ for (const size of [Math.floor(6.5 * 1024 * 1024), 101 * 1024 * 1024]) {
     comments_open: true,
   });
   assert.equal(published.files[0].size_bytes, size);
+  const publicPoster = await fetch(base + mp4.url + "?poster=1&width=320");
+  assert.equal(publicPoster.status, 200, "Published video poster is public");
+  assert.equal((await sharp(Buffer.from(await publicPoster.arrayBuffer())).metadata()).format, "webp");
   checks += 10;
 }
 // Reject an upload that cannot fit before sending its bytes, preserving the

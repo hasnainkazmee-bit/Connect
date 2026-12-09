@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { pool } from "./db.js";
+import { publicNetworkPage } from "./public-network.js";
 import { selectedWebUI, webDist } from "./web-ui.js";
 import { helpTopics } from "./shared/help-content.js";
 import {
@@ -58,12 +59,6 @@ const marketing: Record<
     title: "Our story | Colabb, a Sunhub company",
     description:
       "From YellowLite’s installation experience to Sunhub’s solar supply chain ecosystem and Colabb’s company network.",
-  },
-  "/network": {
-    file: "network",
-    title: "Company posts and communities | Colabb",
-    description:
-      "Follow solar companies, share posts and join company-hosted communities. Discuss equipment, fieldwork, compliance and more on Colabb.",
   },
 };
 const privateRoots = new Set([
@@ -177,6 +172,21 @@ export async function resolvePublicPage(
   // Network posts have their own /network/posts routes.
   if (parts[0] === "posts" && parts.length === 2)
     return { ...r, redirect: "/providers", status: 303 };
+  if (parts[0] === "network") {
+    const network = await publicNetworkPage(pathname, origin);
+    if (network) {
+      r.content = network.content;
+      r.metadata.title = network.title;
+      r.metadata.description = network.description;
+      r.metadata.image = network.image || r.metadata.image;
+      r.metadata.imageAlt = network.imageAlt || r.metadata.imageAlt;
+      r.metadata.robots = url.search ? "noindex,follow" : publicRobots;
+      r.metadata.schema = graph([
+        schemaPage(r, parts.length < 3 ? "CollectionPage" : "WebPage"),
+      ]);
+      return r;
+    }
+  }
   if (marketing[pathname]) {
     const m = marketing[pathname];
     r.metadata.title = m.title;
@@ -431,7 +441,11 @@ export async function resolvePublicPage(
         { name: "Companies", path: "/providers" },
         { name: c.name, path: canonical },
       ];
-    const cover = c.cover_url && !["/assets/solar.jpg", "/assets/office.jpg"].includes(c.cover_url) ? httpUrl(c.cover_url, origin) : "";
+    const cover =
+      c.cover_url &&
+      !["/assets/solar.jpg", "/assets/office.jpg"].includes(c.cover_url)
+        ? httpUrl(c.cover_url, origin)
+        : "";
     r.content = `<article class="seo-page seo-profile">${breadcrumbsHTML(b)}<div class="seo-profile-card">${cover ? `<div class="seo-profile-cover"><img src="${e(cover)}" alt="${e(c.name)} company cover" width="1200" height="165"/></div>` : ""}<header class="seo-profile-head">${logo ? `<img src="${e(logo)}" alt="" width="76" height="76"/>` : ""}<div><h1>${e(c.name)}</h1><p>${e(c.tagline)}</p>${c.location ? `<p>Based in ${e(c.location)}</p>` : ""}</div></header></div><section class="seo-section"><h2>Overview</h2><p class="seo-preserve">${e(c.description)}</p></section><section class="seo-section" id="services"><h2>Services</h2>${offers.rows.length ? offers.rows.map((o) => `<article><h3>${e(o.title)}</h3><p>${e(o.detail)}</p>${o.sectors.length ? `<p>Project types: ${e(o.sectors.join(" · "))}</p>` : ""}<a href="/services/${e(o.category_id)}">Explore ${e(o.title.toLowerCase())} companies →</a></article>`).join("") : `<ul>${c.services.map((v) => `<li>${e(v)}</li>`).join("")}</ul>`}</section>${c.service_areas.length ? `<section class="seo-section"><h2>Service areas</h2><p>${e(c.service_areas.join(" · "))}</p></section>` : ""}${c.project_types.length ? `<section class="seo-section"><h2>Project types</h2><p>${e(c.project_types.join(" · "))}</p></section>` : ""}${credentials.rows.length ? `<section class="seo-section"><h2>Credentials and listings</h2>${credentials.rows.map((v) => `<article><h3>${e(v.title)}</h3><p>${e(v.category)} · ${e(v.organization)}</p>${v.scope_detail ? `<p>${e(v.scope_detail)}</p>` : ""}${httpUrl(v.source_url, origin) ? `<a href="${e(httpUrl(v.source_url, origin))}" rel="nofollow noopener">View source</a>` : ""}</article>`).join("")}</section>` : ""}${projects.rows.length ? `<section class="seo-section"><h2>Projects</h2>${projects.rows.map((v) => `<article><h3>${e(v.name)}</h3><p>${e(v.location)}</p><p>${e(v.description)}</p></article>`).join("")}</section>` : ""}${reviews.rows.length ? `<section class="seo-section"><h2>Customer reviews</h2>${reviews.rows.map((v) => `<article><h3>${e(v.name)} · ${v.rating}/5</h3><p>${e(v.body)}</p></article>`).join("")}</section>` : ""}${website ? `<section class="seo-section"><h2>Company website</h2><a href="${e(website)}" rel="noopener">${e(website)}</a></section>` : ""}</article>`;
     r.metadata.schema = graph([
       schemaPage(r, "ProfilePage", {
@@ -571,6 +585,23 @@ export function colabbSEO() {
           "Disallow: /actions",
           "Allow: /network$",
           "Disallow: /network/",
+          "Allow: /network/posts/",
+          "Allow: /network/companies/",
+          "Allow: /network/communities$",
+          "Allow: /network/communities/",
+          "Disallow: /network/communities/new",
+          "Disallow: /network/communities/*/manage",
+          "Allow: /network/rfps$",
+          "Allow: /network/rfps/",
+          "Disallow: /network/rfps/new",
+          "Disallow: /network/rfps/*/edit",
+          "Allow: /api/network-v2/bootstrap$",
+          "Allow: /api/network-v2/posts",
+          "Allow: /api/network-v2/communities",
+          "Allow: /api/network-v2/files/",
+          "Allow: /api/rfps$",
+          "Allow: /api/rfps?",
+          "Allow: /api/rfps/",
           "Disallow: /invite",
           "Disallow: /join",
           "Disallow: /_interface/",
@@ -583,6 +614,9 @@ export function colabbSEO() {
     const s = await discoverySnapshot();
     const urls = [
       ...Object.keys(marketing),
+      "/network",
+      "/network/communities",
+      "/network/rfps",
       "/providers",
       "/jobs",
       "/services",

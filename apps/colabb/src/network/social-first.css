@@ -2939,3 +2939,10 @@ body.nw-enabled .app-main {
     font-size: 12px;
   }
 }
+.nw-guest-invitation .nw-button {
+  margin-top: 4px;
+}
+.nw-guest-invitation > .nw-text {
+  margin-top: 14px;
+  font-size: 12px;
+}

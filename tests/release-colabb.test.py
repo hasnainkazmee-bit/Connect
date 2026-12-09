@@ -83,6 +83,7 @@ class NetworkReleaseChecks(unittest.TestCase):
 
     def rfp_assets(self):
         return {
+            '/api/rfps': json.dumps({'rfps': []}),
             '/network/rfps': '<html><title>Colabb</title><script src="/assets/main.js"></script><link href="/assets/main.css"></html>',
             '/assets/main.js': 'const page=()=>import("./rfp.js");',
             '/assets/main.css': '.rfp-root{display:block}',
@@ -93,15 +94,15 @@ class NetworkReleaseChecks(unittest.TestCase):
     def test_rfp_guest_gate_and_real_proposal_chunk_are_required(self):
         assets = self.rfp_assets()
         with patch.object(release, 'output', return_value='401') as output, patch.object(release, 'request', side_effect=assets.__getitem__) as request:
-            self.assertEqual(release.check_rfp_http(), {'rfpGuestStatus': 401, 'rfpAsset': '/assets/rfp.js'})
-        self.assertEqual(output.call_args.args[0][-1], 'http://127.0.0.1:14100/api/rfps')
+            self.assertEqual(release.check_rfp_http(), {'rfpGuestStatus': 200, 'rfpAsset': '/assets/rfp.js'})
+        self.assertEqual(output.call_args.args[0][-1], 'http://127.0.0.1:14100/api/rfps?view=invited')
         for asset in assets:
             self.assertEqual([c.args[0] for c in request.call_args_list].count(asset), 1)
         for status in ['200', '404', '500', '502']:
-            with self.subTest(status=status), patch.object(release, 'output', return_value=status), patch.object(release, 'request') as request:
-                with self.assertRaisesRegex(RuntimeError, 'must return 401'):
+            with self.subTest(status=status), patch.object(release, 'output', return_value=status), patch.object(release, 'request', side_effect=assets.__getitem__) as request:
+                with self.assertRaisesRegex(RuntimeError, 'must remain protected'):
                     release.check_rfp_http()
-                request.assert_not_called()
+                self.assertNotIn('/network/rfps', [c.args[0] for c in request.call_args_list])
         for replacement, message in [('', 'static asset'), ('<!doctype html><html>fallback</html>', 'returned HTML'), ('const link="/network/rfps/";', 'do not include')]:
             with self.subTest(replacement=replacement), patch.object(release, 'output', return_value='401'), patch.object(release, 'request', side_effect={**assets, '/assets/rfp.js': replacement}.__getitem__):
                 with self.assertRaisesRegex(RuntimeError, message):
@@ -109,6 +110,9 @@ class NetworkReleaseChecks(unittest.TestCase):
 
     def network_assets(self):
         return {
+            '/api/network-v2/bootstrap': json.dumps({'viewer': {'id': None, 'can_publish': False, 'can_host': False}}),
+            '/api/network-v2/posts': json.dumps({'items': []}),
+            '/api/network-v2/communities': json.dumps({'items': []}),
             '/network': '<html><title>Colabb</title><script src="/assets/main.js"></script><link href="/assets/main.css"></html>',
             '/assets/main.js': 'const page=()=>import("./network.js");',
             '/assets/main.css': '.nw-root{display:block}',
@@ -119,20 +123,41 @@ class NetworkReleaseChecks(unittest.TestCase):
         assets = self.network_assets()
         with patch.object(release, 'output', return_value='401') as output, patch.object(release, 'request', side_effect=assets.__getitem__) as request:
             result = release.check_network_http()
-        self.assertEqual(result, {'networkGuestStatus': 401, 'networkAsset': '/assets/network.js'})
+        self.assertEqual(result, {'networkGuestStatus': 200, 'networkAsset': '/assets/network.js'})
         self.assertEqual([c.args[0] for c in request.call_args_list].count('/assets/main.js'), 1)
         self.assertIn('/assets/main.css', [c.args[0] for c in request.call_args_list])
         command = output.call_args.args[0]
-        self.assertEqual(command[-1], 'http://127.0.0.1:14100/api/network-v2/bootstrap')
+        self.assertEqual(command[-1], 'http://127.0.0.1:14100/api/network-v2/drafts')
         self.assertNotIn('--fail', command)  # A required 401 is an expected HTTP response.
         self.assertNotIn('-H', command)  # The probe has no authenticated session.
 
     def test_guest_success_or_missing_upstream_cannot_pass(self):
         for status in ['200', '404', '502']:
-            with self.subTest(status=status), patch.object(release, 'output', return_value=status), patch.object(release, 'request') as request:
-                with self.assertRaisesRegex(RuntimeError, 'must return 401'):
+            with self.subTest(status=status), patch.object(release, 'output', return_value=status), patch.object(release, 'request', side_effect=self.network_assets().__getitem__) as request:
+                with self.assertRaisesRegex(RuntimeError, 'must remain protected'):
                     release.check_network_http()
-                request.assert_not_called()
+                self.assertNotIn('/network', [c.args[0] for c in request.call_args_list])
+
+    def test_public_reading_never_implies_guest_publishing_or_private_rfps(self):
+        for viewer in [
+            {'id': 'unexpected-user', 'can_publish': False, 'can_host': False},
+            {'id': None, 'can_publish': True, 'can_host': False},
+            {'id': None, 'can_publish': False, 'can_host': True},
+        ]:
+            assets = {**self.network_assets(), '/api/network-v2/bootstrap': json.dumps({'viewer': viewer})}
+            with self.subTest(viewer=viewer), patch.object(release, 'request', side_effect=assets.__getitem__):
+                with self.assertRaisesRegex(RuntimeError, 'without publishing privileges'):
+                    release.check_network_http()
+        for rfp in [
+            {'visibility': 'invite_only', 'status': 'open'},
+            {'visibility': 'public', 'status': 'draft'},
+            {'visibility': 'public', 'status': 'open', 'canRespond': True},
+            {'visibility': 'public', 'status': 'open', 'canManage': True},
+        ]:
+            assets = {**self.rfp_assets(), '/api/rfps': json.dumps({'rfps': [rfp]})}
+            with self.subTest(rfp=rfp), patch.object(release, 'request', side_effect=assets.__getitem__):
+                with self.assertRaisesRegex(RuntimeError, 'readable public briefs'):
+                    release.check_rfp_http()
 
     def test_network_shared_static_dependencies_and_styles_are_checked(self):
         assets = self.network_assets()
@@ -168,7 +193,7 @@ class NetworkReleaseChecks(unittest.TestCase):
             self.assertEqual(release.check_network_http()['networkAsset'], '/assets/network.js')
 
     def test_network_route_must_return_a_colabb_entry_document(self):
-        with patch.object(release, 'output', return_value='401'), patch.object(release, 'request', return_value='<html>Colabb unavailable</html>'):
+        with patch.object(release, 'output', return_value='401'), patch.object(release, 'request', side_effect={**self.network_assets(), '/network': '<html>Colabb unavailable</html>'}.__getitem__):
             with self.assertRaisesRegex(RuntimeError, 'entry page'):
                 release.check_network_http()
 

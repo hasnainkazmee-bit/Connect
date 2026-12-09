@@ -1,13 +1,21 @@
 use super::*;
 pub(super) async fn access(app: &App, id: &str, ctx: &Context) -> Result<Value> {
+    read_access(app, id, Some(ctx)).await
+}
+pub(super) async fn read_access(app: &App, id: &str, ctx: Option<&Context>) -> Result<Value> {
     checked_id(id)?;
     let row:Option<String>=sqlx::query_scalar(&format!("SELECT (to_jsonb(c)||jsonb_build_object('company',{},'cover_url',CASE WHEN c.cover_file_id IS NOT NULL AND network_can_read_community(c.id,$2::uuid,$3) THEN '/api/network-v2/files/'||c.cover_file_id ELSE '' END,'member_count',(SELECT count(*) FROM network_members WHERE community_id=c.id AND status='joined'),'host_reader',EXISTS(SELECT 1 FROM memberships hm WHERE hm.company_id=c.owner_company_id AND hm.user_id=$2::uuid AND hm.role IN ('owner','admin')),'pinned_posts',CASE WHEN network_can_read_community(c.id,$2::uuid,$3) THEN COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'title',p.title,'body',left(p.body,240),'kind',p.kind) ORDER BY p.sequence DESC) FROM network_posts p WHERE p.community_id=c.id AND p.pinned AND p.status='published'),'[]'::jsonb) ELSE '[]'::jsonb END,'membership',(SELECT jsonb_build_object('role',role,'status',status) FROM network_members WHERE community_id=c.id AND user_id=$2::uuid)))::text FROM network_communities c JOIN companies co ON co.id=c.owner_company_id WHERE c.id=$1::uuid AND c.is_demo=$3 AND (co.profile_archived_at IS NULL OR EXISTS(SELECT 1 FROM memberships hm WHERE hm.company_id=co.id AND hm.user_id=$2::uuid))",company_sql("co")))
- .bind(id).bind(&ctx.actor.user).bind(ctx.is_demo).fetch_optional(&app.db).await?;
+ .bind(id).bind(ctx.map(|c| c.actor.user.as_str())).bind(ctx.is_some_and(|c| c.is_demo)).fetch_optional(&app.db).await?;
     let mut c = parse_json(row.ok_or_else(missing)?)?;
+    if ctx.is_none() && c["visibility"] != "public" {
+        return Err(missing());
+    }
     let joined = c["membership"]["status"] == "joined";
     let role = c["membership"]["role"].as_str().unwrap_or("");
-    let host = c["owner_company_id"].as_str() == ctx.actor.company.as_deref()
-        && matches!(ctx.actor.role.as_deref(), Some("owner" | "admin"));
+    let host = ctx.is_some_and(|ctx| {
+        c["owner_company_id"].as_str() == ctx.actor.company.as_deref()
+            && matches!(ctx.actor.role.as_deref(), Some("owner" | "admin"))
+    });
     let admin = host || (joined && role == "admin");
     let moderator = admin || (joined && role == "moderator");
     let read = c["visibility"] == "public" || joined || c["host_reader"] == true;
@@ -15,8 +23,11 @@ pub(super) async fn access(app: &App, id: &str, ctx: &Context) -> Result<Value> 
     c["can_manage"] = json!(admin);
     c["can_moderate"] = json!(moderator);
     c["can_read"] = json!(read);
-    c["can_post"] =
-        json!((joined || host) && c["archived_at"].is_null() && writer(ctx, false).is_ok());
+    c["can_post"] = json!(
+        (joined || host)
+            && c["archived_at"].is_null()
+            && ctx.is_some_and(|ctx| writer(ctx, false).is_ok())
+    );
     if !read {
         c["topics"] = json!([]);
         c["post_types"] = json!([]);
@@ -29,12 +40,19 @@ async fn list(
     headers: HeaderMap,
     Query(s): Query<Search>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
-    let rows:Vec<String>=sqlx::query_scalar("SELECT c.id::text FROM network_communities c JOIN companies host ON host.id=c.owner_company_id WHERE host.profile_archived_at IS NULL AND c.is_demo=$1 AND c.sequence<$2 AND (c.name ILIKE $3 OR c.description ILIKE $3) AND (NOT $4 OR EXISTS(SELECT 1 FROM network_members m WHERE m.community_id=c.id AND m.user_id=$5::uuid AND m.status IN ('joined','pending'))) AND (c.archived_at IS NULL OR EXISTS(SELECT 1 FROM network_members m WHERE m.community_id=c.id AND m.user_id=$5::uuid AND m.status='joined')) ORDER BY c.sequence DESC LIMIT $6")
- .bind(c.is_demo).bind(s.cursor()).bind(s.query()?).bind(s.joined.unwrap_or(false)).bind(&c.actor.user).bind(s.limit()).fetch_all(&app.db).await?;
+    let context = read_context(&app, &headers).await?;
+    let c = context.as_ref();
+    if c.is_none() && s.joined.unwrap_or(false) {
+        return Err(Error(
+            StatusCode::UNAUTHORIZED,
+            "Sign in to see your communities.",
+        ));
+    }
+    let rows:Vec<String>=sqlx::query_scalar("SELECT c.id::text FROM network_communities c JOIN companies host ON host.id=c.owner_company_id WHERE host.profile_archived_at IS NULL AND c.is_demo=$1 AND c.sequence<$2 AND (c.name ILIKE $3 OR c.description ILIKE $3) AND ($5::uuid IS NOT NULL OR c.visibility='public') AND (NOT $4 OR EXISTS(SELECT 1 FROM network_members m WHERE m.community_id=c.id AND m.user_id=$5::uuid AND m.status IN ('joined','pending'))) AND (c.archived_at IS NULL OR EXISTS(SELECT 1 FROM network_members m WHERE m.community_id=c.id AND m.user_id=$5::uuid AND m.status='joined')) ORDER BY c.sequence DESC LIMIT $6")
+ .bind(c.is_some_and(|c| c.is_demo)).bind(s.cursor()).bind(s.query()?).bind(s.joined.unwrap_or(false)).bind(c.map(|c| c.actor.user.as_str())).bind(s.limit()).fetch_all(&app.db).await?;
     let mut result = Vec::new();
     for id in rows {
-        result.push(access(&app, &id, &c).await?)
+        result.push(read_access(&app, &id, c).await?)
     }
     Ok(Json(page(result, s.limit())))
 }
@@ -43,8 +61,10 @@ async fn detail(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
-    Ok(Json(json!({"community":access(&app,&id,&c).await?})))
+    let c = read_context(&app, &headers).await?;
+    Ok(Json(
+        json!({"community":read_access(&app,&id,c.as_ref()).await?}),
+    ))
 }
 fn settings(v: &Value, old: Option<&Value>) -> Result<Value> {
     let mut x=old.cloned().unwrap_or_else(||json!({"description":"","visibility":"public","join_policy":"open","rules":[],"topics":[],"post_types":[],"require_topic":false}));

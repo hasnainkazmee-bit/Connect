@@ -209,7 +209,7 @@ export function ProviderProfilePage() {
         "team",
       ].includes(section)
         ? section
-        : session.user && provider?.on_colabb
+        : provider?.on_colabb
           ? "posts"
           : "overview",
     );
@@ -614,56 +614,45 @@ export function ProviderProfilePage() {
               id="posts"
               aria-label={`Posts from ${c.name}`}
             >
-              {session.user ? (
-                follows.bootstrap.data ? (
-                  <NetworkFeed
-                    bootstrap={follows.bootstrap.data}
-                    companyId={c.id}
-                    revision={postRevision}
-                    onCompose={() =>
-                      navigate(`/network/compose/${crypto.randomUUID()}`)
-                    }
-                    actions={{
-                      onPost: (id) => navigate(`/network/posts/${id}`),
-                      onFile: (file) =>
-                        navigate(
-                          `/network/files/${file.id}?${new URLSearchParams({ name: file.name, type: file.mime_type })}`,
-                          {
-                            state: {
-                              networkFileOrigin: location.pathname + "#posts",
-                            },
+              {follows.bootstrap.data ? (
+                <NetworkFeed
+                  bootstrap={follows.bootstrap.data}
+                  companyId={c.id}
+                  revision={postRevision}
+                  onCompose={() =>
+                    navigate(`/network/compose/${crypto.randomUUID()}`)
+                  }
+                  actions={{
+                    onPost: (id) => navigate(`/network/posts/${id}`),
+                    onFile: (file) =>
+                      navigate(
+                        `/network/files/${file.id}?${new URLSearchParams({ name: file.name, type: file.mime_type })}`,
+                        {
+                          state: {
+                            networkFileOrigin: location.pathname + "#posts",
                           },
-                        ),
-                      onNavigate: (path) =>
-                        navigate(
-                          path.startsWith("/network")
-                            ? path
-                            : `/network${path}`,
-                        ),
-                      onChanged: () => setPostRevision((value) => value + 1),
-                    }}
-                  />
-                ) : (
-                  <NetworkState
-                    loading={follows.bootstrap.loading}
-                    error={follows.bootstrap.error}
-                    retry={follows.bootstrap.retry}
-                  />
-                )
+                        },
+                      ),
+                    onNavigate: (path) =>
+                      navigate(
+                        path.startsWith("/network") ? path : `/network${path}`,
+                      ),
+                    onChanged: () => setPostRevision((value) => value + 1),
+                    onRequireAccount: !session.user
+                      ? (returnTo) =>
+                          signIn(
+                            returnTo || location.pathname + "#posts",
+                            "register",
+                          )
+                      : undefined,
+                  }}
+                />
               ) : (
-                <NetworkState title={`Follow the work at ${c.name}`}>
-                  <p>
-                    Sign in to read company posts, join the conversation and
-                    follow their latest work.
-                  </p>
-                  <button
-                    className="nw-button nw-primary"
-                    onClick={() => signIn(location.pathname + "#posts")}
-                  >
-                    Sign in to see posts
-                    <ArrowRight size={17} />
-                  </button>
-                </NetworkState>
+                <NetworkState
+                  loading={follows.bootstrap.loading}
+                  error={follows.bootstrap.error}
+                  retry={follows.bootstrap.retry}
+                />
               )}
             </section>
           )}

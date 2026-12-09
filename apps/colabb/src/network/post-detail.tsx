@@ -89,6 +89,7 @@ export function PostDetail({
                 viewer={bootstrap.viewer}
                 focusRequest={focusRequest}
                 onNavigate={actions.onNavigate}
+                onRequireAccount={actions.onRequireAccount}
                 onCountChange={(delta) =>
                   resource.setData((data) =>
                     data

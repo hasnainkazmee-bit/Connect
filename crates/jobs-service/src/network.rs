@@ -1,4 +1,4 @@
-//! Authenticated, company-scoped Network API. Separate from legacy updates.
+//! Public Network reading with authenticated, company-scoped participation.
 use super::*;
 use sqlx::{Postgres, Transaction};
 use std::collections::HashSet;
@@ -18,18 +18,25 @@ pub(super) struct Context {
     pub profile_archived: bool,
 }
 pub(super) async fn context(app: &App, headers: &HeaderMap) -> Result<Context> {
-    let actor = actor(app, headers).await?.ok_or(Error(
+    read_context(app, headers).await?.ok_or(Error(
         StatusCode::UNAUTHORIZED,
-        "Please sign in to use Network.",
-    ))?;
+        "Please sign in to take part in Network.",
+    ))
+}
+// Only read handlers use this. No synthetic user or company identity is created
+// for a visitor; SQL access checks receive NULL and can only allow public data.
+pub(super) async fn read_context(app: &App, headers: &HeaderMap) -> Result<Option<Context>> {
+    let Some(actor) = actor(app, headers).await? else {
+        return Ok(None);
+    };
     let row=sqlx::query("SELECT COALESCE((SELECT is_demo FROM companies WHERE id=$1::uuid),false) AS demo,COALESCE((SELECT profile_archived_at IS NOT NULL FROM companies WHERE id=$1::uuid),false) AS archived,EXISTS(SELECT 1 FROM network_administrators WHERE user_id=$2::uuid) AS admin")
         .bind(actor.company.as_deref()).bind(&actor.user).fetch_one(&app.db).await?;
-    Ok(Context {
+    Ok(Some(Context {
         actor,
         is_demo: row.get("demo"),
         is_admin: row.get("admin"),
         profile_archived: row.get("archived"),
-    })
+    }))
 }
 fn writer(ctx: &Context, publisher: bool) -> Result<&str> {
     if ctx.profile_archived {
@@ -134,8 +141,15 @@ fn company_sql(alias: &str) -> String {
 pub(super) async fn community_access(app: &App, id: &str, c: &Context) -> Result<Value> {
     communities::access(app, id, c).await
 }
-pub(super) async fn post_access(app: &App, id: &str, c: &Context) -> Result<Value> {
-    posts::access(app, id, c).await
+pub(super) async fn community_read_access(
+    app: &App,
+    id: &str,
+    c: Option<&Context>,
+) -> Result<Value> {
+    communities::read_access(app, id, c).await
+}
+pub(super) async fn post_read_access(app: &App, id: &str, c: Option<&Context>) -> Result<Value> {
+    posts::read_access(app, id, c).await
 }
 fn can_edit_post(p: &Value, c: &Context) -> bool {
     if p["community_id"].is_null() {
@@ -247,7 +261,19 @@ async fn notify_mentions(
     Ok(json!(snapshots))
 }
 async fn bootstrap(State(app): State<Arc<App>>, headers: HeaderMap) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
+    let Some(c) = read_context(&app, &headers).await? else {
+        let ids: Vec<String> = sqlx::query_scalar("SELECT c.id::text FROM network_communities c JOIN companies host ON host.id=c.owner_company_id WHERE c.visibility='public' AND NOT c.is_demo AND c.archived_at IS NULL AND host.profile_archived_at IS NULL ORDER BY c.sequence DESC LIMIT 4")
+            .fetch_all(&app.db).await?;
+        let mut communities = Vec::new();
+        for id in ids {
+            communities.push(community_read_access(&app, &id, None).await?);
+        }
+        return Ok(Json(json!({
+            "viewer":{"id":null,"name":"Visitor","email_verified":false,"company":null,"can_publish":false,"can_host":false,"is_platform_admin":false},
+            "communities":communities,"suggested_companies":[],"feed_suggested_companies":[],
+            "following_company_ids":[],"unread_count":0,"draft_count":0
+        })));
+    };
     let user: Value = parse_json(
         sqlx::query_scalar(
             "SELECT jsonb_build_object('id',id,'name',name)::text FROM users WHERE id=$1::uuid",

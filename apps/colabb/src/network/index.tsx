@@ -41,6 +41,7 @@ import {
   useNetworkResource,
 } from "./common";
 import { networkApi, networkPost, networkError } from "./client";
+import { isPublicNetworkPath } from "./access";
 import { NetworkFeed, CompanySuggestions, type PostActions } from "./feed";
 import { NetworkComposer } from "./composer";
 import { PostDetail } from "./post-detail";
@@ -79,8 +80,8 @@ export function NetworkPage() {
     [params] = useSearchParams(),
     [revision, setRevision] = useState(0);
   const bootstrap = useNetworkResource<NetworkBootstrap>(
-      session.user ? "/bootstrap" : null,
-      session.activeCompanyId || "",
+      "/bootstrap",
+      `${session.user?.id || "guest"}:${session.activeCompanyId || ""}`,
     ),
     path = location.pathname.replace(/^\/network/, "") || "/";
   useEffect(() => {
@@ -133,16 +134,18 @@ export function NetworkPage() {
     if (content.current) scrolls.current.set(path, content.current.scrollTop);
   }
   function go(suffix: string, replace = false) {
+    const destination = suffix.startsWith("/network")
+      ? suffix
+      : `/network${suffix === "/" ? "" : suffix}`;
+    if (!session.user && !isPublicNetworkPath(destination)) {
+      signIn(destination, "register");
+      return;
+    }
     remember();
-    navigate(
-      suffix.startsWith("/network")
-        ? suffix
-        : `/network${suffix === "/" ? "" : suffix}`,
-      {
-        replace,
-        state: { networkOrigin: location.pathname + location.search },
-      },
-    );
+    navigate(destination, {
+      replace,
+      state: { networkOrigin: location.pathname + location.search },
+    });
   }
   function back() {
     if (location.state?.networkOrigin) {
@@ -178,6 +181,10 @@ export function NetworkPage() {
     onComments: (id) => go(`/posts/${id}?comments=1`),
     onFile,
     onChanged: refresh,
+    onRequireAccount: !session.user
+      ? (returnTo) =>
+          signIn(returnTo || location.pathname + location.search, "register")
+      : undefined,
   };
   useLayoutEffect(() => {
     const el = content.current;
@@ -199,22 +206,27 @@ export function NetworkPage() {
   useEffect(() => {
     if (path === "/compose") onCompose();
   }, [path]);
-  if (!session.user)
+  if (!session.user && !isPublicNetworkPath(path))
     return (
       <div className="nw-root">
         <div className="nw-task-page nw-small-task">
-          <NetworkState title="Your network in solar">
+          <NetworkState title="Join the conversation">
             <p>
-              Sign in to follow companies, join communities and share what
-              you’re working on.
+              Create an account to share updates, follow companies and take
+              part.
             </p>
             <button
               className="nw-button nw-primary"
-              onClick={() => signIn(location.pathname + location.search)}
+              onClick={() =>
+                signIn(location.pathname + location.search, "register")
+              }
             >
-              Sign in
+              Sign up
               <ArrowRight size={17} />
             </button>
+            <Link className="nw-text" to="/network">
+              Keep browsing
+            </Link>
           </NetworkState>
         </div>
       </div>
@@ -470,7 +482,9 @@ export function NetworkPage() {
               ))}
             </nav>
             <div className="nw-side-section">
-              <h3>Your communities</h3>
+              <h3>
+                {session.user ? "Your communities" : "Explore communities"}
+              </h3>
               {data.communities.length ? (
                 data.communities.map((c) => (
                   <button
@@ -570,10 +584,36 @@ export function NetworkPage() {
             ) : (
               <>
                 {rfpArea && <RfpContext go={go} />}
-                <CompanySuggestions
-                  bootstrap={data}
-                  onRefresh={sidebarRefresh}
-                />
+                {session.user ? (
+                  <CompanySuggestions
+                    bootstrap={data}
+                    onRefresh={sidebarRefresh}
+                  />
+                ) : (
+                  <section className="nw-panel nw-guest-invitation">
+                    <h2>Be part of the conversation.</h2>
+                    <p>
+                      Share your work, follow solar companies and meet your next
+                      project partner.
+                    </p>
+                    <button
+                      className="nw-button nw-primary"
+                      onClick={() =>
+                        signIn(location.pathname + location.search, "register")
+                      }
+                    >
+                      Sign up
+                    </button>
+                    <button
+                      className="nw-text"
+                      onClick={() =>
+                        signIn(location.pathname + location.search)
+                      }
+                    >
+                      Already a member? Sign in
+                    </button>
+                  </section>
+                )}
                 {!rfpArea && defaultContext}
               </>
             )}
@@ -621,7 +661,9 @@ function NetworkContext({
   return (
     <>
       <section className="nw-panel">
-        <h2>From your communities</h2>
+        <h2>
+          {data.viewer.id ? "From your communities" : "Community conversations"}
+        </h2>
         {data.communities.slice(0, 4).map((c) => (
           <button
             className="nw-context-community"
@@ -705,6 +747,10 @@ function CompanyPosts({
     return () => c.abort();
   }, [id]);
   async function toggle() {
+    if (actions.onRequireAccount) {
+      actions.onRequireAccount(`/network/companies/${id}`);
+      return;
+    }
     setBusy(true);
     setError("");
     try {

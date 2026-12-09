@@ -31,7 +31,7 @@ export function ColabbMarketing({page="home"}:{page?:string}){
  const html=marketingView({state:{...state,marketingPage:page},I:iconMarkup,photo:marketingPhoto,companyLogo:(id:string)=>`<img src="/assets/demo-logos/demo-${id==="riverbend"?"riverbend-renewables-crew":"summit-grid-electric"}-mark.svg" alt=""/>`,publicCompanies});
  useLayoutEffect(()=>{setPreviewSlot(root.current?.querySelector<HTMLElement>("[data-network-preview]")||null)},[html]);
  useEffect(()=>{ if(!previewSlot)return; const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){setPreviewVisible(true);observer.disconnect();}}, {rootMargin:"300px"}); observer.observe(previewSlot);return()=>observer.disconnect();},[previewSlot]);
- function enterNetwork(){if(app.session.user)navigate("/network");else app.signIn("/network")}
+ function enterNetwork(){navigate("/network")}
  function action(event:React.MouseEvent<HTMLDivElement>){
   const el=(event.target as HTMLElement).closest<HTMLElement>("[data-action]");if(!el)return;
   const a=el.dataset.action!,v=el.dataset.value||"";

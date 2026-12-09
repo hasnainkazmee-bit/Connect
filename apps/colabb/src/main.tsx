@@ -363,7 +363,11 @@ function App() {
     session.user?.id,
     navigate,
   ]);
-  const auth = (after?: () => void, returnTo?: string) => {
+  const auth = (
+    after?: () => void,
+    returnTo?: string,
+    mode: "login" | "register" = "login",
+  ) => {
     if (sessionExpired) {
       setReauthenticate(true);
       return;
@@ -373,7 +377,9 @@ function App() {
     const destination = sunhubReturnTo(
       returnTo ?? source.pathname + source.search + source.hash,
     );
-    setModal(<AuthModal after={after} returnTo={destination} />);
+    setModal(
+      <AuthModal after={after} returnTo={destination} initialMode={mode} />,
+    );
   };
   const incompleteAccount =
     session.user &&
@@ -689,13 +695,17 @@ function App() {
               .catch((e) => setNotice(e.message));
           }),
         admin,
-        signIn: (returnTo?: unknown) =>
-          auth(undefined, typeof returnTo === "string" ? returnTo : undefined),
+        signIn: (returnTo?: unknown, mode?: "login" | "register") =>
+          auth(
+            undefined,
+            typeof returnTo === "string" ? returnTo : undefined,
+            mode,
+          ),
         createCompany: () => setModal(<NewCompany />),
       }}
     >
       {!desktopHost &&
-        (!session.user ? (
+        (!session.user && !location.pathname.startsWith("/network") ? (
           <MarketingHeader signIn={() => auth()} />
         ) : (
           <>
@@ -726,6 +736,12 @@ function App() {
                       <Link
                         to="/jobs/new"
                         className="jobs-button social-post-job"
+                        onClick={(event) => {
+                          if (!session.user) {
+                            event.preventDefault();
+                            auth(undefined, "/jobs/new", "register");
+                          }
+                        }}
                       >
                         <BrandIcon name="post-job" size={18} /> Post a job
                       </Link>
@@ -755,7 +771,10 @@ function App() {
         {...(desktopHost ? {} : mobileNavigation)}
         className={
           "app-main " +
-          (session.user && !desktopHost ? "social-workspace " : "") +
+          ((session.user || location.pathname.startsWith("/network")) &&
+          !desktopHost
+            ? "social-workspace "
+            : "") +
           (desktopHost ? `desktop-app ${desktopHost}-app ` : "") +
           (location.pathname.startsWith("/messages")
             ? "workspace-view messages-view"
@@ -838,21 +857,17 @@ function App() {
               <Route
                 path="/network"
                 element={
-                  session.user ? (
-                    <React.Suspense
-                      fallback={
-                        <div className="network-starting" role="status">
-                          Opening Network…
-                        </div>
-                      }
-                    >
-                      <NetworkPage
-                        key={`${session.user.id}:${session.activeCompanyId || "none"}`}
-                      />
-                    </React.Suspense>
-                  ) : (
-                    <ColabbMarketing page="network" />
-                  )
+                  <React.Suspense
+                    fallback={
+                      <div className="network-starting" role="status">
+                        Opening Network…
+                      </div>
+                    }
+                  >
+                    <NetworkPage
+                      key={`${session.user?.id || "guest"}:${session.activeCompanyId || "none"}`}
+                    />
+                  </React.Suspense>
                 }
               />
               <Route

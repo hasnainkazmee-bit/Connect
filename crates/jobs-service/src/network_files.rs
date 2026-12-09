@@ -1,6 +1,8 @@
 //! Network attachment storage. Unattached bytes are private to their uploader;
-//! published bytes inherit the current post/community access, never a public URL.
-use super::network::{community_access, context, post_access, Context};
+//! published bytes inherit the current post/community access on every request.
+use super::network::{
+    community_access, community_read_access, context, post_read_access, read_context, Context,
+};
 use super::*;
 use axum::body::Body;
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
@@ -657,7 +659,7 @@ async fn upload(
         }
     }
 }
-async fn readable(app: &App, id: &str, ctx: &Context) -> Result<sqlx::postgres::PgRow> {
+async fn readable(app: &App, id: &str, ctx: Option<&Context>) -> Result<sqlx::postgres::PgRow> {
     checked_id(id)?;
     let r=sqlx::query("SELECT id::text,owner_user_id::text,company_id::text,community_id::text,storage_key,original_name,mime_type,size_bytes,width,height,content_sha256 FROM network_files WHERE id=$1::uuid").bind(id).fetch_optional(&app.db).await?.ok_or_else(file_error)?;
     let posts: Vec<String> =
@@ -666,7 +668,7 @@ async fn readable(app: &App, id: &str, ctx: &Context) -> Result<sqlx::postgres::
             .fetch_all(&app.db)
             .await?;
     for post in &posts {
-        if post_access(app, post, ctx).await.is_ok() {
+        if post_read_access(app, post, ctx).await.is_ok() {
             return Ok(r);
         }
     }
@@ -676,7 +678,7 @@ async fn readable(app: &App, id: &str, ctx: &Context) -> Result<sqlx::postgres::
             .fetch_all(&app.db)
             .await?;
     for c in &covers {
-        if let Ok(c) = community_access(app, c, ctx).await {
+        if let Ok(c) = community_read_access(app, c, ctx).await {
             if c["can_read"] == true {
                 return Ok(r);
             }
@@ -684,11 +686,13 @@ async fn readable(app: &App, id: &str, ctx: &Context) -> Result<sqlx::postgres::
     }
     if posts.is_empty()
         && covers.is_empty()
-        && r.get::<String, _>("owner_user_id") == ctx.actor.user
-        && Some(r.get::<String, _>("company_id").as_str()) == ctx.actor.company.as_deref()
+        && ctx.is_some_and(|ctx| {
+            r.get::<String, _>("owner_user_id") == ctx.actor.user
+                && Some(r.get::<String, _>("company_id").as_str()) == ctx.actor.company.as_deref()
+        })
     {
         if let Some(c) = r.get::<Option<String>, _>("community_id") {
-            let access = community_access(app, &c, ctx).await?;
+            let access = community_read_access(app, &c, ctx).await?;
             if access["can_read"] != true {
                 return Err(file_error());
             }
@@ -703,8 +707,8 @@ async fn read(
     Path(id): Path<String>,
     Query(q): Query<ReadQuery>,
 ) -> Result<Response> {
-    let ctx = context(&app, &headers).await?;
-    let r = readable(&app, &id, &ctx).await?;
+    let ctx = read_context(&app, &headers).await?;
+    let r = readable(&app, &id, ctx.as_ref()).await?;
     let etag = format!("\"{}\"", r.get::<String, _>("content_sha256"));
     if q.metadata.as_deref() == Some("1") {
         return Ok(Json(json!({"id":id,"mime_type":r.get::<String,_>("mime_type"),"sha256":r.get::<String,_>("content_sha256"),"width":r.get::<Option<i32>,_>("width"),"height":r.get::<Option<i32>,_>("height")})).into_response());
