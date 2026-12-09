@@ -42,12 +42,12 @@ test.describe("Colabb access and interface selection", () => {
       expect(completed.ok()).toBeTruthy();
 
       // The request fixture has its own cookie jar; the browser remains public.
-      await page.goto("/");
+      await page.goto("/hire");
       await expect(
         page.getByRole("button", { name: "Sign in", exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByRole("heading", { name: /No one builds/ }),
+        page.getByRole("heading", { name: /Find the company.*your job needs/ }),
       ).toBeVisible();
       if (viewport.width < 900) {
         await page.getByRole("button", { name: "Open navigation" }).click();

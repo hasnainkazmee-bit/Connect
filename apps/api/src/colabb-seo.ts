@@ -30,12 +30,6 @@ const marketing: Record<
   string,
   { file: string; title: string; description: string }
 > = {
-  "/": {
-    file: "home",
-    title: "Colabb | Solar companies, jobs and communities",
-    description:
-      "Find solar crews, specialists and suppliers. Post jobs, compare proposals, follow company posts and join communities on Colabb.",
-  },
   "/hire": {
     file: "hire",
     title: "Hire a solar company | Colabb",
@@ -160,6 +154,8 @@ export async function resolvePublicPage(
   };
   // Only known paths are resolved; query values never select private records.
   if (pathname.length > 400) return missing();
+  if (pathname === "/")
+    return { ...r, redirect: "/network" + url.search + url.hash, status: 302 };
   if (pathname.length > 1 && pathname.endsWith("/"))
     return {
       ...r,
@@ -518,7 +514,7 @@ function metadataHTML(m: PublicMetadata, nonce: string) {
   );
 }
 const shell = (content: string) =>
-  `<header class="mk-header"><div class="mk-header-inner"><a class="mk-brand" href="/" aria-label="Colabb home"><img src="/brand/marks/lockup-nav.svg" alt="Colabb" width="349" height="52"/></a><nav class="mk-nav" aria-label="Main navigation"><a href="/hire">Hire a company</a><a href="/find-work">Find work</a><a href="/providers">Companies</a><a href="/network">Network</a></nav><div class="mk-header-actions"><a class="mk-link" href="/account">Sign in</a><a class="mk-btn mk-primary" href="/jobs/new">Post a job</a></div></div></header><main class="app-main">${content}</main><footer class="seo-footer"><a href="/services">Browse services and locations</a><a href="/help">Help</a><a href="/help/privacy">Privacy</a><a href="/our-story">A Sunhub company</a></footer>`;
+  `<header class="mk-header"><div class="mk-header-inner"><a class="mk-brand" href="/" aria-label="Colabb home"><img src="/brand/marks/lockup-nav.svg" alt="Colabb" width="349" height="52"/></a><nav class="mk-nav" aria-label="Main navigation"><span class="colabb-nav-side"><a href="/hire">Hire a company</a><a href="/find-work">Find work</a></span><a href="/network" class="colabb-home-link" aria-label="Home" title="Home"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></a><span class="colabb-nav-side"><a href="/providers">Companies</a><a href="/how-it-works">How it works</a></span></nav><div class="mk-header-actions"><a class="mk-link" href="/account">Sign in</a><a class="mk-btn mk-primary" href="/jobs/new">Post a job</a></div></div></header><main class="app-main">${content}</main><footer class="seo-footer"><a href="/services">Browse services and locations</a><a href="/help">Help</a><a href="/help/privacy">Privacy</a><a href="/our-story">A Sunhub company</a></footer>`;
 export function publicSEOApi() {
   const router = Router();
   router.get("/public-page", async (req, res) => {
@@ -645,7 +641,12 @@ export function colabbSEO() {
     )
       return next();
     const r = await resolvePublicPage(req.originalUrl, origin);
-    if (r.redirect) return res.redirect(r.status, r.redirect);
+    if (r.redirect) {
+      res.vary("Cookie");
+      return res
+        .set("Cache-Control", "no-store")
+        .redirect(r.status, r.redirect);
+    }
     const nonce = randomBytes(16).toString("base64");
     const payload: PublicPagePayload = {
       metadata: r.metadata,

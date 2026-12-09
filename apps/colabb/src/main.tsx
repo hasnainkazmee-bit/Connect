@@ -595,84 +595,96 @@ function App() {
   if (!ready) return <StartupPlaceholder />;
   const navigationLinks = (
     <>
+      <span className="colabb-nav-side">
+        <Link
+          to="/jobs"
+          className={
+            (jobSection === "jobs" &&
+              /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(
+                location.pathname,
+              )) ||
+            location.pathname === "/jobs"
+              ? "active"
+              : ""
+          }
+          aria-current={
+            (jobSection === "jobs" &&
+              /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(
+                location.pathname,
+              )) ||
+            location.pathname === "/jobs"
+              ? "page"
+              : undefined
+          }
+        >
+          <BrandIcon name="work" size={17} /> Jobs
+        </Link>
+        {session.user && (
+          <Link
+            to="/jobs/mine"
+            aria-current={
+              location.pathname === "/jobs/mine" ||
+              (jobSection === "mine" &&
+                /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname))
+                ? "page"
+                : undefined
+            }
+            className={
+              location.pathname === "/jobs/mine" ||
+              (jobSection === "mine" &&
+                /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname))
+                ? "active"
+                : ""
+            }
+          >
+            <BrandIcon name="checklist" size={17} />
+            My jobs
+          </Link>
+        )}
+      </span>
       <NavLink
         to="/network"
-        className={({ isActive }) => (isActive ? "active" : "")}
-      >
-        <Users size={17} />
-        Network
-      </NavLink>
-
-      <Link
-        to="/jobs"
-        className={
-          (jobSection === "jobs" &&
-            /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname)) ||
-          location.pathname === "/jobs"
-            ? "active"
-            : ""
-        }
-        aria-current={
-          (jobSection === "jobs" &&
-            /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname)) ||
-          location.pathname === "/jobs"
-            ? "page"
-            : undefined
+        aria-label="Home"
+        title="Home"
+        className={({ isActive }) =>
+          "colabb-home-link" + (isActive ? " active" : "")
         }
       >
-        <BrandIcon name="work" size={17} /> Jobs
-      </Link>
-      {session.user && (
-        <Link
-          to="/jobs/mine"
-          aria-current={
-            location.pathname === "/jobs/mine" ||
-            (jobSection === "mine" &&
-              /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname))
-              ? "page"
-              : undefined
-          }
-          className={
-            location.pathname === "/jobs/mine" ||
-            (jobSection === "mine" &&
-              /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname))
-              ? "active"
-              : ""
-          }
-        >
-          <BrandIcon name="checklist" size={17} />
-          My jobs
-        </Link>
-      )}
-      <NavLink
-        to="/providers"
-        className={({ isActive }) => (isActive ? "active" : "")}
-      >
-        <Building2 size={17} />
-        Companies
+        <House size={22} aria-hidden="true" />
       </NavLink>
-      {session.user ? (
-        <Link
-          to="/inbox"
-          className={
-            location.pathname === "/inbox" || location.pathname === "/jobs/inbox" ||
-            location.pathname.startsWith("/inbox/")
-              ? "active"
-              : ""
-          }
-          aria-current={
-            location.pathname === "/inbox" || location.pathname === "/jobs/inbox" ||
-            location.pathname.startsWith("/inbox/")
-              ? "page"
-              : undefined
-          }
+      <span className="colabb-nav-side">
+        <NavLink
+          to="/providers"
+          className={({ isActive }) => (isActive ? "active" : "")}
         >
-          <Mail size={17} />
-          Inbox
-        </Link>
-      ) : (
-        <Link to="/#how-it-works">How it works</Link>
-      )}
+          <Building2 size={17} />
+          Companies
+        </NavLink>
+        {session.user ? (
+          <Link
+            to="/inbox"
+            className={
+              location.pathname === "/inbox" ||
+              location.pathname === "/jobs/inbox" ||
+              location.pathname.startsWith("/inbox/")
+                ? "active"
+                : ""
+            }
+            aria-current={
+              location.pathname === "/inbox" ||
+              location.pathname === "/jobs/inbox" ||
+              location.pathname.startsWith("/inbox/")
+                ? "page"
+                : undefined
+            }
+          >
+            <Mail size={17} />
+            Inbox
+          </Link>
+        ) : (
+          <Link to="/how-it-works">How it works</Link>
+        )}
+      </span>
     </>
   );
   const workspace = (
@@ -800,11 +812,10 @@ function App() {
               <Route
                 path="/"
                 element={
-                  session.user ? (
-                    <Navigate to="/network" replace />
-                  ) : (
-                    <ColabbMarketing />
-                  )
+                  <Navigate
+                    to={"/network" + location.search + location.hash}
+                    replace
+                  />
                 }
               />
               <Route

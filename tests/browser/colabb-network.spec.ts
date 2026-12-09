@@ -4,7 +4,7 @@ import pg from "pg";
 import { mp4OfSize } from "../fixtures/video.mjs";
 import { expect, test } from "@playwright/test";
 
-import { fixture, openReady } from "./network-fixtures";
+import { expectHomeNavigation, fixture, openReady } from "./network-fixtures";
 
 test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone navigation", async ({
   page,
@@ -50,6 +50,7 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
       `/network/companies/${f.company}`,
     ]) {
       await openReady(page, path);
+      await expectHomeNavigation(page);
       await expect(page.locator(".nw-workspace")).toBeVisible();
       expect(
         await page
@@ -104,6 +105,7 @@ test("Network keeps sidebars anchored, hides scrollbar chrome and fits phone nav
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await openReady(page, "/network");
+    await expectHomeNavigation(page);
     const header = page.locator(".jobs-site-header");
     await expect(
       header.getByRole("link", { name: "Colabb beta, home", exact: true }),
@@ -340,8 +342,9 @@ test("Feed comments open in place, keep drafts and support replies on desktop an
     exact: true,
   });
   const card = companyPosts.filter({ hasText: f.post.body });
-  const other = companyPosts
-    .filter({ hasText: "A separate conversation about batteries." });
+  const other = companyPosts.filter({
+    hasText: "A separate conversation about batteries.",
+  });
   await expect(card).toBeVisible();
   expect(commentReads).toBe(0);
   const url = page.url();

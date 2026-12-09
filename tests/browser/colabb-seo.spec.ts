@@ -201,8 +201,14 @@ test("social cards, safe schema, aliases, help content and sitemap obey the same
   const alias = await request.get("/old-" + suffix, { maxRedirects: 0 });
   expect(alias.status()).toBe(301);
   expect(alias.headers().location).toBe("/" + first);
+  const homeRedirect = await request.get("/?utm_source=test", {
+    maxRedirects: 0,
+  });
+  expect(homeRedirect.status()).toBe(302);
+  expect(homeRedirect.headers().location).toBe("/network?utm_source=test");
+  expect(homeRedirect.headers()["cache-control"]).toBe("no-store");
   const home = await (await request.get("/?utm_source=test")).text();
-  expect(canonical(home)).toBe(baseURL + "/");
+  expect(canonical(home)).toBe(baseURL + "/network");
   expect(home).toContain('property="og:image"');
   expect(home).toContain('name="twitter:card" content="summary_large_image"');
   expect(
@@ -215,6 +221,8 @@ test("social cards, safe schema, aliases, help content and sitemap obey the same
   expect(payments).toContain("Payments are arranged directly");
   expect((await request.get("/help/not-real")).status()).toBe(404);
   const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).not.toContain(baseURL + "/</loc>");
+  expect(sitemap).toContain(baseURL + "/network</loc>");
   expect(sitemap).toContain("/services/solar-installation/ohio</loc>");
   expect(sitemap).toContain("/services/roofing/georgia/atlanta</loc>");
   expect(sitemap).not.toContain("/services/electrical/alaska/anchorage");

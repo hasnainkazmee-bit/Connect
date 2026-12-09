@@ -248,9 +248,14 @@ def await_ready(sha):
 
 
 def smoke():
-    home = request('/')
-    if 'No one builds' not in home or '/brand/marks/lockup-primary.svg' not in home:
-        raise RuntimeError('Default Colabb landing page did not render.')
+    redirect = output(['curl', '--fail', '--silent', '--show-error', '--max-time', '20',
+                       '--output', '/dev/null', '--write-out', '%{http_code} %{redirect_url}',
+                       'http://127.0.0.1:14100/'])
+    if redirect != '302 http://127.0.0.1:14100/network':
+        raise RuntimeError('Default Colabb home did not redirect to the feed: ' + redirect)
+    home = request('/network')
+    if 'Company posts and communities' not in home or 'aria-label="Home"' not in home:
+        raise RuntimeError('Default Colabb feed did not render.')
     if '/assets/connect-icon.png' not in request('/', 'connect_web_ui=connect'):
         raise RuntimeError('Preserved Connect interface did not render.')
     if 'No one builds' not in request('/hire') and 'Colabb' not in request('/hire'):

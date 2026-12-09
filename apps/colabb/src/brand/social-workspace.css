@@ -21,13 +21,15 @@ body:has(.social-app-header) {
 .social-header-inner {
   width: 100%;
   height: 100%;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   justify-content: space-between;
   gap: 22px;
   padding: 0 30px;
 }
 .social-brand {
+  justify-self: start;
   width: auto;
   flex: none;
   display: flex;
@@ -41,12 +43,22 @@ body:has(.social-app-header) {
   object-position: left;
 }
 .social-main-nav {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
   height: 100%;
   gap: 26px;
   align-items: stretch;
 }
-.social-main-nav > a {
+.colabb-nav-side {
+  display: flex;
+  align-items: stretch;
+  gap: inherit;
+  min-width: 0;
+}
+.colabb-nav-side:first-child {
+  justify-content: flex-end;
+}
+.social-main-nav a {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -56,18 +68,35 @@ body:has(.social-app-header) {
   border-bottom: 3px solid transparent;
   padding-top: 3px;
 }
-.social-main-nav > a > svg,
+.social-main-nav a > svg,
 .social-main-nav .colabb-icon {
   width: 18px;
   height: 18px;
 }
-.social-main-nav > a.active {
+.social-main-nav a.active {
   border-bottom-color: var(--orange);
 }
-.social-main-nav > a:hover {
+.social-main-nav a:hover {
   color: #a74300;
 }
+.social-main-nav .colabb-home-link,
+.mk-header .colabb-home-link {
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.social-main-nav .colabb-home-link > svg,
+.mk-header .colabb-home-link > svg {
+  width: 22px;
+  height: 22px;
+}
+.colabb-home-link:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: -4px;
+  border-radius: 6px;
+}
 .social-header-actions {
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -122,6 +151,35 @@ body:has(.social-app-header) {
 .social-mobile-nav {
   display: none;
 }
+.mk-header .mk-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+}
+.mk-header .mk-nav .colabb-nav-side > a {
+  flex: none;
+}
+@media (min-width: 1101px) {
+  .mk-header .mk-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    width: calc(100% - 60px);
+    gap: 22px;
+  }
+  .mk-header .mk-brand {
+    justify-self: start;
+  }
+  .mk-header .mk-header-actions {
+    justify-self: end;
+  }
+}
+@media (max-width: 700px) {
+  .mk-header .mk-nav {
+    display: none;
+  }
+  .mk-header-menu-mobile .colabb-nav-side {
+    display: contents;
+  }
+}
 .social-workspace.app-main {
   min-height: calc(100dvh - var(--app-header-height));
 }
@@ -135,7 +193,7 @@ body:has(.social-app-header) {
   .social-main-nav {
     gap: 21px;
   }
-  .social-main-nav > a {
+  .social-main-nav a {
     font-size: 12px;
   }
   .social-account-name {
@@ -156,12 +214,13 @@ body:has(.social-app-header) {
     gap: 10px;
   }
 }
-@media (max-width: 820px) {
+@media (max-width: 1000px) {
   body:has(.social-app-header) {
     --app-header-height: 65px;
     --social-bottom-nav-height: calc(65px + env(safe-area-inset-bottom, 0px));
   }
   .social-header-inner {
+    display: flex;
     padding: 0 20px;
   }
   .social-brand img {
@@ -176,7 +235,8 @@ body:has(.social-app-header) {
     min-height: 37px;
   }
   .social-mobile-nav {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
     position: fixed;
     bottom: 0;
     left: 0;
@@ -188,26 +248,34 @@ body:has(.social-app-header) {
     justify-content: space-around;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  .social-mobile-nav > a {
+  .social-mobile-nav .colabb-nav-side {
+    gap: 0;
+  }
+  .social-mobile-nav a {
     display: flex;
     align-items: center;
     justify-content: center;
     flex-direction: column;
     gap: 5px;
-    min-width: 55px;
+    min-width: 0;
+    flex: 1;
     font-size: 9px;
     color: var(--muted);
     position: relative;
   }
-  .social-mobile-nav > a > svg,
+  .social-mobile-nav a > svg,
   .social-mobile-nav .colabb-icon {
     width: 20px;
     height: 20px;
   }
-  .social-mobile-nav > a.active {
+  .social-mobile-nav .colabb-home-link > svg {
+    width: 24px;
+    height: 24px;
+  }
+  .social-mobile-nav a.active {
     color: var(--ink);
   }
-  .social-mobile-nav > a.active:before {
+  .social-mobile-nav a.active:before {
     content: "";
     position: absolute;
     top: 0;

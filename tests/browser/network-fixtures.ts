@@ -3,6 +3,27 @@ import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
+export async function expectHomeNavigation(page: Page) {
+  const width = page.viewportSize()!.width;
+  const navigation = page.getByRole("navigation", {
+    name: width > 1000 ? "Main navigation" : "Mobile navigation",
+    exact: true,
+  });
+  const home = navigation.getByRole("link", { name: "Home", exact: true });
+  await expect(home).toBeVisible();
+  await expect(home).toHaveAttribute("href", "/network");
+  await expect(home).toHaveAttribute("aria-current", "page");
+  await expect(home).toHaveText("");
+  await expect(home.locator("svg")).toBeVisible();
+  await expect(
+    navigation.getByRole("link", { name: "Network", exact: true }),
+  ).toHaveCount(0);
+  const bounds = (await home.boundingBox())!;
+  expect(Math.abs(bounds.x + bounds.width / 2 - width / 2)).toBeLessThan(2);
+  expect(bounds.width).toBeGreaterThanOrEqual(44);
+  expect(bounds.height).toBeGreaterThanOrEqual(44);
+}
+
 export async function fixture(request: APIRequestContext, baseURL: string) {
   expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
   const dbURL = new URL(process.env.DATABASE_URL!);

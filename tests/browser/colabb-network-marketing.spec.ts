@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { fixture, openReady } from "./network-fixtures";
+import { expectHomeNavigation, fixture, openReady } from "./network-fixtures";
 
 test.beforeAll(async ({ baseURL }) => {
   expect(["localhost", "127.0.0.1", "[::1]"]).toContain(
@@ -34,7 +34,9 @@ for (const viewport of [
       if (sent.method() !== "GET" && sent.url().includes("/api/network-v2"))
         writes.push(sent.url());
     });
-    await openReady(page, "/network");
+    await openReady(page, "/");
+    await expect(page).toHaveURL(/\/network$/);
+    await expectHomeNavigation(page);
     await expect(
       page.getByRole("main", { name: "Network content", exact: true }),
     ).toBeVisible();
