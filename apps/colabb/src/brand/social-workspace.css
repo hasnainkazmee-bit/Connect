@@ -1,4 +1,11 @@
-/* Shared shell from the approved Colabb app preview. Public marketing stays independent. */
+/* One shared navigation shell across public pages and signed-in workspaces. */
+html:has(.social-app-header) {
+  scrollbar-width: none;
+}
+html:has(.social-app-header)::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
 body:has(.social-app-header) {
   --canvas: #f5f5f5;
   --field: #f3f4f4;
@@ -87,8 +94,25 @@ body:has(.social-app-header) {
 }
 .social-main-nav .colabb-home-link > svg,
 .mk-header .colabb-home-link > svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
+}
+.colabb-home-outline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.colabb-home-solid {
+  display: none;
+  fill: currentColor;
+}
+.colabb-home-link[aria-current="page"] .colabb-home-outline {
+  display: none;
+}
+.colabb-home-link[aria-current="page"] .colabb-home-solid {
+  display: initial;
 }
 .colabb-home-link:focus-visible {
   outline: 2px solid var(--orange);
@@ -269,8 +293,8 @@ body:has(.social-app-header) {
     height: 20px;
   }
   .social-mobile-nav .colabb-home-link > svg {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
   .social-mobile-nav a.active {
     color: var(--ink);

@@ -22,7 +22,6 @@ import {
   useLocation,
 } from "react-router-dom";
 import {
-  House,
   Sun,
   Building2,
   Search,
@@ -146,9 +145,10 @@ const CompanyProfileEditorPage = React.lazy(() =>
     default: module.CompanyProfileEditorPage,
   })),
 );
-import { MarketingHeader, ColabbFooter } from "./brand/marketing-layout";
+import { ColabbFooter } from "./brand/marketing-layout";
 const ColabbMarketing = React.lazy(() => import("./brand/marketing").then(m => ({ default: m.ColabbMarketing })));
 import { BrandIcon } from "./brand/icons";
+import { HomeIcon } from "./brand/home-icon";
 const FindWork = React.lazy(() => import("./brand/find-work").then(m => ({ default: m.FindWork })));
 const ColabbCompanies = React.lazy(() => import("./brand/companies").then(m => ({ default: m.ColabbCompanies })));
 const ColabbHelp = React.lazy(() => import("./brand/help").then(m => ({ default: m.ColabbHelp })));
@@ -619,28 +619,26 @@ function App() {
         >
           <BrandIcon name="work" size={17} /> Jobs
         </Link>
-        {session.user && (
-          <Link
-            to="/jobs/mine"
-            aria-current={
-              location.pathname === "/jobs/mine" ||
-              (jobSection === "mine" &&
-                /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname))
-                ? "page"
-                : undefined
-            }
-            className={
-              location.pathname === "/jobs/mine" ||
-              (jobSection === "mine" &&
-                /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname))
-                ? "active"
-                : ""
-            }
-          >
-            <BrandIcon name="checklist" size={17} />
-            My jobs
-          </Link>
-        )}
+        <Link
+          to="/jobs/mine"
+          aria-current={
+            location.pathname === "/jobs/mine" ||
+            (jobSection === "mine" &&
+              /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname))
+              ? "page"
+              : undefined
+          }
+          className={
+            location.pathname === "/jobs/mine" ||
+            (jobSection === "mine" &&
+              /^\/jobs\/[0-9a-f-]{36}(?:\/matches)?$/.test(location.pathname))
+              ? "active"
+              : ""
+          }
+        >
+          <BrandIcon name="checklist" size={17} />
+          My jobs
+        </Link>
       </span>
       <NavLink
         to="/network"
@@ -650,7 +648,7 @@ function App() {
           "colabb-home-link" + (isActive ? " active" : "")
         }
       >
-        <House size={22} aria-hidden="true" />
+        <HomeIcon />
       </NavLink>
       <span className="colabb-nav-side">
         <NavLink
@@ -660,30 +658,26 @@ function App() {
           <Building2 size={17} />
           Companies
         </NavLink>
-        {session.user ? (
-          <Link
-            to="/inbox"
-            className={
-              location.pathname === "/inbox" ||
-              location.pathname === "/jobs/inbox" ||
-              location.pathname.startsWith("/inbox/")
-                ? "active"
-                : ""
-            }
-            aria-current={
-              location.pathname === "/inbox" ||
-              location.pathname === "/jobs/inbox" ||
-              location.pathname.startsWith("/inbox/")
-                ? "page"
-                : undefined
-            }
-          >
-            <Mail size={17} />
-            Inbox
-          </Link>
-        ) : (
-          <Link to="/how-it-works">How it works</Link>
-        )}
+        <Link
+          to="/inbox"
+          className={
+            location.pathname === "/inbox" ||
+            location.pathname === "/jobs/inbox" ||
+            location.pathname.startsWith("/inbox/")
+              ? "active"
+              : ""
+          }
+          aria-current={
+            location.pathname === "/inbox" ||
+            location.pathname === "/jobs/inbox" ||
+            location.pathname.startsWith("/inbox/")
+              ? "page"
+              : undefined
+          }
+        >
+          <Mail size={17} />
+          Inbox
+        </Link>
       </span>
     </>
   );
@@ -716,77 +710,71 @@ function App() {
         createCompany: () => setModal(<NewCompany />),
       }}
     >
-      {!desktopHost &&
-        (!session.user && !location.pathname.startsWith("/network") ? (
-          <MarketingHeader signIn={() => auth()} />
-        ) : (
-          <>
-            <header className="jobs-site-header social-app-header">
-              <div className="social-header-inner">
-                <Link
-                  to="/"
-                  className="social-brand"
-                  aria-label="Colabb beta, home"
-                >
-                  <img
-                    src="/brand/marks/lockup-nav.svg"
-                    alt="Colabb"
-                    width={349.4285}
-                    height={52}
-                  />
-                  <span className="colabb-beta-mark" aria-hidden="true">
-                    BETA
-                  </span>
-                </Link>
-                <nav className="social-main-nav" aria-label="Main navigation">
-                  {navigationLinks}
-                </nav>
-                <div className="social-header-actions">
-                  {(!session.user || (company && admin)) &&
-                    location.pathname !== "/jobs/new" &&
-                    !/^\/jobs\/[^/]+\/edit$/.test(location.pathname) && (
-                      <Link
-                        to="/jobs/new"
-                        className="jobs-button social-post-job"
-                        onClick={(event) => {
-                          if (!session.user) {
-                            event.preventDefault();
-                            auth(undefined, "/jobs/new", "register");
-                          }
-                        }}
-                      >
-                        <BrandIcon name="post-job" size={18} /> Post a job
-                      </Link>
-                    )}
-                  {session.user && (
-                    <NotificationDropdown unread={notificationInbox.unread} />
-                  )}
-                  {session.user ? (
-                    <AccountDropdown />
-                  ) : (
-                    <button
-                      className="jobs-button jobs-secondary header-sign-in"
-                      onClick={() => auth()}
+      {!desktopHost && (
+        <>
+          <header className="jobs-site-header social-app-header">
+            <div className="social-header-inner">
+              <Link
+                to="/"
+                className="social-brand"
+                aria-label="Colabb beta, home"
+              >
+                <img
+                  src="/brand/marks/lockup-nav.svg"
+                  alt="Colabb"
+                  width={349.4285}
+                  height={52}
+                />
+                <span className="colabb-beta-mark" aria-hidden="true">
+                  BETA
+                </span>
+              </Link>
+              <nav className="social-main-nav" aria-label="Main navigation">
+                {navigationLinks}
+              </nav>
+              <div className="social-header-actions">
+                {(!session.user || (company && admin)) &&
+                  location.pathname !== "/jobs/new" &&
+                  !/^\/jobs\/[^/]+\/edit$/.test(location.pathname) && (
+                    <Link
+                      to="/jobs/new"
+                      className="jobs-button social-post-job"
+                      onClick={(event) => {
+                        if (!session.user) {
+                          event.preventDefault();
+                          auth(undefined, "/jobs/new", "register");
+                        }
+                      }}
                     >
-                      Sign in
-                    </button>
+                      <BrandIcon name="post-job" size={18} /> Post a job
+                    </Link>
                   )}
-                </div>
+                {session.user && (
+                  <NotificationDropdown unread={notificationInbox.unread} />
+                )}
+                {session.user ? (
+                  <AccountDropdown />
+                ) : (
+                  <button
+                    className="jobs-button jobs-secondary header-sign-in"
+                    onClick={() => auth()}
+                  >
+                    Sign in
+                  </button>
+                )}
               </div>
-            </header>
-            <nav className="social-mobile-nav" aria-label="Mobile navigation">
-              {navigationLinks}
-            </nav>
-          </>
-        ))}
+            </div>
+          </header>
+          <nav className="social-mobile-nav" aria-label="Mobile navigation">
+            {navigationLinks}
+          </nav>
+        </>
+      )}
       <main
         {...(desktopHost ? {} : mobileNavigation)}
         className={
           "app-main " +
-          ((session.user || location.pathname.startsWith("/network")) &&
-          !desktopHost
-            ? "social-workspace "
-            : "") +
+          (!desktopHost ? "social-workspace " : "") +
           (desktopHost ? `desktop-app ${desktopHost}-app ` : "") +
           (location.pathname.startsWith("/messages")
             ? "workspace-view messages-view"

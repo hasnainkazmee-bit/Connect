@@ -72,6 +72,38 @@ for (const viewport of [
     await expect(
       card.getByRole("button", { name: "Like post", exact: true }),
     ).toHaveAttribute("aria-pressed", "false");
+    // Public browsing and protected sections share the same navigation.
+    // Moving between them must only change the active item, never the menu.
+    for (const [label, path] of [
+      ["Companies", "/providers"],
+      ["Jobs", "/jobs"],
+      ["My jobs", "/jobs/mine"],
+      ["Inbox", "/inbox"],
+    ]) {
+      const navigation = await expectHomeNavigation(page);
+      const anchors = await navigation
+        .getByRole("link")
+        .evaluateAll((links) =>
+          links.map((link) => link.getBoundingClientRect().x),
+        );
+      await navigation.getByRole("link", { name: label, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(path + "$"));
+      const nextNavigation = await expectHomeNavigation(page, false);
+      await expect(
+        nextNavigation.getByRole("link", { name: label, exact: true }),
+      ).toHaveAttribute("aria-current", "page");
+      expect(
+        await nextNavigation
+          .getByRole("link")
+          .evaluateAll((links) =>
+            links.map((link) => link.getBoundingClientRect().x),
+          ),
+      ).toEqual(anchors);
+      await nextNavigation
+        .getByRole("link", { name: "Home", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/network$/);
+    }
     await openReady(page, `/network/companies/${f.company}`);
     await expect(page.getByText(f.post.body, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "+ Follow", exact: true }).click();

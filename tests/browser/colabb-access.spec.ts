@@ -49,18 +49,19 @@ test.describe("Colabb access and interface selection", () => {
       await expect(
         page.getByRole("heading", { name: /Find the company.*your job needs/ }),
       ).toBeVisible();
-      if (viewport.width < 900) {
-        await page.getByRole("button", { name: "Open navigation" }).click();
-        await page
-          .getByRole("navigation", { name: "Mobile navigation" })
-          .getByRole("link", { name: "Post a job", exact: true })
-          .click();
-      } else {
-        await page
-          .getByRole("banner")
-          .getByRole("link", { name: "Post a job", exact: true })
-          .click();
-      }
+      await page
+        .getByRole("banner")
+        .getByRole("link", { name: "Post a job", exact: true })
+        .click();
+      const welcome = page.getByRole("heading", {
+        name: "Create your account.",
+        exact: true,
+      });
+      await expect(welcome).toBeVisible();
+      await page.getByRole("button", { name: "Back", exact: true }).click();
+      await expect(page).toHaveURL(/\/hire$/);
+      // Direct links still expose the job gate and resume the intended page.
+      await page.goto("/jobs/new");
       const gate = page.getByRole("heading", {
         name: "Good help starts here.",
         exact: true,
@@ -70,10 +71,6 @@ test.describe("Colabb access and interface selection", () => {
       await page
         .getByRole("button", { name: "Sign up to post a job", exact: true })
         .click();
-      const welcome = page.getByRole("heading", {
-        name: "Create your account.",
-        exact: true,
-      });
       await expect(welcome).toBeVisible();
       await expect(page).toHaveURL(/\/actions\/[a-f0-9-]+$/);
       await expect(page.getByRole("dialog")).toHaveCount(0);
