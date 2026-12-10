@@ -29,6 +29,7 @@ export type Company = {
   role?: "owner" | "admin" | "member";
   title?: string;
   listing_status?: "unclaimed" | "managed";
+  on_colabb?: boolean;
   audiences?: string[];
   phone?: string;
   source_url?: string;

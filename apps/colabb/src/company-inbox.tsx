@@ -622,7 +622,7 @@ function CompanyConversation({
   const blocked =
     !!connection?.blocked || profile.relationship.status === "blocked";
   const isSelf = c.id === company!.id;
-  const managed = c.listing_status !== "unclaimed" && profile.team.length > 0;
+  const managed = c.on_colabb === true;
   const samePool = !!company?.is_demo === !!c.is_demo;
   const connected = connection?.status === "connected" && !blocked;
   const respond = (action: "accept" | "decline" | "withdraw") =>

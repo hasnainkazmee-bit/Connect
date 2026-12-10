@@ -737,20 +737,15 @@ function CompanyPosts({
     [busy, setBusy] = useState(false);
   useEffect(() => {
     const c = new AbortController();
-    api<{ company: NetworkCompany; team: { id: string }[] }>(
+    api<{ company: NetworkCompany }>(
       `/companies/${encodeURIComponent(id)}`,
       {
         signal: c.signal,
       },
     )
       .then((r) => {
-        const maintained = {
-          ...r.company,
-          on_colabb:
-            r.company.listing_status === "managed" && r.team.length > 0,
-        };
-        setCompany(maintained);
-        onCompany(maintained);
+        setCompany(r.company);
+        onCompany(r.company);
       })
       .catch((e) => {
         if (!c.signal.aborted) setError(networkError(e));

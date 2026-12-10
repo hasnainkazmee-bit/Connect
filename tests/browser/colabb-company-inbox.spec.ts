@@ -180,6 +180,11 @@ for (const width of [1440, 390]) {
   }, info) => {
     const sender = await company(browser, baseURL!, "Amina", width);
     const recipient = await company(browser, baseURL!, "Maya", width);
+    const publicProfile = await (
+      await sender.context.request.get(`/api/companies/${recipient.companyId}`)
+    ).json();
+    expect(publicProfile.team).toEqual([]);
+    expect(publicProfile.company.on_colabb).toBe(true);
     const errors: string[] = [];
     sender.page.on("pageerror", (error) => errors.push(error.message));
     recipient.page.on("pageerror", (error) => errors.push(error.message));

@@ -320,7 +320,7 @@ for (const viewport of windows) {
       );
       await sections.getByRole("link", { name: "Team", exact: true }).click();
       await expect(page.locator("#team")).toContainText(
-        "Team details haven’t been added yet.",
+        "No team members have shared a public profile yet.",
       );
       await sections.getByRole("link", { name: "About", exact: true }).click();
       await expect(page.locator("#overview")).toContainText(

@@ -359,7 +359,11 @@ app.get("/api/companies/:id/social", async (req, res) => {
 app.get("/api/companies/:id", async (req, res) => {
   const company = (
     await pool.query(
-      "SELECT * FROM companies WHERE profile_archived_at IS NULL AND (id::text=$1 OR slug=$1 OR username=$1 OR id=(SELECT company_id FROM company_username_history WHERE username=$1)) ORDER BY (username=$1) DESC NULLS LAST LIMIT 1",
+      `SELECT c.*,
+              (c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id)) AS on_colabb
+       FROM companies c
+       WHERE c.profile_archived_at IS NULL AND (c.id::text=$1 OR c.slug=$1 OR c.username=$1 OR c.id=(SELECT company_id FROM company_username_history WHERE username=$1))
+       ORDER BY (c.username=$1) DESC NULLS LAST LIMIT 1`,
       [req.params.id.toLowerCase()],
     )
   ).rows[0];
