@@ -1,4 +1,5 @@
 import { postPath } from "./common";
+import { Avatar, MemberName } from "../identity";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -557,19 +558,10 @@ function CommentRow({
   }
   return (
     <article className="nw-comment" id={`network-comment-${comment.id}`}>
-      <span className="nw-comment-avatar" aria-hidden="true">
-        {comment.author.name
-          .trim()
-          .split(/\s+/)
-          .map((part) => part[0])
-          .filter(Boolean)
-          .slice(0, 2)
-          .join("")
-          .toUpperCase()}
-      </span>
+      <Avatar name={comment.author.name} imageUrl={comment.author.avatar_url} className="nw-comment-avatar" />
       <div className="nw-comment-main">
         <div className="nw-comment-by">
-          <strong>{comment.author.name}</strong>
+          <strong><MemberName person={comment.author} /></strong>
           <span>
             {comment.company?.name}
             {comment.company ? " · " : ""}

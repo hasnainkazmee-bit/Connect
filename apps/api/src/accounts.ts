@@ -30,7 +30,7 @@ const verifiedRequired = () =>
 export async function sessionPayload(userId: string, companyId: string | null) {
   const user = (
     await pool.query(
-      'SELECT id,name,email,account_type,email_verified_at,onboarding_completed_at,(password_hash NOT LIKE \'external:%\') AS "hasPassword",EXISTS(SELECT 1 FROM external_identities e WHERE e.user_id=users.id AND e.issuer=$2) AS "sunhubLinked" FROM users WHERE id=$1',
+      'SELECT id,name,email,(SELECT \'/api/member-photos/\'||a.id FROM member_photos a WHERE a.user_id=users.id) AS avatar_url,account_type,email_verified_at,onboarding_completed_at,(password_hash NOT LIKE \'external:%\') AS "hasPassword",EXISTS(SELECT 1 FROM external_identities e WHERE e.user_id=users.id AND e.issuer=$2) AS "sunhubLinked" FROM users WHERE id=$1',
       [userId, (process.env.SUNHUB_SSO_ISSUER || "").replace(/\/$/, "")],
     )
   ).rows[0];

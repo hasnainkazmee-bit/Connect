@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { api, post } from "./api";
 import { useApp } from "./context";
-import { Avatar, Logo } from "./identity";
+import { Avatar, Logo, MemberName } from "./identity";
 import type { Achievement, Company } from "./types";
 import { usePhotoAdjuster } from "./photo-adjuster";
 
@@ -1022,6 +1022,8 @@ type Member = {
   email: string;
   role: "owner" | "admin" | "member";
   title: string;
+  profile_url?: string;
+  avatar_url?: string;
 };
 type Invite = {
   id: string;
@@ -1281,10 +1283,10 @@ export function TeamManager() {
         <div className="access-list">
           {members.map((m) => (
             <div className="access-row" key={m.id}>
-              <Avatar name={m.name} />
+              <Avatar name={m.name} imageUrl={m.avatar_url} />
               <div className="access-person">
                 <strong>
-                  {m.name}
+                  <MemberName person={m} />
                   {session.user?.id === m.id && <small> (you)</small>}
                 </strong>
                 {m.title && <span className="team-job-title">{m.title}</span>}

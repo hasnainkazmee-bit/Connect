@@ -123,6 +123,7 @@ try {
     "tests/message-requests.test.mjs",
     "tests/company-message-reads.test.mjs",
     "tests/accounts.test.mjs",
+    "tests/member-profiles.test.mjs",
     "tests/company-business-types.test.mjs",
     "tests/rfp-api.test.mjs",
     "tests/rfp-workflow.test.mjs",
@@ -147,6 +148,7 @@ try {
   ]) {
     env.REQUIRE_EMAIL_VERIFICATION = [
       "tests/accounts.test.mjs",
+      "tests/member-profiles.test.mjs",
       "tests/rfp-api.test.mjs",
       "tests/rfp-workflow.test.mjs",
       "tests/team-invitations.test.mjs",

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../context";
 import { ShareButton } from "../share-link";
+import { MemberName } from "../identity";
 import { api } from "../api";
 import type { RfpRecord } from "../../../api/src/shared/rfp";
 import { networkApi, networkError, networkPost, networkTime } from "./client";
@@ -240,7 +241,7 @@ export function NetworkPostCard({
             {post.company.name}
           </Link>
           <p>
-            {post.author.name}
+            <MemberName person={post.author} />
             <span> · </span>
             <time dateTime={post.created_at}>
               {networkTime(post.created_at)}

@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { pool } from "./db.js";
+import { publicMemberProfile } from "./member-profiles.js";
 import {
   publicNetworkPage,
   publicNetworkSitemap,
@@ -213,6 +214,17 @@ export async function resolvePublicPage(
     };
   if (parts[0] === "directory")
     return { ...r, redirect: "/providers", status: 301 };
+  if (parts[0] === "people") {
+    if (parts.length !== 2) return missing();
+    const person = await publicMemberProfile(parts[1]);
+    if (!person) return missing();
+    r.metadata.title = person.name + " | Colabb";
+    r.metadata.description = person.bio ? plain(person.bio, 160) : "View this member’s public profile on Colabb.";
+    // Profiles are shareable, but never automatically enrolled in search indexing.
+    r.metadata.robots = "noindex,follow";
+    r.content = `<article class="seo-page"><h1>${e(person.name)}</h1>${person.avatar_url ? `<img src="${e(person.avatar_url)}" alt="" width="80" height="80"/>` : ""}${person.companies.map(c => `<p>${c.title ? e(c.title) + " at " : ""}<a href="/${e(c.username || c.slug)}">${e(c.name)}</a></p>`).join("")}${person.bio ? `<section><h2>About</h2><p class="seo-preserve">${e(person.bio)}</p></section>` : ""}${person.linkedin_url ? `<a href="${e(person.linkedin_url)}" rel="nofollow noopener">LinkedIn profile</a>` : ""}</article>`;
+    return r;
+  }
   if (
     parts.length === 3 &&
     parts[1] === "projects" &&

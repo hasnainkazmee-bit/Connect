@@ -1,7 +1,7 @@
 use super::*;
 fn selection() -> String {
     format!(
-        "(to_jsonb(p)||jsonb_build_object('company',{},'author',jsonb_build_object('id',u.id,'name',u.name),'community_name',comm.name,'files',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.original_name,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'width',f.width,'height',f.height,'url','/api/network-v2/files/'||f.id) ORDER BY pf.sort_order) FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=p.id),'[]'::jsonb),'reaction_count',(SELECT count(*) FROM network_post_states WHERE post_id=p.id AND liked),'comment_count',(SELECT count(*) FROM network_comments WHERE post_id=p.id AND deleted_at IS NULL),'liked',COALESCE(st.liked,false),'saved',COALESCE(st.saved,false)))::text",
+        "(to_jsonb(p)||jsonb_build_object('company',{},'author',member_public_identity(u.id,co.id),'community_name',comm.name,'files',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.original_name,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'width',f.width,'height',f.height,'url','/api/network-v2/files/'||f.id) ORDER BY pf.sort_order) FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=p.id),'[]'::jsonb),'reaction_count',(SELECT count(*) FROM network_post_states WHERE post_id=p.id AND liked),'comment_count',(SELECT count(*) FROM network_comments WHERE post_id=p.id AND deleted_at IS NULL),'liked',COALESCE(st.liked,false),'saved',COALESCE(st.saved,false)))::text",
         company_sql("co")
     )
 }
@@ -468,7 +468,7 @@ async fn report(
 }
 fn comment_select() -> String {
     format!(
-        "(to_jsonb(cm)-'request_hash'||jsonb_build_object('body',CASE WHEN cm.deleted_at IS NULL THEN cm.body ELSE '' END,'author',jsonb_build_object('id',u.id,'name',u.name),'company',{},'can_edit',COALESCE(cm.author_id=$2::uuid AND cm.company_id=$3::uuid AND cm.deleted_at IS NULL,false)))::text",
+        "(to_jsonb(cm)-'request_hash'||jsonb_build_object('body',CASE WHEN cm.deleted_at IS NULL THEN cm.body ELSE '' END,'author',member_public_identity(u.id,co.id),'company',{},'can_edit',COALESCE(cm.author_id=$2::uuid AND cm.company_id=$3::uuid AND cm.deleted_at IS NULL,false)))::text",
         company_sql("co")
     )
 }

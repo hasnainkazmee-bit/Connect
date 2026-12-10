@@ -25,6 +25,7 @@ const companySizes = [
   "1,000+",
 ];
 const reserved = new Set([
+  "people",
   "colabb",
   "brand",
   "jobs",

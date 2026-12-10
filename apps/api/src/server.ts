@@ -32,6 +32,7 @@ import { socialRoutes } from "./social.js";
 import { networkProxy } from "./network-proxy.js";
 import { networkMedia } from "./network-media.js";
 import { profileRoutes, profileExtras, ensureUsername } from "./profiles.js";
+import { memberProfileRoutes } from "./member-profiles.js";
 import { companyFollowCounts } from "./company-follow-counts.js";
 import {
   companyTypeSchema,
@@ -314,6 +315,7 @@ app.use("/api", accountRoutes());
 app.use("/api", sunhubSsoRoutes());
 app.use("/api", sunhubIntegrationRoutes());
 app.use("/api", profileRoutes());
+app.use("/api", memberProfileRoutes());
 app.use("/api", credentialRoutes());
 app.use("/api", profileRecordRoutes());
 app.use("/api/rfps", rfpRoutes());
@@ -1056,7 +1058,7 @@ app.get("/api/team", requireCompany, async (req, res) => {
   res.json(
     (
       await pool.query(
-        "SELECT u.id,u.name,u.email,m.role,m.title FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=$1 ORDER BY u.name",
+        "SELECT u.id,u.name,u.email,m.role,m.title,member_public_identity(u.id,m.company_id)->>'profile_url' AS profile_url,member_public_identity(u.id,m.company_id)->>'avatar_url' AS avatar_url FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=$1 ORDER BY u.name",
         [req.auth!.companyId],
       )
     ).rows,
@@ -1123,6 +1125,10 @@ app.use(
       return res
         .status(400)
         .json({ error: error.issues[0]?.message || "Invalid input." });
+    if (error instanceof multer.MulterError && _req.path === "/api/account/profile")
+      return res.status(error.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({
+        error: "Choose one JPG, PNG, or WebP profile photo, up to 10 MB.",
+      });
     if (error instanceof multer.MulterError)
       return res.status(400).json({
         error:

@@ -49,6 +49,7 @@ import {
   Settings,
   Clock,
   UserPlus,
+  UserRound,
   Ban,
   Unplug,
   CheckCheck,
@@ -82,6 +83,8 @@ const TeamSettingsPage = React.lazy(() =>
   import("./team-access").then((m) => ({ default: m.TeamSettingsPage })),
 );
 import { AuthExperience, Onboarding, AccountSecurity } from "./accounts";
+const MemberProfileEditor = React.lazy(() => import("./member-profile").then(m => ({ default: m.MemberProfileEditor })));
+const MemberProfilePage = React.lazy(() => import("./member-profile").then(m => ({ default: m.MemberProfilePage })));
 import { sunhubReturnTo } from "./sunhub-auth";
 import { authPath, authReturnTo } from "./auth-navigation";
 import { WebUpdateNotice } from "./app-updates";
@@ -1017,6 +1020,8 @@ function App() {
                   )
                 }
               />
+              <Route path="/account/profile" element={session.user ? <MemberProfileEditor /> : <Navigate to="/signin?returnTo=%2Faccount%2Fprofile" replace />} />
+              <Route path="/people/:id" element={<MemberProfilePage />} />
               <Route
                 path="/signin"
                 element={
@@ -1281,7 +1286,7 @@ function AccountDropdown() {
         {company ? (
           <Logo company={company} size="tiny" />
         ) : (
-          <Avatar name={session.user.name} />
+          <Avatar name={session.user.name} imageUrl={session.user.avatar_url} />
         )}
         <span className="social-account-name">
           {company?.name || session.user.name}
@@ -1333,6 +1338,10 @@ function AccountMenuContents({
       <Link to="/account" onClick={closeMenu}>
         <ShieldCheck />
         Account & security
+      </Link>
+      <Link to="/account/profile" onClick={closeMenu}>
+        <UserRound />
+        Your profile
       </Link>
       <Link to="/join-company" onClick={closeMenu}>
         <Users /> Find or join a company

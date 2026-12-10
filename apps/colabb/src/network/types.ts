@@ -15,7 +15,7 @@ export type NetworkCompany = {
   services?: string[];
   recommendation_reason?: string;
 };
-export type NetworkPerson = { id: string; name: string };
+export type NetworkPerson = import("../../../api/src/shared/member-profile").MemberIdentity;
 export type NetworkAttachment = {
   id: string;
   name: string;

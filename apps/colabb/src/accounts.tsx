@@ -1,6 +1,6 @@
 import { AccountUpdates, NotificationPreferences } from "./notifications";
 import { useEffect, useState, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -934,6 +934,7 @@ export function AccountSecurity() {
           </h2>
           <strong>{session.user.name}</strong>
           <p>{session.user.email}</p>
+          <Link className="account-link" to="/account/profile">Edit your profile and privacy</Link>
           <span className="verified-label">
             {session.user.email_verified_at ? (
               <>
