@@ -250,7 +250,11 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
           assert.ok(!(key in p), key);
         assert.ok(!JSON.stringify(p).includes(second));
         assert.ok(!("role" in p.companies[0]));
-        const html = await (await fetch(base + `/people/${user}`)).text();
+        const html = await (
+          await fetch(base + `/people/${user}`, {
+            headers: { cookie: "connect_web_ui=colabb" },
+          })
+        ).text();
         assert.ok(html.includes(current.bio));
         assert.ok(!html.includes(current.linkedin_url));
         assert.ok(!html.includes(current.photo_url));
@@ -393,15 +397,27 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
         );
       },
     );
-    await t.test("photo size errors are clear and preserve the current photo", async () => {
-      const form = new FormData();
-      form.set("profile", JSON.stringify(data({ photo_action: "replace" })));
-      form.set("file", new Blob([Buffer.alloc(10 * 1024 * 1024 + 1)], {type:"image/jpeg"}), "large.jpg");
-      const result = await request("/account/profile", form);
-      assert.equal(result.status, 413);
-      assert.match(result.data.error, /one.*profile photo.*10 MB/);
-      assert.equal((await request("/account/profile")).data.profile.photo_url, current.photo_url);
-    });
+    await t.test(
+      "photo size errors are clear and preserve the current photo",
+      async () => {
+        const form = new FormData();
+        form.set("profile", JSON.stringify(data({ photo_action: "replace" })));
+        form.set(
+          "file",
+          new Blob([Buffer.alloc(10 * 1024 * 1024 + 1)], {
+            type: "image/jpeg",
+          }),
+          "large.jpg",
+        );
+        const result = await request("/account/profile", form);
+        assert.equal(result.status, 413);
+        assert.match(result.data.error, /one.*profile photo.*10 MB/);
+        assert.equal(
+          (await request("/account/profile")).data.profile.photo_url,
+          current.photo_url,
+        );
+      },
+    );
     await t.test(
       "concurrent edits cannot silently undo newer privacy choices",
       async () => {
@@ -450,7 +466,9 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
           404,
         );
         assert.equal((await fetch(base + current.photo_url)).status, 404);
-        const response = await fetch(base + `/people/${user}`),
+        const response = await fetch(base + `/people/${user}`, {
+            headers: { cookie: "connect_web_ui=colabb" },
+          }),
           html = await response.text();
         assert.equal(response.status, 404);
         assert.ok(!html.includes(current.bio));
