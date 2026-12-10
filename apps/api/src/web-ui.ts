@@ -1,7 +1,6 @@
 import express, { type Request, type RequestHandler } from "express";
 import path from "node:path";
 import { root } from "./db.js";
-import { appOrigin, allowedAppOrigins } from "./app-origin.js";
 
 export type WebUI = "connect" | "colabb";
 const cookieName = "connect_web_ui";
@@ -23,21 +22,6 @@ export const connectCompanyUpdatesOnly: RequestHandler = (req, res, next) => {
 
 export function webUIRoutes() {
   const router = express.Router();
-  // Move browser documents from the old hostname before rendering any auth
-  // links. API callbacks, assets and installed clients retain their origin.
-  router.use((req, res, next) => {
-    const legacyHost = [...allowedAppOrigins].some(origin =>
-      origin !== appOrigin && new URL(origin).host === req.get("host")?.toLowerCase(),
-    );
-    if (legacyHost && selectedWebUI(req) === "colabb" &&
-        (req.method === "GET" || req.method === "HEAD") && req.accepts("html") &&
-        !/^\/(api|assets|brand)(?:\/|$)/.test(req.path) &&
-        !/\.[a-z0-9]+$/i.test(req.path)) {
-      res.set("Cache-Control", "no-store").redirect(302, appOrigin + req.originalUrl);
-      return;
-    }
-    next();
-  });
   router.get("/_interface/:ui", (req, res) => {
     if (req.params.ui !== "connect" && req.params.ui !== "colabb") return res.sendStatus(404);
     res.cookie(cookieName, req.params.ui, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 365 * 86400000 });

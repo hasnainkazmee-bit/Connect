@@ -222,6 +222,53 @@ test.describe("Colabb access and interface selection", () => {
     ).not.toBe("hidden");
   });
 
+  test("legacy browser URLs reach Colabb once even when a proxy rewrites the upstream host", async ({
+    page,
+    baseURL,
+  }) => {
+    const documents: string[] = [];
+    // Both public hostnames are intercepted and served by the isolated local
+    // app, reproducing a proxy whose upstream Host differs from the address bar.
+    await page.route(
+      /^https:\/\/(connect\.sunhubapp\.com|colabb\.sunhub\.com)\//,
+      async (route) => {
+        const url = new URL(route.request().url());
+        if (route.request().resourceType() === "document")
+          documents.push(url.href);
+        const response = await route.fetch({
+          url: baseURL + url.pathname + url.search,
+        });
+        await route.fulfill({ response });
+      },
+    );
+    await page.goto(
+      "https://connect.sunhubapp.com/signup?returnTo=%2Fjobs%2Fnew#join",
+    );
+    await expect(page).toHaveURL(
+      "https://colabb.sunhub.com/signup?returnTo=%2Fjobs%2Fnew#join",
+    );
+    await expect(
+      page.getByRole("heading", { name: "Create your account.", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator("#colabb-startup")).toHaveCount(0);
+    expect(documents).toEqual([
+      "https://connect.sunhubapp.com/signup?returnTo=%2Fjobs%2Fnew",
+      "https://colabb.sunhub.com/signup?returnTo=%2Fjobs%2Fnew",
+    ]);
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Create your account.", exact: true }),
+    ).toBeVisible();
+    expect(documents).toHaveLength(3);
+    await page
+      .locator(".account-switch")
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click();
+    await expect(page).toHaveURL(
+      "https://colabb.sunhub.com/signin?returnTo=%2Fjobs%2Fnew",
+    );
+  });
+
   test("auth documents are public, noindex and cannot resume on an external host", async ({
     page,
     request,

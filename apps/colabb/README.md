@@ -24,9 +24,10 @@ and data as Connect.
   pages. `/account` remains account settings for signed-in users and redirects
   guests to sign-in. Public auth forms use Colabb email/password authentication;
   existing account linking and native SSO endpoints remain available.
-- Browser documents on the configured legacy origin redirect to `APP_ORIGIN`.
-  Installed clients, retained Connect UI, API callbacks and asset requests keep
-  their existing origin behavior.
+- The Colabb browser entry redirects the legacy `connect.sunhubapp.com` address
+  to `colabb.sunhub.com` before mounting the UI, preserving path, query and hash.
+  Use the browser location here: the production proxy may rewrite upstream Host
+  to the legacy hostname. API callbacks and installed clients are unchanged.
 
 ## Run and build
 
