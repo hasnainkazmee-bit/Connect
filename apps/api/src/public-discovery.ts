@@ -26,6 +26,7 @@ export type PublicCompany = {
   on_colabb: boolean;
   is_demo: boolean;
   project_types: string[];
+  product_categories?: string[];
 };
 type Coverage = {
   kind: string;
@@ -44,7 +45,7 @@ export type Offering = {
   sectors: string[];
   coverage: Coverage[];
 };
-type Snapshot = {
+export type Snapshot = {
   companies: PublicCompany[];
   offerings: Offering[];
   taxonomy: { id: string; label: string }[];
@@ -57,6 +58,7 @@ export async function discoverySnapshot(): Promise<Snapshot> {
   loading = (async () => {
     const [companies, offerings, taxonomy] = await Promise.all([
       pool.query(`SELECT c.id,c.username,c.slug,c.name,c.type,c.tagline,c.description,c.location,c.logo_url,c.website,c.services,c.service_areas,c.is_demo,
+       ARRAY(SELECT DISTINCT category FROM company_product_lines WHERE company_id=c.id) AS product_categories,
        (c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id)) AS on_colabb,
        COALESCE(p.project_types,'{}') AS project_types
        FROM companies c LEFT JOIN provider_profiles p ON p.company_id=c.id

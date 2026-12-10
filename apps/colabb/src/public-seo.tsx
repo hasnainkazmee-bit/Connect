@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import type { PublicPagePayload } from "../../api/src/shared/public-seo";
 import "./brand/discovery.css";
@@ -54,15 +54,35 @@ function setMeta(key: string, value: string, property = false) {
 }
 export function PublicSEO() {
   const { pathname, search } = useLocation();
+  const previousPath = useRef(initial?.path);
   useEffect(() => {
     const controller = new AbortController();
-    // Never leave a previous company's schema attached to an account/workspace.
-    document.head
-      .querySelectorAll('script[type="application/ld+json"]')
-      .forEach((s) => s.remove());
-    setMeta("robots", "noindex,follow");
+    // Preserve valid server metadata on initial hydration. Only clear stale
+    // metadata when navigating to a different page; a failed refresh must not
+    // turn crawlable server HTML into a noindex response.
+    const matchesInitial =
+      previousPath.current === pathname + search &&
+      initial?.path === pathname + search;
+    previousPath.current = pathname + search;
+    if (!matchesInitial) {
+      // Never leave a previous company's schema attached to an account/workspace.
+      document.head
+        .querySelectorAll('script[type="application/ld+json"]')
+        .forEach((s) => s.remove());
+      setMeta("robots", "noindex,follow");
+    }
     getPage(pathname + search, controller.signal)
       .then(({ metadata: m }) => {
+        document.head
+          .querySelectorAll('script[type="application/ld+json"]')
+          .forEach((s) => s.remove());
+        for (const key of [
+          "og:image:width",
+          "og:image:height",
+          "article:published_time",
+          "article:modified_time",
+        ])
+          document.head.querySelector(`meta[property="${key}"]`)?.remove();
         document.title = m.title;
         let canonical = document.head.querySelector<HTMLLinkElement>(
           'link[rel="canonical"]',
@@ -80,12 +100,16 @@ export function PublicSEO() {
           "og:title": m.title,
           "og:description": m.description,
           "og:url": m.canonical,
-          "og:type": "website",
+          "og:type": m.ogType || "website",
           "og:site_name": "Colabb",
           "og:locale": "en_US",
           "og:image": m.image,
-          "og:image:width": "1200",
-          "og:image:height": "630",
+          ...(m.imageWidth ? { "og:image:width": String(m.imageWidth) } : {}),
+          ...(m.imageHeight
+            ? { "og:image:height": String(m.imageHeight) }
+            : {}),
+          ...(m.published ? { "article:published_time": m.published } : {}),
+          ...(m.modified ? { "article:modified_time": m.modified } : {}),
           "og:image:alt": m.imageAlt,
         }))
           setMeta(key, value, true);
@@ -109,7 +133,7 @@ export function PublicSEO() {
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && !matchesInitial) {
           document.title = "Colabb";
           setMeta("robots", "noindex,follow");
         }
@@ -140,7 +164,7 @@ export function ServiceDiscovery() {
   if (error)
     return (
       <section className="seo-page">
-        <h1>We could not load these companies.</h1>
+        <h1>We could not load this page.</h1>
         <p>Please try again.</p>
         <button className="seo-cta" onClick={() => setRetry(retry + 1)}>
           Try again
@@ -150,7 +174,7 @@ export function ServiceDiscovery() {
   if (result?.key !== key)
     return (
       <section className="seo-page" role="status">
-        Finding companies…
+        Loading…
       </section>
     );
   return (

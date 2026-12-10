@@ -34,6 +34,7 @@ export const networkProxy: RequestHandler = (req, res) => {
       res.status(response.statusCode || 502);
       for (const key of [
         "content-type",
+        "x-robots-tag",
         "content-disposition",
         "content-length",
         "content-range",

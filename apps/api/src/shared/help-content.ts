@@ -21,7 +21,7 @@ export const helpTopics: Record<
       ],
       [
         "Company posts and your feed",
-        "Open Network to follow companies and see their posts. Publish photos and news from your own company profile. React, comment, mention people and save posts you want to find again.",
+        "Anyone can read public company posts without signing in or following a company. Sign in to follow companies, publish project updates, react, comment or save a post. Your company profile brings your services and shared work together.",
       ],
       [
         "Communities",
@@ -39,6 +39,19 @@ export const helpTopics: Record<
         "Getting help",
         "For an issue with a job, use Report a problem on its page. For account access or platform support, use the contact options on sunhub.com and include the page address and a description of the issue. Never include your password.",
       ],
+    ],
+  },
+  directory: {
+    title: "Find the right solar company.",
+    intro: "Compare company types, services, locations and published experience before starting a conversation.",
+    sections: [
+      ["What is Colabb?", "Colabb is Sunhub’s professional network for the solar industry. Companies can share project updates, discover other businesses, post jobs, invite proposals and discuss industry questions in communities."],
+      ["How do I find installers in my area?", "Browse Services, choose solar installation, then select a state or city. Results include companies based there or with explicitly recorded coverage for that service. Confirm the exact site and current availability directly with the company."],
+      ["How do I compare manufacturers?", "Browse company types and select manufacturers, then solar panels, batteries or inverters. These product lists use researched product lines with source documents. Review the named product family, origin note and credential scope on the profile."],
+      ["Does a listing mean the company joined Colabb?", "No. An On Colabb mark identifies a managed company account. Other profiles are public directory listings that their teams can claim. A listing or membership mark does not verify a professional qualification."],
+      ["Should I post a job or an RFP?", "Use a job for a defined work package where companies can respond with quotes. Use an RFP for a more detailed project requiring a proposed approach, deliverables, submission requirements and evaluation criteria. Review responses before selecting a company."],
+      ["Can I browse without an account?", "Yes. Public profiles, posts and community discussions can be read without signing in. Sign in to follow, comment, contact a company, post work, send a proposal or request community membership."],
+      ["Can my company hire and get hired?", "Yes. The same company can publish its services and respond to work opportunities while posting jobs or RFPs for other companies."],
     ],
   },
   trust: {
@@ -82,7 +95,7 @@ export const helpTopics: Record<
       ],
       [
         "Network posts and communities",
-        "Company posts can be read by people on Colabb. Public community discussions are readable by people on Colabb; private discussions and files require approved membership. Community hosts set rules and manage members. Check the audience before posting.",
+        "Public company posts and public community discussions, comments and media can be read without an account and may appear in search engines. Private community discussions and files require authorized access. Community hosts set rules and manage members. Check the audience before posting.",
       ],
       [
         "Accounts and notifications",

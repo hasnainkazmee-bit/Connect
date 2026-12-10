@@ -106,6 +106,11 @@ export type PublicMetadata = {
   robots: string;
   image: string;
   imageAlt: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  ogType?: "website" | "article";
+  published?: string;
+  modified?: string;
   schema: Record<string, unknown> | null;
 };
 export type PublicPagePayload = {

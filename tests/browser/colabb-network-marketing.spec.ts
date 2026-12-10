@@ -134,7 +134,7 @@ test("public Network pages have share metadata while personal workspaces keep th
   const overview = await page.request.get("/network");
   expect(overview.ok()).toBeTruthy();
   expect(await overview.text()).toContain(
-    "Company posts and communities | Colabb",
+    "Colabb — the solar industry network | Colabb",
   );
   const post = await page.request.get(`/network/posts/${f.post.id}`);
   expect(await post.text()).toContain(f.companyName);

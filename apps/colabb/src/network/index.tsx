@@ -618,6 +618,8 @@ export function NetworkPage() {
               </>
             )}
             <footer className="nw-right-footer">
+              <Link to="/network/posts">Browse discussions</Link>
+              <Link to="/providers/types">Company types</Link>
               <Link to="/our-story">About Colabb</Link>
               <Link to="/help">Help & support</Link>
               <p>© Colabb · A Sunhub company</p>

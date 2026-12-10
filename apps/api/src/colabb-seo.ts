@@ -3,12 +3,14 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { pool } from "./db.js";
-import { publicNetworkPage } from "./public-network.js";
+import { publicNetworkPage, publicNetworkSitemap } from "./public-network.js";
+import { companyTypePage, companyTypeLinks } from "./public-company-types.js";
 import { selectedWebUI, webDist } from "./web-ui.js";
 import { helpTopics } from "./shared/help-content.js";
 import {
   escapeHTML as e,
   httpUrl,
+  headquarters,
   type PublicMetadata,
   type PublicPagePayload,
 } from "./shared/public-seo.js";
@@ -77,9 +79,36 @@ const json = (v: unknown) =>
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
 const plain = (v: string, n = 180) => v.replace(/\s+/g, " ").trim().slice(0, n);
-const graph = (nodes: unknown[]) => ({
+const graph = (origin: string, nodes: any[]) => ({
   "@context": "https://schema.org",
-  "@graph": nodes,
+  "@graph": [
+    ...nodes,
+    ...[
+      {
+        "@type": "Organization",
+        "@id": origin + "/#organization",
+        name: "Colabb",
+        url: origin + "/",
+        logo: origin + "/brand/colabb-logo.png",
+        parentOrganization: {
+          "@type": "Organization",
+          name: "Sunhub",
+          url: "https://www.sunhub.com/",
+        },
+      },
+      {
+        "@type": "WebSite",
+        "@id": origin + "/#website",
+        url: origin + "/",
+        name: "Colabb",
+        alternateName: "Colabb by Sunhub",
+        publisher: { "@id": origin + "/#organization" },
+        inLanguage: "en-US",
+      },
+    ].filter(
+      (node) => !nodes.some((existing) => existing["@id"] === node["@id"]),
+    ),
+  ],
 });
 const crumbs = (items: { name: string; path: string }[], origin: string) => ({
   "@type": "BreadcrumbList",
@@ -120,6 +149,9 @@ function base(pathname: string, origin: string): Resolved {
       robots: "noindex,follow",
       image: origin + "/brand/colabb-social-preview.png",
       imageAlt: "Colabb. No one builds solar alone.",
+      imageWidth: 1200,
+      imageHeight: 630,
+      ogType: "website",
       schema: null,
     },
   };
@@ -157,7 +189,7 @@ export async function resolvePublicPage(
   // Only known paths are resolved; query values never select private records.
   if (pathname.length > 400) return missing();
   if (pathname === "/")
-    return { ...r, redirect: "/network" + url.search + url.hash, status: 302 };
+    return { ...r, redirect: "/network" + url.search, status: 301 };
   if (pathname.length > 1 && pathname.endsWith("/"))
     return {
       ...r,
@@ -171,27 +203,62 @@ export async function resolvePublicPage(
   if (parts[0] === "posts" && parts.length === 2)
     return { ...r, redirect: "/providers", status: 303 };
   if (parts[0] === "network") {
+    if (pathname.endsWith("/page/1")) {
+      const target = pathname
+        .replace(/\/comments\/page\/1$/, "")
+        .replace(/\/page\/1$/, "");
+      if (await publicNetworkPage(target, origin))
+        return { ...r, redirect: target, status: 301 };
+    }
+    if (/^\/network\/posts\/[^/]+\/comments$/.test(pathname))
+      return {
+        ...r,
+        redirect: pathname.replace(/\/comments$/, ""),
+        status: 301,
+      };
     const network = await publicNetworkPage(pathname, origin);
     if (network) {
       r.content = network.content;
+      if (network.archive) r.discoveryHtml = network.content;
       r.metadata.title = network.title;
       r.metadata.description = network.description;
-      r.metadata.image = network.image || r.metadata.image;
-      r.metadata.imageAlt = network.imageAlt || r.metadata.imageAlt;
-      r.metadata.robots = url.search ? "noindex,follow" : publicRobots;
-      r.metadata.schema = graph([
-        schemaPage(r, parts.length < 3 ? "CollectionPage" : "WebPage"),
+      if (network.image) {
+        r.metadata.image = network.image;
+        r.metadata.imageAlt = network.imageAlt || network.title;
+        r.metadata.imageWidth = network.imageWidth;
+        r.metadata.imageHeight = network.imageHeight;
+      }
+      r.metadata.ogType = network.published ? "article" : "website";
+      r.metadata.published = network.published;
+      r.metadata.modified = network.modified;
+      const filtered = [...url.searchParams.keys()].some(
+        (k) => !/^utm_|^(gclid|fbclid)$/.test(k),
+      );
+      r.metadata.robots = filtered ? "noindex,follow" : publicRobots;
+      r.metadata.schema = graph(origin, [
+        schemaPage(r, network.type, { mainEntity: network.entity }),
       ]);
       return r;
     }
+    // Missing, deleted and private public-content URLs must not become indexable
+    // sign-in pages. Member-only content still loads through the authorized API.
+    if (
+      ["posts", "companies"].includes(parts[1]) ||
+      (["communities", "rfps"].includes(parts[1]) &&
+        parts[2] &&
+        parts[2] !== "new" &&
+        !["edit", "manage"].includes(parts[3]))
+    )
+      return missing();
   }
+
   if (marketing[pathname]) {
     const m = marketing[pathname];
     r.metadata.title = m.title;
     r.metadata.description = m.description;
     r.metadata.robots = publicRobots;
     r.content = await template("marketing-" + m.file + ".html");
-    r.metadata.schema = graph([
+    r.metadata.schema = graph(origin, [
       {
         "@type": "Organization",
         "@id": origin + "/#organization",
@@ -219,11 +286,18 @@ export async function resolvePublicPage(
     ]);
     return r;
   }
-  if (parts[0] === "services") {
+  if (
+    parts[0] === "services" ||
+    pathname === "/providers/types" ||
+    pathname.startsWith("/providers/types/")
+  ) {
     if (pathname.endsWith("/page/1"))
       return { ...r, redirect: pathname.slice(0, -7), status: 301 };
     const s = await discoverySnapshot(),
-      d = servicePage(s, pathname, origin);
+      d =
+        parts[0] === "services"
+          ? servicePage(s, pathname, origin)
+          : companyTypePage(s, pathname, origin);
     r.status = d.status;
     r.content = d.html;
     r.discoveryHtml = d.html;
@@ -238,7 +312,7 @@ export async function resolvePublicPage(
     r.metadata.robots =
       d.indexable && !filtered ? publicRobots : "noindex,follow";
     if (d.status === 200)
-      r.metadata.schema = graph([
+      r.metadata.schema = graph(origin, [
         schemaPage(r, "CollectionPage", {
           mainEntity: itemList(
             d.items.map((c) => ({
@@ -271,7 +345,7 @@ export async function resolvePublicPage(
       .join(
         "",
       )}</nav><div>${h.sections.map(([title, body]) => `<section><h2>${e(title)}</h2><p>${e(body)}</p></section>`).join("")}</div></div></article>`;
-    r.metadata.schema = graph([
+    r.metadata.schema = graph(origin, [
       schemaPage(r),
       crumbs(
         [
@@ -325,11 +399,11 @@ export async function resolvePublicPage(
       { name: "Colabb", path: "/" },
       { name: "Companies", path: "/providers" },
     ];
-    r.content = `<div class="seo-page">${breadcrumbsHTML(b)}<header class="seo-intro"><p class="seo-eyebrow">COMPANIES</p><h1>Find solar industry companies</h1><p>${e(r.metadata.description)}</p><a class="seo-cta" href="/services">Browse by service and location →</a></header><div class="seo-company-grid">${items.map((c) => publicCompanyCard(c, origin)).join("")}</div>${paginationHTML("/providers", page, companies.length)}</div>`;
+    r.content = `<div class="seo-page">${breadcrumbsHTML(b)}<header class="seo-intro"><p class="seo-eyebrow">COMPANIES</p><h1>Find solar industry companies</h1><p>${e(r.metadata.description)}</p><a class="seo-cta" href="/services">Browse by service and location →</a><p><a href="/providers/types">Browse manufacturers, installers, developers and other company types →</a></p></header><div class="seo-company-grid">${items.map((c) => publicCompanyCard(c, origin)).join("")}</div>${paginationHTML("/providers", page, companies.length)}</div>`;
     if (page > 1) r.discoveryHtml = r.content;
     r.metadata.schema =
       r.metadata.robots === publicRobots
-        ? graph([
+        ? graph(origin, [
             schemaPage(r, "CollectionPage", {
               mainEntity: itemList(
                 items.map((c) => ({
@@ -359,12 +433,57 @@ export async function resolvePublicPage(
             : parts[0] === "signup"
               ? "Create your account | Colabb"
               : "Your account | Colabb";
-    r.content = parts[0] === "signup"
-      ? '<section class="seo-page"><h1>Create your account</h1><p>Join Colabb to connect with companies and manage your work.</p><a href="/signin">Already have an account? Sign in</a></section>'
-      : '<section class="seo-page"><h1>Sign in to Colabb</h1><p>Connect with companies and manage your work.</p><a href="/signup">Create an account</a></section>';
+    r.content =
+      parts[0] === "signup"
+        ? '<section class="seo-page"><h1>Create your account</h1><p>Join Colabb to connect with companies and manage your work.</p><a href="/signin">Already have an account? Sign in</a></section>'
+        : '<section class="seo-page"><h1>Sign in to Colabb</h1><p>Connect with companies and manage your work.</p><a href="/signup">Create an account</a></section>';
     return r;
   }
   if (parts[0] === "jobs" && parts[1] !== "companies") {
+    if (
+      parts.length === 2 &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        parts[1],
+      )
+    ) {
+      const job = (
+        await pool.query(
+          `SELECT j.id,j.title,j.description,j.trade,j.location,j.start_window,j.quote_deadline,j.created_at,j.updated_at,c.name,c.username,c.slug FROM jobs j JOIN companies c ON c.id=j.hiring_company_id WHERE j.id=$1 AND j.visibility='open' AND j.status='open' AND (j.quote_deadline IS NULL OR j.quote_deadline>=now()) AND NOT c.is_demo AND c.profile_archived_at IS NULL AND j.title !~* '^(DEMO|TEST)\\M'`,
+          [parts[1]],
+        )
+      ).rows[0];
+      if (!job) return missing();
+      r.metadata.title = job.title + " | Colabb";
+      r.metadata.description = plain(job.description);
+      r.metadata.robots = url.search ? "noindex,follow" : publicRobots;
+      r.content = `<article class="seo-page"><nav class="seo-breadcrumbs"><a href="/jobs">Solar jobs</a><span>${e(job.title)}</span></nav><header class="seo-intro"><h1>${e(job.title)}</h1><p>${e(job.location)} · <a href="${e(companyPath(job))}">${e(job.name)}</a></p></header><section class="seo-section"><h2>Scope of work</h2><p class="seo-preserve">${e(job.description)}</p><p>Work category: ${e(job.trade)}</p>${job.start_window ? `<p>Start window: ${e(job.start_window)}</p>` : ""}${job.quote_deadline ? `<p>Quote deadline: ${new Date(job.quote_deadline).toISOString().slice(0, 10)}</p>` : ""}</section><a class="seo-cta" href="/signin">Sign in to respond →</a></article>`;
+      r.metadata.schema = graph(origin, [
+        schemaPage(r, "WebPage", {
+          mainEntity: {
+            "@type": "CreativeWork",
+            name: job.title,
+            text: job.description,
+            genre: "Business-to-business work request",
+            url: r.metadata.canonical,
+            datePublished: new Date(job.created_at).toISOString(),
+            dateModified: new Date(job.updated_at).toISOString(),
+            author: {
+              "@type": "Organization",
+              name: job.name,
+              url: origin + companyPath(job),
+            },
+          },
+        }),
+        crumbs(
+          [
+            { name: "Solar jobs", path: "/jobs" },
+            { name: job.title, path: pathname },
+          ],
+          origin,
+        ),
+      ]);
+      return r;
+    }
     if (parts.length > 1) {
       r.metadata.title = "Job workspace | Colabb";
       r.content =
@@ -374,7 +493,7 @@ export async function resolvePublicPage(
     // Business-to-business requests are not employment JobPosting rich results.
     const jobs = (
       await pool.query(
-        `SELECT j.id,j.title,j.description,j.location,c.name,c.username,c.slug FROM jobs j JOIN companies c ON c.id=j.hiring_company_id WHERE j.visibility='open' AND j.status='open' AND NOT c.is_demo AND j.title !~* '^(DEMO|TEST)\\M' ORDER BY j.created_at DESC,j.id LIMIT 24`,
+        `SELECT j.id,j.title,j.description,j.location,c.name,c.username,c.slug FROM jobs j JOIN companies c ON c.id=j.hiring_company_id WHERE j.visibility='open' AND j.status='open' AND (j.quote_deadline IS NULL OR j.quote_deadline>=now()) AND NOT c.is_demo AND c.profile_archived_at IS NULL AND j.title !~* '^(DEMO|TEST)\\M' ORDER BY j.created_at DESC,j.id LIMIT 24`,
       )
     ).rows;
     r.metadata.title = "Find solar jobs and contract work | Colabb";
@@ -382,7 +501,7 @@ export async function resolvePublicPage(
       "Find solar installation, electrical, roofing and other business opportunities. Read the scope, compare requirements and send a proposal on Colabb.";
     r.metadata.robots = url.search ? "noindex,follow" : publicRobots;
     r.content = `<div class="seo-page"><header class="seo-intro"><h1>Find work for your company.</h1><p>${r.metadata.description}</p></header>${jobs.length ? `<div class="seo-company-grid">${jobs.map((j) => `<article class="seo-company"><h2><a href="/jobs/${j.id}">${e(j.title)}</a></h2><p>${e(j.location)} · ${e(j.name)}</p><p>${e(plain(j.description, 360))}</p><a href="/jobs/${j.id}">View job →</a></article>`).join("")}</div>` : "<p>No public jobs are available right now. Set up your company profile to prepare for future work.</p>"}<a href="/find-work">How finding work on Colabb works →</a></div>`;
-    r.metadata.schema = graph([
+    r.metadata.schema = graph(origin, [
       schemaPage(r, "CollectionPage", {
         mainEntity: itemList(
           jobs.map((j) => ({ name: j.title, url: origin + "/jobs/" + j.id })),
@@ -404,7 +523,7 @@ export async function resolvePublicPage(
     }
     const c = (
       await pool.query(
-        `SELECT c.*,COALESCE(p.project_types,'{}') AS project_types FROM companies c LEFT JOIN provider_profiles p ON p.company_id=c.id WHERE c.profile_archived_at IS NULL AND (c.username=$1 OR c.slug=$1 OR c.id::text=$1 OR c.id=(SELECT company_id FROM company_username_history WHERE username=$1)) LIMIT 1`,
+        `SELECT c.*,(c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id)) AS on_colabb,COALESCE(p.project_types,'{}') AS project_types FROM companies c LEFT JOIN provider_profiles p ON p.company_id=c.id WHERE c.profile_archived_at IS NULL AND (c.username=$1 OR c.slug=$1 OR c.id::text=$1 OR c.id=(SELECT company_id FROM company_username_history WHERE username=$1)) LIMIT 1`,
         [key],
       )
     ).rows[0] as PublicCompany | undefined;
@@ -420,24 +539,29 @@ export async function resolvePublicPage(
         `${c.name}: explore services and company information on Colabb.`,
     );
     r.metadata.robots = companyIndexable(c) ? publicRobots : "noindex,follow";
-    const [projects, credentials, offers, reviews] = await Promise.all([
-      pool.query(
-        "SELECT name,description,location FROM projects WHERE company_id=$1 ORDER BY id LIMIT 12",
-        [c.id],
-      ),
-      pool.query(
-        "SELECT category,title,organization,scope_detail,source_url FROM company_credentials WHERE company_id=$1 ORDER BY category,title LIMIT 30",
-        [c.id],
-      ),
-      pool.query(
-        "SELECT o.title,o.detail,o.category_id,o.sectors FROM provider_current_candidates o WHERE o.company_id=$1 AND o.kind='service' ORDER BY o.title",
-        [c.id],
-      ),
-      pool.query(
-        "SELECT r.rating,r.body,u.name FROM company_reviews r JOIN users u ON u.id=r.user_id WHERE r.company_id=$1 AND NOT EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=r.company_id AND m.user_id=r.user_id) ORDER BY r.created_at DESC LIMIT 10",
-        [c.id],
-      ),
-    ]);
+    const [projects, credentials, offers, reviews, products] =
+      await Promise.all([
+        pool.query(
+          "SELECT name,description,location FROM projects WHERE company_id=$1 ORDER BY id LIMIT 12",
+          [c.id],
+        ),
+        pool.query(
+          "SELECT category,title,organization,scope_detail,source_url FROM company_credentials WHERE company_id=$1 ORDER BY category,title LIMIT 30",
+          [c.id],
+        ),
+        pool.query(
+          "SELECT o.title,o.detail,o.category_id,o.sectors FROM provider_current_candidates o WHERE o.company_id=$1 AND o.kind='service' ORDER BY o.title",
+          [c.id],
+        ),
+        pool.query(
+          "SELECT r.rating,r.body,u.name FROM company_reviews r JOIN users u ON u.id=r.user_id WHERE r.company_id=$1 AND NOT EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=r.company_id AND m.user_id=r.user_id) ORDER BY r.created_at DESC LIMIT 10",
+          [c.id],
+        ),
+        pool.query(
+          "SELECT name,detail,origin_note,source_url,origin_source_url,checked_at FROM company_product_lines WHERE company_id=$1 ORDER BY category,name",
+          [c.id],
+        ),
+      ]);
     const website = httpUrl(c.website, origin),
       logo = httpUrl(c.logo_url, origin),
       b = [
@@ -449,9 +573,13 @@ export async function resolvePublicPage(
       !["/assets/solar.jpg", "/assets/office.jpg"].includes(c.cover_url)
         ? httpUrl(c.cover_url, origin)
         : "";
-    r.content = `<article class="seo-page seo-profile">${breadcrumbsHTML(b)}<div class="seo-profile-card">${cover ? `<div class="seo-profile-cover"><img src="${e(cover)}" alt="${e(c.name)} company cover" width="1200" height="165"/></div>` : ""}<header class="seo-profile-head">${logo ? `<img src="${e(logo)}" alt="" width="76" height="76"/>` : ""}<div><h1>${e(c.name)}</h1><p>${e(c.tagline)}</p>${c.location ? `<p>Based in ${e(c.location)}</p>` : ""}</div></header></div><section class="seo-section"><h2>Overview</h2><p class="seo-preserve">${e(c.description)}</p></section><section class="seo-section" id="services"><h2>Services</h2>${offers.rows.length ? offers.rows.map((o) => `<article><h3>${e(o.title)}</h3><p>${e(o.detail)}</p>${o.sectors.length ? `<p>Project types: ${e(o.sectors.join(" · "))}</p>` : ""}<a href="/services/${e(o.category_id)}">Explore ${e(o.title.toLowerCase())} companies →</a></article>`).join("") : `<ul>${c.services.map((v) => `<li>${e(v)}</li>`).join("")}</ul>`}</section>${c.service_areas.length ? `<section class="seo-section"><h2>Service areas</h2><p>${e(c.service_areas.join(" · "))}</p></section>` : ""}${c.project_types.length ? `<section class="seo-section"><h2>Project types</h2><p>${e(c.project_types.join(" · "))}</p></section>` : ""}${credentials.rows.length ? `<section class="seo-section"><h2>Credentials and listings</h2>${credentials.rows.map((v) => `<article><h3>${e(v.title)}</h3><p>${e(v.category)} · ${e(v.organization)}</p>${v.scope_detail ? `<p>${e(v.scope_detail)}</p>` : ""}${httpUrl(v.source_url, origin) ? `<a href="${e(httpUrl(v.source_url, origin))}" rel="nofollow noopener">View source</a>` : ""}</article>`).join("")}</section>` : ""}${projects.rows.length ? `<section class="seo-section"><h2>Projects</h2>${projects.rows.map((v) => `<article><h3>${e(v.name)}</h3><p>${e(v.location)}</p><p>${e(v.description)}</p></article>`).join("")}</section>` : ""}${reviews.rows.length ? `<section class="seo-section"><h2>Customer reviews</h2>${reviews.rows.map((v) => `<article><h3>${e(v.name)} · ${v.rating}/5</h3><p>${e(v.body)}</p></article>`).join("")}</section>` : ""}${website ? `<section class="seo-section"><h2>Company website</h2><a href="${e(website)}" rel="noopener">${e(website)}</a></section>` : ""}</article>`;
-    r.metadata.schema = graph([
-      schemaPage(r, "ProfilePage", {
+    const productHTML = products.rows.length
+      ? `<section class="seo-section"><h2>Manufactured products</h2>${products.rows.map((p) => `<article><h3>${e(p.name)}</h3><p>${e(p.detail)}</p>${p.origin_note ? `<p>Manufacturing origin: ${e(p.origin_note)}</p>` : ""}<a href="${e(httpUrl(p.source_url, origin))}" rel="noopener">Product source</a>${p.origin_source_url ? ` · <a href="${e(httpUrl(p.origin_source_url, origin))}" rel="noopener">Origin source</a>` : ""}<p>Source checked <time datetime="${new Date(p.checked_at).toISOString()}">${new Date(p.checked_at).toISOString().slice(0, 10)}</time>. Product details and certifications apply to the named family; confirm the current model with the manufacturer.</p></article>`).join("")}</section>`
+      : "";
+    const hq = headquarters(c.location);
+    r.content = `<article class="seo-page seo-profile">${breadcrumbsHTML(b)}<div class="seo-profile-card">${cover ? `<div class="seo-profile-cover"><img src="${e(cover)}" alt="${e(c.name)} company cover" width="1200" height="165"/></div>` : ""}<header class="seo-profile-head">${logo ? `<img src="${e(logo)}" alt="" width="76" height="76"/>` : ""}<div><h1>${e(c.name)}</h1><p>${e(c.tagline)}</p>${c.location ? `<p>Based in ${e(c.location)}</p>` : ""}</div></header></div><section class="seo-section"><h2>Overview</h2><p class="seo-preserve">${e(c.description)}</p></section>${productHTML}<section class="seo-section" id="services"><h2>Services</h2>${offers.rows.length ? offers.rows.map((o) => `<article><h3>${e(o.title)}</h3><p>${e(o.detail)}</p>${o.sectors.length ? `<p>Project types: ${e(o.sectors.join(" · "))}</p>` : ""}<a href="/services/${e(o.category_id)}">Explore ${e(o.title.toLowerCase())} companies →</a></article>`).join("") : `<ul>${c.services.map((v) => `<li>${e(v)}</li>`).join("")}</ul>`}</section>${c.service_areas.length ? `<section class="seo-section"><h2>Service areas</h2><p>${e(c.service_areas.join(" · "))}</p></section>` : ""}${c.project_types.length ? `<section class="seo-section"><h2>Project types</h2><p>${e(c.project_types.join(" · "))}</p></section>` : ""}${credentials.rows.length ? `<section class="seo-section"><h2>Credentials and listings</h2>${credentials.rows.map((v) => `<article><h3>${e(v.title)}</h3><p>${e(v.category)} · ${e(v.organization)}</p>${v.scope_detail ? `<p>${e(v.scope_detail)}</p>` : ""}${httpUrl(v.source_url, origin) ? `<a href="${e(httpUrl(v.source_url, origin))}" rel="nofollow noopener">View source</a>` : ""}</article>`).join("")}</section>` : ""}${projects.rows.length ? `<section class="seo-section"><h2>Projects</h2>${projects.rows.map((v) => `<article><h3>${e(v.name)}</h3><p>${e(v.location)}</p><p>${e(v.description)}</p></article>`).join("")}</section>` : ""}${reviews.rows.length ? `<section class="seo-section"><h2>Customer reviews</h2>${reviews.rows.map((v) => `<article><h3>${e(v.name)} · ${v.rating}/5</h3><p>${e(v.body)}</p></article>`).join("")}</section>` : ""}<section class="seo-section"><h2>Company updates</h2><a href="/network/companies/${c.id}">Read public posts from ${e(c.name)} →</a></section>${website ? `<section class="seo-section"><h2>Company website</h2><a href="${e(website)}" rel="noopener">${e(website)}</a></section>` : ""}</article>`;
+    r.metadata.schema = graph(origin, [
+      schemaPage(r, c.on_colabb ? "ProfilePage" : "WebPage", {
         mainEntity: { "@id": origin + canonical + "#company" },
       }),
       {
@@ -460,7 +588,15 @@ export async function resolvePublicPage(
         name: c.name,
         url: origin + canonical,
         description: r.metadata.description,
-        logo,
+        logo: logo || undefined,
+        address: hq
+          ? {
+              "@type": "PostalAddress",
+              addressLocality: hq.city,
+              addressRegion: hq.state,
+              addressCountry: "US",
+            }
+          : undefined,
         sameAs: website ? [website] : undefined,
         areaServed: c.service_areas,
         hasOfferCatalog: offers.rows.length
@@ -503,12 +639,16 @@ function metadataHTML(m: PublicMetadata, nonce: string) {
     meta("og:title", m.title, true) +
     meta("og:description", m.description, true) +
     meta("og:url", m.canonical, true) +
-    meta("og:type", "website", true) +
+    meta("og:type", m.ogType || "website", true) +
     meta("og:site_name", "Colabb", true) +
     meta("og:locale", "en_US", true) +
     meta("og:image", m.image, true) +
-    meta("og:image:width", "1200", true) +
-    meta("og:image:height", "630", true) +
+    (m.imageWidth ? meta("og:image:width", String(m.imageWidth), true) : "") +
+    (m.imageHeight
+      ? meta("og:image:height", String(m.imageHeight), true)
+      : "") +
+    (m.published ? meta("article:published_time", m.published, true) : "") +
+    (m.modified ? meta("article:modified_time", m.modified, true) : "") +
     meta("og:image:alt", m.imageAlt, true) +
     meta("twitter:card", "summary_large_image") +
     meta("twitter:title", m.title) +
@@ -521,7 +661,7 @@ function metadataHTML(m: PublicMetadata, nonce: string) {
   );
 }
 const shell = (content: string) =>
-  `<header class="mk-header"><div class="mk-header-inner"><a class="mk-brand" href="/" aria-label="Colabb home"><img src="/brand/marks/lockup-nav.svg" alt="Colabb" width="349" height="52"/></a><nav class="mk-nav" aria-label="Main navigation"><span class="colabb-nav-side"><a href="/jobs">Jobs</a><a href="/jobs/mine">My jobs</a></span><a href="/network" class="colabb-home-link" aria-label="Home" title="Home"><svg class="colabb-home-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="colabb-home-outline" d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="colabb-home-solid" d="M10.709 2.472a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528z"/></svg></a><span class="colabb-nav-side"><a href="/providers">Companies</a><a href="/inbox">Inbox</a></span></nav><div class="mk-header-actions"><a class="mk-btn" href="/jobs/new">Post a job</a><a class="mk-btn mk-primary" href="/signin">Sign in</a></div></div></header><main class="app-main">${content}</main><footer class="seo-footer"><a href="/services">Browse services and locations</a><a href="/help">Help</a><a href="/help/privacy">Privacy</a><a href="/our-story">A Sunhub company</a></footer>`;
+  `<header class="mk-header"><div class="mk-header-inner"><a class="mk-brand" href="/" aria-label="Colabb home"><img src="/brand/marks/lockup-nav.svg" alt="Colabb" width="349" height="52"/></a><nav class="mk-nav" aria-label="Main navigation"><span class="colabb-nav-side"><a href="/jobs">Jobs</a><a href="/jobs/mine">My jobs</a></span><a href="/network" class="colabb-home-link" aria-label="Home" title="Home"><svg class="colabb-home-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="colabb-home-outline" d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="colabb-home-solid" d="M10.709 2.472a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528z"/></svg></a><span class="colabb-nav-side"><a href="/providers">Companies</a><a href="/inbox">Inbox</a></span></nav><div class="mk-header-actions"><a class="mk-btn" href="/jobs/new">Post a job</a><a class="mk-btn mk-primary" href="/signin">Sign in</a></div></div></header><main class="app-main">${content}</main><footer class="seo-footer"><a href="/network/posts">Public discussions</a><a href="/providers/types">Company types</a><a href="/services">Browse services and locations</a><a href="/help">Help</a><a href="/help/privacy">Privacy</a><a href="/our-story">A Sunhub company</a></footer>`;
 export function publicSEOApi() {
   const router = Router();
   router.get("/public-page", async (req, res) => {
@@ -590,6 +730,7 @@ export function colabbSEO() {
           "Disallow: /actions",
           "Allow: /network$",
           "Disallow: /network/",
+          "Allow: /network/posts$",
           "Allow: /network/posts/",
           "Allow: /network/companies/",
           "Allow: /network/communities$",
@@ -621,6 +762,8 @@ export function colabbSEO() {
       ...Object.keys(marketing),
       "/network",
       "/network/communities",
+      "/network/posts",
+      "/providers/types",
       "/network/rfps",
       "/providers",
       "/jobs",
@@ -631,14 +774,31 @@ export function colabbSEO() {
         .map((k) => "/help/" + k),
       ...s.companies.filter(companyIndexable).map(companyPath),
       ...discoveryLinks(s).map((l) => l.path),
+      ...companyTypeLinks(s).map((l) => l.path),
     ];
+    const entries = new Map(
+      urls.map((path) => [
+        path,
+        { path, modified: undefined as string | undefined },
+      ]),
+    );
+    const publicJobs = await pool.query(
+      `SELECT j.id,j.updated_at FROM jobs j JOIN companies c ON c.id=j.hiring_company_id WHERE j.visibility='open' AND j.status='open' AND (j.quote_deadline IS NULL OR j.quote_deadline>=now()) AND NOT c.is_demo AND c.profile_archived_at IS NULL AND j.title !~* '^(DEMO|TEST)\\M'`,
+    );
+    for (const job of publicJobs.rows)
+      entries.set("/jobs/" + job.id, {
+        path: "/jobs/" + job.id,
+        modified: new Date(job.updated_at).toISOString(),
+      });
+    for (const entry of await publicNetworkSitemap())
+      entries.set(entry.path, { path: entry.path, modified: entry.modified });
     res.vary("Cookie");
     res.vary("User-Agent");
     res
       .set("Cache-Control", "public, max-age=60")
       .type("application/xml")
       .send(
-        `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...new Set(urls)].map((url) => `<url><loc>${e(origin + url)}</loc></url>`).join("")}</urlset>`,
+        `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...entries.values()].map((entry) => `<url><loc>${e(origin + entry.path)}</loc>${entry.modified ? `<lastmod>${entry.modified}</lastmod>` : ""}</url>`).join("")}</urlset>`,
       );
   });
   router.get("/{*path}", async (req, res, next) => {

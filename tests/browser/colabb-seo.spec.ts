@@ -204,7 +204,7 @@ test("social cards, safe schema, aliases, help content and sitemap obey the same
   const homeRedirect = await request.get("/?utm_source=test", {
     maxRedirects: 0,
   });
-  expect(homeRedirect.status()).toBe(302);
+  expect(homeRedirect.status()).toBe(301);
   expect(homeRedirect.headers().location).toBe("/network?utm_source=test");
   expect(homeRedirect.headers()["cache-control"]).toBe("no-store");
   const home = await (await request.get("/?utm_source=test")).text();

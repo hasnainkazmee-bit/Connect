@@ -710,8 +710,18 @@ async fn read(
     let ctx = read_context(&app, &headers).await?;
     let r = readable(&app, &id, ctx.as_ref()).await?;
     let etag = format!("\"{}\"", r.get::<String, _>("content_sha256"));
+    // Only an anonymous read that passed the existing access checks is public.
+    // Drafts, private-community media and authenticated downloads stay noindex.
+    let mime_type: String = r.get("mime_type");
+    let indexable =
+        ctx.is_none() && (mime_type.starts_with("image/") || mime_type.starts_with("video/"));
+    let robots = if indexable {
+        "index,follow,max-image-preview:large"
+    } else {
+        "noindex"
+    };
     if q.metadata.as_deref() == Some("1") {
-        return Ok(Json(json!({"id":id,"mime_type":r.get::<String,_>("mime_type"),"sha256":r.get::<String,_>("content_sha256"),"width":r.get::<Option<i32>,_>("width"),"height":r.get::<Option<i32>,_>("height")})).into_response());
+        return Ok(Json(json!({"id":id,"mime_type":r.get::<String,_>("mime_type"),"sha256":r.get::<String,_>("content_sha256"),"width":r.get::<Option<i32>,_>("width"),"height":r.get::<Option<i32>,_>("height"),"public_read":indexable})).into_response());
     }
     // Authorization above runs even for a conditional request. Revoked private
     // membership can never be bypassed by an old browser cache validator.
@@ -722,6 +732,7 @@ async fn read(
     {
         return Ok(Response::builder()
             .status(StatusCode::NOT_MODIFIED)
+            .header("x-robots-tag", robots)
             .header(header::ETAG, etag)
             .header(header::CACHE_CONTROL, "private, no-cache, must-revalidate")
             .header(header::VARY, "Cookie")
@@ -808,6 +819,7 @@ async fn read(
             format!("{disposition}; filename=\"attachment\"; filename*=UTF-8''{encoded}"),
         )
         .header(header::CACHE_CONTROL, "private, no-cache, must-revalidate")
+        .header("x-robots-tag", robots)
         .header(header::ETAG, etag)
         .header(header::VARY, "Cookie")
         .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")

@@ -34,7 +34,7 @@ export const networkMedia: RequestHandler = async (req, res, next) => {
         .json({ error: "This file is no longer available to your account." });
       return;
     }
-    const meta = (await access.json()) as { mime_type: string; sha256: string };
+    const meta = (await access.json()) as { mime_type: string; sha256: string; public_read?: boolean };
     const poster = req.query.poster === "1";
     if (
       !(poster
@@ -47,6 +47,7 @@ export const networkMedia: RequestHandler = async (req, res, next) => {
     const etag = `"${key}"`;
     res.set({
       "Cache-Control": "private, no-cache, must-revalidate",
+      "X-Robots-Tag": meta.public_read ? "index,follow,max-image-preview:large" : "noindex",
       Vary: "Cookie",
       ETag: etag,
     });

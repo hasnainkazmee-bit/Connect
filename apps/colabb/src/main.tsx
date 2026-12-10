@@ -880,6 +880,14 @@ function App() {
                 element={<ColabbCompanies />}
               />
               <Route path="/services/*" element={<ServiceDiscovery />} />
+              <Route path="/providers/types/*" element={<ServiceDiscovery />} />
+              <Route path="/network/posts" element={<ServiceDiscovery />} />
+              <Route path="/network/posts/page/:page" element={<ServiceDiscovery />} />
+              <Route path="/network/posts/:id/comments/page/:page" element={<ServiceDiscovery />} />
+              <Route path="/network/communities/page/:page" element={<ServiceDiscovery />} />
+              <Route path="/network/communities/:id/page/:page" element={<ServiceDiscovery />} />
+              <Route path="/network/companies/:id/page/:page" element={<ServiceDiscovery />} />
+              <Route path="/network/rfps/page/:page" element={<ServiceDiscovery />} />
               <Route path="/jobs" element={<FindWork />} />
               <Route path="/jobs/mine" element={<JobsPage mine />} />
               <Route path="/inbox" element={<InboxHome />} />
