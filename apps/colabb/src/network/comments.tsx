@@ -32,6 +32,7 @@ export function PostComments({
   viewer,
   inline = false,
   focusRequest = 0,
+  emptyMessage,
   onClose,
   onCountChange,
   onNavigate,
@@ -39,11 +40,17 @@ export function PostComments({
 }: {
   post: Pick<
     NetworkPost,
-    "id" | "company" | "comment_count" | "community_id" | "comments_open" | "can_comment"
+    | "id"
+    | "company"
+    | "comment_count"
+    | "community_id"
+    | "comments_open"
+    | "can_comment"
   >;
   viewer: NetworkBootstrap["viewer"];
   inline?: boolean;
   focusRequest?: number;
+  emptyMessage?: string;
   onClose?: () => void;
   onCountChange: (delta: number) => void;
   onNavigate: (path: string) => void;
@@ -296,6 +303,9 @@ export function PostComments({
           </div>
         ) : (
           <>
+            {!commentItems.length && emptyMessage && (
+              <p className="nw-comments-empty-prompt">{emptyMessage}</p>
+            )}
             {commentItems
               .filter((comment) => !comment.parent_id)
               .slice(0, visibleThreads)
@@ -558,10 +568,16 @@ function CommentRow({
   }
   return (
     <article className="nw-comment" id={`network-comment-${comment.id}`}>
-      <Avatar name={comment.author.name} imageUrl={comment.author.avatar_url} className="nw-comment-avatar" />
+      <Avatar
+        name={comment.author.name}
+        imageUrl={comment.author.avatar_url}
+        className="nw-comment-avatar"
+      />
       <div className="nw-comment-main">
         <div className="nw-comment-by">
-          <strong><MemberName person={comment.author} /></strong>
+          <strong>
+            <MemberName person={comment.author} />
+          </strong>
           <span>
             {comment.company?.name}
             {comment.company ? " · " : ""}

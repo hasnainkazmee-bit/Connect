@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   BriefcaseBusiness,
@@ -12,7 +12,6 @@ import {
   LoaderCircle,
   Play,
   Plus,
-  X,
 } from "lucide-react";
 import { companyContentPath } from "../../api/src/shared/content-paths";
 import { useApp } from "./context";
@@ -102,7 +101,9 @@ export function CompanyPostGrid({
   const [focus, setFocus] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const postUpdates = useRef(new Map<string, NetworkPost>());
   const navigate = useNavigate();
+  const location = useLocation();
   const feed = useInfinitePosts(
     new URLSearchParams({
       company_id: company.id,
@@ -116,15 +117,61 @@ export function CompanyPostGrid({
     if (selected && !dialog.current?.open) dialog.current?.showModal();
     if (!selected && dialog.current?.open) dialog.current.close();
   }, [selected]);
+  // Profile routes can remain mounted in the app's route cache. A sign-in or
+  // profile link must still dismiss the top-layer dialog and release scrolling.
+  useEffect(() => {
+    dialog.current?.close();
+    setSelected(null);
+  }, [location.key]);
+  useEffect(() => {
+    postUpdates.current.clear();
+    dialog.current?.close();
+    setSelected(null);
+  }, [company.id, bootstrap.viewer.id, bootstrap.viewer.company?.id, revision]);
+  const isOpen = !!selected;
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = previous;
+    };
+  }, [isOpen]);
   const close = () => {
+    dialog.current?.close();
     setSelected(null);
     opener.current?.focus({ preventScroll: true });
   };
   const openPost = (post: NetworkPost, target: HTMLElement) => {
     opener.current = target;
-    setSelected(post);
+    setSelected(postUpdates.current.get(post.id) || post);
     setFocus(0);
   };
+  const updatePost = (post: NetworkPost) => {
+    postUpdates.current.set(post.id, post);
+    setSelected(post);
+  };
+  const selectedIndex = feed.posts.findIndex(
+    (post) => post.id === selected?.id,
+  );
+  const changePost = (direction: number) => {
+    const next = feed.posts[selectedIndex + direction];
+    if (!next) return;
+    setSelected(postUpdates.current.get(next.id) || next);
+    setFocus(0);
+    dialog.current?.scrollTo({ top: 0 });
+  };
+  const selectedMedia = selected?.files.find((file) =>
+    /^(image|video)\//.test(file.mime_type),
+  );
+  const [formatWidth, formatHeight] = (selected?.media_format || "4:5")
+    .split(":")
+    .map(Number);
+  const mediaRatio = selectedMedia?.mime_type.startsWith("video/")
+    ? selectedMedia.width && selectedMedia.height
+      ? selectedMedia.width / selectedMedia.height
+      : 16 / 9
+    : formatWidth / formatHeight;
   return (
     <>
       <div className="company-grid-toolbar">
@@ -266,27 +313,37 @@ export function CompanyPostGrid({
       )}
       <dialog
         ref={dialog}
-        className="company-post-dialog nw-root"
+        className={`company-post-dialog nw-root${selectedMedia ? " has-media" : ""}`}
+        style={{ "--viewer-ratio": mediaRatio } as CSSProperties}
         aria-label="Company post"
         onCancel={close}
         onClose={close}
+        onKeyDown={(event) => {
+          if (
+            event.defaultPrevented ||
+            (event.target as HTMLElement).closest(
+              "input, textarea, [contenteditable=true], [role=menu], .nw-gallery",
+            )
+          )
+            return;
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            changePost(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
       >
         <div className="company-post-dialog-inner">
-          <button
-            className="company-dialog-close"
-            aria-label="Close post"
-            onClick={close}
-          >
-            <X size={19} />
-          </button>
           {selected && (
             <NetworkPostCard
               key={selected.id}
               post={selected}
               detail
+              presentation="viewer"
+              onDismiss={close}
+              onUpdated={updatePost}
               viewer={bootstrap.viewer}
               actions={{
                 ...actions,
@@ -313,22 +370,37 @@ export function CompanyPostGrid({
                 post={selected}
                 viewer={bootstrap.viewer}
                 focusRequest={focus}
+                emptyMessage="Start the conversation."
                 onNavigate={actions.onNavigate}
                 onRequireAccount={actions.onRequireAccount}
                 onCountChange={(delta) =>
-                  setSelected((p) =>
-                    p
-                      ? {
-                          ...p,
-                          comment_count: Math.max(0, p.comment_count + delta),
-                        }
-                      : p,
-                  )
+                  updatePost({
+                    ...selected,
+                    comment_count: Math.max(0, selected.comment_count + delta),
+                  })
                 }
               />
             </NetworkPostCard>
           )}
         </div>
+        {selectedIndex > 0 && (
+          <button
+            className="company-dialog-nav previous"
+            aria-label="Previous post"
+            onClick={() => changePost(-1)}
+          >
+            <ChevronLeft size={22} />
+          </button>
+        )}
+        {selectedIndex >= 0 && selectedIndex < feed.posts.length - 1 && (
+          <button
+            className="company-dialog-nav next"
+            aria-label="Next post"
+            onClick={() => changePost(1)}
+          >
+            <ChevronRight size={22} />
+          </button>
+        )}
       </dialog>
     </>
   );

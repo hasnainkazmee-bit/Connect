@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
 import { useApp } from "./context";
 import { useSite } from "./management";
@@ -10,16 +10,24 @@ export function ShareButton({
   label = "Share",
   className = "button share-button",
   iconOnly = false,
+  copyOnDesktop = false,
 }: {
   path: string;
   title: string;
   label?: string;
   className?: string;
   iconOnly?: boolean;
+  copyOnDesktop?: boolean;
 }) {
   const app = useApp(),
     site = useSite();
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setCopied(false), 2500);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
   const url = new URL(path, site.appOrigin).href;
   async function share() {
     if (busy) return;
@@ -32,6 +40,15 @@ export function ShareButton({
         } catch (error) {
           if ((error as DOMException).name === "AbortError") return;
           // Unsupported hosts and denied native sharing still have a copyable link.
+        }
+      }
+      if (copyOnDesktop) {
+        try {
+          await navigator.clipboard.writeText(url);
+          setCopied(true);
+          return;
+        } catch {
+          // The standard share page still provides a selectable URL if copying is denied.
         }
       }
       // A dialog outside a full-screen video is otherwise invisible.
@@ -49,12 +66,16 @@ export function ShareButton({
     <button
       type="button"
       className={className}
-      aria-label={label}
-      title={label}
+      aria-label={copied ? "Link copied" : label}
+      title={copied ? "Link copied" : label}
       disabled={busy}
       onClick={() => void share()}
     >
-      <Share2 size={20} aria-hidden="true" />
+      {copied ? (
+        <Check size={20} aria-hidden="true" />
+      ) : (
+        <Share2 size={20} aria-hidden="true" />
+      )}
       {!iconOnly && <span>{label}</span>}
     </button>
   );

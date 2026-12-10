@@ -20,6 +20,7 @@ import {
   MapPin,
   CalendarDays,
   LoaderCircle,
+  X,
 } from "lucide-react";
 import { useApp } from "../context";
 import { ShareButton } from "../share-link";
@@ -62,6 +63,8 @@ export function NetworkPostCard({
   post: initial,
   actions,
   detail = false,
+  presentation = "feed",
+  onDismiss,
   onUpdated,
   viewer,
   children,
@@ -69,6 +72,8 @@ export function NetworkPostCard({
   post: Post;
   actions: PostActions;
   detail?: boolean;
+  presentation?: "feed" | "viewer";
+  onDismiss?: () => void;
   children?: ReactNode;
   onUpdated?: (post: Post) => void;
   viewer?: NetworkBootstrap["viewer"];
@@ -124,7 +129,9 @@ export function NetworkPostCard({
     try {
       if (actions.onState) await actions.onState(post.id, action, value);
       else await networkPost(`/posts/${post.id}/state`, { action, value });
-      if (action === "hide") setHidden(!!value);
+      if (action === "hide") {
+        setHidden(!!value);
+      }
       const latest = currentPost.current;
       let next = latest;
       if (action === "like")
@@ -149,6 +156,7 @@ export function NetworkPostCard({
         };
       setPost(next);
       onUpdated?.(next);
+      if (action === "hide" && value) onDismiss?.();
       setMenu(false);
     } catch (e) {
       setError(networkError(e));
@@ -204,6 +212,7 @@ export function NetworkPostCard({
           label="Share post"
           className="nw-share-post"
           iconOnly
+          copyOnDesktop={presentation === "viewer"}
         />
       )}
       <button
@@ -225,122 +234,128 @@ export function NetworkPostCard({
         </button>
       </div>
     );
-  return (
-    <article
-      className={`nw-post ${detail ? "nw-post-detail" : ""} ${!post.community_id ? "nw-company-post" : "nw-community-post"}`}
-      aria-label={`Post from ${post.company?.name || post.author.name}`}
-    >
-      <header className="nw-post-author">
-        <Link
-          to={companyPath(post.company)}
-          aria-label={`Open ${post.company.name}`}
-        >
-          <CompanyLogo company={post.company} />
+  const author = (
+    <header className="nw-post-author">
+      <Link
+        to={companyPath(post.company)}
+        aria-label={`Open ${post.company.name}`}
+      >
+        <CompanyLogo company={post.company} />
+      </Link>
+      <div>
+        <Link className="nw-author" to={companyPath(post.company)}>
+          {post.company.name}
         </Link>
-        <div>
-          <Link className="nw-author" to={companyPath(post.company)}>
-            {post.company.name}
-          </Link>
-          <p>
-            <MemberName person={post.author} />
-            <span> · </span>
-            <time dateTime={post.created_at}>
-              {networkTime(post.created_at)}
-            </time>
-            {post.updated_at && post.updated_at !== post.created_at && (
-              <span> · Edited</span>
-            )}
-          </p>
-        </div>
-        <div className="nw-post-menu" ref={menuRef}>
-          <button
-            className="nw-icon"
-            onClick={() => setMenu((v) => !v)}
-            aria-label="Post options"
-            aria-expanded={menu}
-          >
-            <MoreHorizontal size={20} />
-          </button>
-          {menu && (
-            <div className="nw-menu" role="menu">
-              {post.can_edit && (
-                <>
-                  <button
-                    role="menuitem"
-                    onClick={() => actions.onNavigate(`/posts/${post.id}/edit`)}
-                  >
-                    <Pencil size={16} />
-                    Edit post
-                  </button>
-                  <button
-                    role="menuitem"
-                    disabled={!!busy}
-                    onClick={() => state("comments", !post.comments_open)}
-                  >
-                    <MessageCircle size={16} />
-                    {post.comments_open
-                      ? "Turn off comments"
-                      : "Turn on comments"}
-                  </button>
-                  {["sourcing", "available"].includes(post.kind) && (
-                    <button
-                      role="menuitem"
-                      disabled={!!busy}
-                      onClick={() =>
-                        state(
-                          "sourcing",
-                          post.sourcing_status === "open"
-                            ? post.kind === "sourcing"
-                              ? "sourced"
-                              : "unavailable"
-                            : "open",
-                        )
-                      }
-                    >
-                      <Check size={16} />
-                      {post.sourcing_status === "open"
-                        ? post.kind === "sourcing"
-                          ? "Mark as sourced"
-                          : "Mark unavailable"
-                        : "Reopen request"}
-                    </button>
-                  )}
-                </>
-              )}
-              {post.can_delete && (
+        <p>
+          <MemberName person={post.author} />
+          <span> · </span>
+          <time dateTime={post.created_at}>{networkTime(post.created_at)}</time>
+          {post.updated_at && post.updated_at !== post.created_at && (
+            <span> · Edited</span>
+          )}
+        </p>
+      </div>
+      <div className="nw-post-menu" ref={menuRef}>
+        <button
+          className="nw-icon"
+          onClick={() => setMenu((v) => !v)}
+          aria-label="Post options"
+          aria-expanded={menu}
+        >
+          <MoreHorizontal size={20} />
+        </button>
+        {menu && (
+          <div className="nw-menu" role="menu">
+            {post.can_edit && (
+              <>
                 <button
                   role="menuitem"
-                  onClick={() => actions.onNavigate(`/posts/${post.id}/delete`)}
+                  onClick={() => actions.onNavigate(`/posts/${post.id}/edit`)}
                 >
-                  <Trash2 size={16} />
-                  Delete post
+                  <Pencil size={16} />
+                  Edit post
                 </button>
-              )}
-              {!post.can_edit && (
-                <>
+                <button
+                  role="menuitem"
+                  disabled={!!busy}
+                  onClick={() => state("comments", !post.comments_open)}
+                >
+                  <MessageCircle size={16} />
+                  {post.comments_open
+                    ? "Turn off comments"
+                    : "Turn on comments"}
+                </button>
+                {["sourcing", "available"].includes(post.kind) && (
                   <button
                     role="menuitem"
                     disabled={!!busy}
-                    onClick={() => state("hide", true)}
-                  >
-                    <EyeOff size={16} />
-                    Hide this post
-                  </button>
-                  <button
-                    role="menuitem"
                     onClick={() =>
-                      actions.onNavigate(`/posts/${post.id}/report`)
+                      state(
+                        "sourcing",
+                        post.sourcing_status === "open"
+                          ? post.kind === "sourcing"
+                            ? "sourced"
+                            : "unavailable"
+                          : "open",
+                      )
                     }
                   >
-                    <Flag size={16} />
-                    Report post
+                    <Check size={16} />
+                    {post.sourcing_status === "open"
+                      ? post.kind === "sourcing"
+                        ? "Mark as sourced"
+                        : "Mark unavailable"
+                      : "Reopen request"}
                   </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
+                )}
+              </>
+            )}
+            {post.can_delete && (
+              <button
+                role="menuitem"
+                onClick={() => actions.onNavigate(`/posts/${post.id}/delete`)}
+              >
+                <Trash2 size={16} />
+                Delete post
+              </button>
+            )}
+            {!post.can_edit && (
+              <>
+                <button
+                  role="menuitem"
+                  disabled={!!busy}
+                  onClick={() => state("hide", true)}
+                >
+                  <EyeOff size={16} />
+                  Hide this post
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={() => actions.onNavigate(`/posts/${post.id}/report`)}
+                >
+                  <Flag size={16} />
+                  Report post
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      {presentation === "viewer" && onDismiss && (
+        <button
+          type="button"
+          className="company-dialog-close"
+          aria-label="Close post"
+          onClick={onDismiss}
+          autoFocus
+        >
+          <X size={20} />
+        </button>
+      )}
+    </header>
+  );
+  const copy = (
+    <>
       {post.community_id && (
         <div className="nw-post-community">
           {" "}
@@ -400,6 +415,10 @@ export function NetworkPostCard({
           </span>
         )}
       </div>
+    </>
+  );
+  const media = (
+    <>
       <NetworkMedia
         files={(post.files || []).filter((file) =>
           file.mime_type.startsWith("image/"),
@@ -423,6 +442,10 @@ export function NetworkPostCard({
           detail ? undefined : () => actions.onPost(post.id, post.company)
         }
       />
+    </>
+  );
+  const footer = (
+    <>
       {(!hasVideo || error) && (
         <footer className="nw-post-footer">
           {!hasVideo && reactions}
@@ -442,6 +465,37 @@ export function NetworkPostCard({
           )}
         </footer>
       )}
+    </>
+  );
+  if (presentation === "viewer") {
+    const hasMedia = post.files?.some((file) =>
+      /^(image|video)\//.test(file.mime_type),
+    );
+    return (
+      <article
+        className={`nw-post nw-post-detail nw-post-viewer${hasMedia ? " has-media" : ""}`}
+        aria-label={`Post from ${post.company.name}`}
+      >
+        <div className="nw-viewer-header">
+          {author}
+          {copy}
+        </div>
+        {hasMedia && <div className="nw-viewer-media">{media}</div>}
+        {!hasMedia && media}
+        {footer}
+        <div className="nw-viewer-comments">{children}</div>
+      </article>
+    );
+  }
+  return (
+    <article
+      className={`nw-post ${detail ? "nw-post-detail" : ""} ${!post.community_id ? "nw-company-post" : "nw-community-post"}`}
+      aria-label={`Post from ${post.company?.name || post.author.name}`}
+    >
+      {author}
+      {copy}
+      {media}
+      {footer}
       {!detail && viewer && commentsOpen && (
         <PostComments
           key={`${post.id}:${viewer.company?.id || "none"}`}
@@ -592,11 +646,20 @@ export function NetworkFeed({
       ) : (
         posts.map((post, index) => (
           <Fragment key={post.id}>
-            {post.project ? <WorkCarousel key={post.id} post={post} actions={actions} viewer={bootstrap.viewer}/> : <NetworkPostCard
-              post={post}
-              actions={actions}
-              viewer={bootstrap.viewer}
-            />}
+            {post.project ? (
+              <WorkCarousel
+                key={post.id}
+                post={post}
+                actions={actions}
+                viewer={bootstrap.viewer}
+              />
+            ) : (
+              <NetworkPostCard
+                post={post}
+                actions={actions}
+                viewer={bootstrap.viewer}
+              />
+            )}
             {mode === "all" &&
               !companyId &&
               index === Math.min(1, posts.length - 1) &&
