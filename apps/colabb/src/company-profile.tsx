@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import { useApp } from "./context";
-import { Avatar, Logo } from "./identity";
+import { Avatar, Logo, MemberName } from "./identity";
 import { CompanyUpdates, FollowButton, SocialStats } from "./social";
 import { CompanyReviews, Stars } from "./reviews";
 import { GoogleRating } from "./google-rating";
@@ -51,7 +51,7 @@ import { CompanyCredentials } from "./company-credentials";
 function MemberTitle({
   member,
 }: {
-  member: { id: string; name: string; title: string };
+  member: Profile["team"][number];
 }) {
   const { close, refresh } = useApp(),
     task = useAction();
@@ -956,9 +956,11 @@ export function CompanyProfileView({
             <div className="company-people">
               {data.team.map((m) => (
                 <article key={m.id}>
-                  <Avatar name={m.name} />
+                  <Avatar name={m.name} imageUrl={m.avatar_url} />
                   <div>
-                    <h3>{m.name}</h3>
+                    <h3>
+                      <MemberName person={m} />
+                    </h3>
                     <p>{m.title || "Team member"}</p>
                   </div>
                   {(editable ||
@@ -979,7 +981,7 @@ export function CompanyProfileView({
                 <Users size={28} />
                 <h3>Meet the team soon.</h3>
                 <p>
-                  People will appear here as this company invites employees.
+                  Team members appear here when they share their profile and company publicly.
                 </p>
               </div>
             )}

@@ -150,6 +150,24 @@ test("member edits their own profile and selects exactly what a visitor can see"
     await expect(
       visitor.getByRole("link", { name: /Connect on LinkedIn/ }),
     ).toHaveAttribute("href", "https://www.linkedin.com/in/alex-morgan");
+    await visitor.goto(`${baseURL}/${username}#team`);
+    const publicTeam = visitor.locator("#team");
+    await expect(publicTeam.getByRole("link", { name, exact: true }))
+      .toHaveAttribute("href", `/people/${user}`);
+    await expect(publicTeam.locator(".pp-person-avatar img"))
+      .toHaveAttribute("src", profile.photo_url);
+    for (const width of [1366, 390]) {
+      await visitor.setViewportSize({ width, height: 900 });
+      await expect(publicTeam.locator(".pp-person-avatar img")).toBeVisible();
+      expect(await publicTeam.locator("img").evaluate(
+        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+      )).toBe(true);
+      expect(await visitor.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      )).toBe(true);
+    }
+    await publicTeam.getByRole("link", { name, exact: true }).click();
+    await expect(visitor).toHaveURL(`${baseURL}/people/${user}`);
     await visitor.goto(`${baseURL}/${username}/posts/${post}`);
     await expect(
       visitor
@@ -185,6 +203,11 @@ test("member edits their own profile and selects exactly what a visitor can see"
     ).toHaveCount(0);
     await expect(visitor.locator(".nw-comment-avatar img")).toHaveCount(0);
     expect((await visitor.request.get(profile.photo_url)).status()).toBe(404);
+    await visitor.goto(`${baseURL}/${username}#team`);
+    await expect(visitor.locator("#team .pp-person")).toHaveCount(0);
+    await expect(visitor.locator("#team")).toContainText(
+      "No team members have shared a public profile yet.",
+    );
     await visitor.goto(`${baseURL}/people/${user}`);
     await expect(
       visitor.getByRole("heading", { name: "Profile unavailable" }),

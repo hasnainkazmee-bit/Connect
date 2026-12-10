@@ -113,6 +113,10 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
         assert.equal(current.profile_public, false);
         assert.equal(current.photo_public, false);
         assert.ok(current.companies.every((c) => !c.profile_public));
+        assert.deepEqual(
+          (await request(`/companies/${company}`, undefined, "")).data.team,
+          [],
+        );
         assert.equal(
           (await request(`/people/${user}`, undefined, "")).status,
           404,
@@ -250,6 +254,21 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
           assert.ok(!(key in p), key);
         assert.ok(!JSON.stringify(p).includes(second));
         assert.ok(!("role" in p.companies[0]));
+        const publicTeam = (
+          await request(`/companies/${company}`, undefined, "")
+        ).data.team;
+        assert.deepEqual(publicTeam, [{
+          id: user,
+          name: "Profile Member",
+          title: "Project manager",
+          profile_url: `/people/${user}`,
+        }]);
+        assert.deepEqual(
+          (await request(`/companies/${second}`, undefined, "")).data.team,
+          [],
+        );
+        // Team settings retain the whole roster; a public company page does not.
+        assert.equal((await request("/team")).data.length, 2);
         const html = await (
           await fetch(base + `/people/${user}`, {
             headers: { cookie: "connect_web_ui=colabb" },
@@ -287,8 +306,14 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
           .data.profile;
         assert.equal(publicView.avatar_url, current.photo_url);
         assert.equal(publicView.linkedin_url, current.linkedin_url);
+        assert.equal(
+          (await request(`/companies/${company}`, undefined, "")).data.team[0].avatar_url,
+          current.photo_url,
+        );
         await save({ photo_public: false, bio_public: false });
         assert.equal((await fetch(base + current.photo_url)).status, 404);
+        assert.ok(!("avatar_url" in
+          (await request(`/companies/${company}`, undefined, "")).data.team[0]));
         assert.equal(
           (await request(`/people/${user}`, undefined, "")).data.profile.bio,
           undefined,

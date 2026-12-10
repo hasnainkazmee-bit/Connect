@@ -12,7 +12,7 @@ import "./brand/profile.css";
 import "./network/styles.css";
 import "./network/social-first.css";
 import "./brand/social-company-workspace.css";
-import { Logo } from "./identity";
+import { Avatar, Logo, MemberName } from "./identity";
 import { useCompanyFollowing } from "./company-follow";
 import { NetworkFeed } from "./network/feed";
 import { NetworkState } from "./network/common";
@@ -1161,15 +1161,15 @@ export function ProviderProfilePage() {
                 <div className="pp-people">
                   {profile.team.map((person) => (
                     <article className="pp-person" key={person.id}>
-                      <span className="pp-person-avatar">
-                        {person.name
-                          .split(" ")
-                          .map((n) => n[0])
-                          .slice(0, 2)
-                          .join("")}
-                      </span>
+                      <Avatar
+                        name={person.name}
+                        imageUrl={person.avatar_url}
+                        className="pp-person-avatar"
+                      />
                       <div>
-                        <h3>{person.name}</h3>
+                        <h3>
+                          <MemberName person={person} />
+                        </h3>
                         {person.title && <p>{person.title}</p>}
                       </div>
                     </article>
@@ -1177,7 +1177,7 @@ export function ProviderProfilePage() {
                 </div>
               ) : (
                 <p className="job-muted">
-                  Team details haven’t been added yet.
+                  No team members have shared a public profile yet.
                 </p>
               )}
               {owner && (

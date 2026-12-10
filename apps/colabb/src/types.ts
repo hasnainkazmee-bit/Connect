@@ -1,3 +1,5 @@
+import type { MemberIdentity } from "../../api/src/shared/member-profile";
+
 export type CompanyEvent = {
   key: string;
   name: string;
@@ -119,7 +121,7 @@ export type Profile = {
   insurance?: Insurance[];
   company: Company;
   projects: Project[];
-  team: { id: string; name: string; title: string }[];
+  team: MemberIdentity[];
   relationship: Relationship;
   achievements: Achievement[];
   rating: Rating;

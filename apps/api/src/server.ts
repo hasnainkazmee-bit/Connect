@@ -367,7 +367,11 @@ app.get("/api/companies/:id", async (req, res) => {
   const [projects, team, social] = await Promise.all([
     pool.query("SELECT * FROM projects WHERE company_id=$1", [company.id]),
     pool.query(
-      "SELECT u.id,u.name,m.title FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=$1 ORDER BY u.name",
+      `SELECT member_public_identity(u.id,m.company_id) AS person
+       FROM memberships m JOIN users u ON u.id=m.user_id
+       JOIN member_profiles p ON p.user_id=u.id
+       WHERE m.company_id=$1 AND m.profile_public AND p.profile_public
+       ORDER BY u.name`,
       [company.id],
     ),
     companyFollowCounts(company.id),
@@ -417,7 +421,7 @@ app.get("/api/companies/:id", async (req, res) => {
   res.json({
     company,
     projects: projects.rows,
-    team: team.rows,
+    team: team.rows.map((row) => row.person),
     social,
     relationship,
     ...(await profileExtras(company.id)),
