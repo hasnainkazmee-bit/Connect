@@ -38,7 +38,7 @@
 .nc-btn.nc-primary {
   background: #ff6a00;
   border-color: #ff6a00;
-  color: #132630;
+  color: #fff;
 }
 .nc-btn.nc-primary:hover:not(:disabled) {
   background: #ed6200;

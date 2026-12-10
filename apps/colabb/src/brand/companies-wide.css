@@ -207,7 +207,7 @@
 }
 .cd-page.social-directory .company-wide-card .cd-view-company {
   width: 100%; min-height: 43px; border: 0; border-radius: 7px;
-  background: #ff6a00; color: #172c38;
+  background: #ff6a00; color: #fff;
   font-size: 12px; font-weight: 800;
 }
 .cd-page.social-directory .company-wide-card .cd-view-company:hover { background: #f45f00; }

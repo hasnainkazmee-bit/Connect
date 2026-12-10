@@ -40,7 +40,7 @@ const reserved = new Set([
   "administrator",
   "support",
   "help",
-  "login",
+  "login", "signin",
   "signup",
   "register",
   "mail",

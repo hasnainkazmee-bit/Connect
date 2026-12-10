@@ -98,7 +98,7 @@ export function TeamInvitePage() {
                         companies: [],
                         activeCompanyId: null,
                       });
-                      signIn("/invite/" + token, "login");
+                      signIn("/invite/" + token);
                     })
                   }
                 >
@@ -109,7 +109,7 @@ export function TeamInvitePage() {
           ) : invite.account_exists ? (
             <button
               className="button primary"
-              onClick={() => signIn("/invite/" + token, "login")}
+              onClick={() => signIn("/invite/" + token)}
             >
               Sign in to join
               <ArrowRight size={17} />
@@ -160,7 +160,7 @@ export function TeamInvitePage() {
               </form>
               <button
                 className="text-button"
-                onClick={() => signIn("/invite/" + token, "login")}
+                onClick={() => signIn("/invite/" + token)}
               >
                 Already have an account? Sign in
               </button>

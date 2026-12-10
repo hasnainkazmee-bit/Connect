@@ -86,7 +86,7 @@ export function RfpDirectory() {
   const searching = loading || q.trim() !== search;
   async function save(rfp: RfpRecord) {
     if (!session.user) {
-      signIn(`/network/rfps/${rfp.id}`, "register");
+      signIn(`/network/rfps/${rfp.id}`);
       return;
     }
     setBusy((v) => [...v, rfp.id]);
@@ -120,7 +120,7 @@ export function RfpDirectory() {
           ) : !session.user ? (
             <Button
               variant="primary"
-              onClick={() => signIn("/network/rfps/new", "register")}
+              onClick={() => signIn("/network/rfps/new")}
             >
               <Plus size={17} />
               Post an RFP
@@ -132,7 +132,7 @@ export function RfpDirectory() {
         value={tab}
         onChange={(v) => {
           if (!session.user && v !== "browse") {
-            signIn("/network/rfps", "register");
+            signIn("/network/rfps");
             return;
           }
           setTab(v);

@@ -452,7 +452,7 @@ export function PostComments({
             {!post.comments_open
               ? "Comments are turned off for this post. You can still read the discussion."
               : !viewer.id
-                ? "Sign up to join the conversation."
+                ? "Sign in to join the conversation."
                 : !viewer.email_verified
                   ? "Verify your email to join the conversation."
                   : post.community_id
@@ -466,7 +466,7 @@ export function PostComments({
                 onRequireAccount?.(`/network/posts/${id}?comments=1`)
               }
             >
-              Sign up <ArrowRight size={15} />
+              Sign in <ArrowRight size={15} />
             </button>
           )}
           {post.community_id && post.comments_open && viewer.email_verified && (

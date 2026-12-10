@@ -116,9 +116,9 @@ export function InboxHome() {
     return (
       <section className="inbox-home">
         <h1>Your conversations</h1>
-        <p>Create an account to message companies and discuss work.</p>
+        <p>Sign in to see messages and job discussions.</p>
         <button className="button primary" onClick={() => signIn("/inbox")}>
-          Sign up
+          Sign in
         </button>
       </section>
     );

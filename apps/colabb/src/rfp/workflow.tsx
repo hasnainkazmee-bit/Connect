@@ -265,8 +265,8 @@ export function QuestionsPanel({
           )}
       </Card>
       {!session.user && rfp.status === "open" && (
-        <Button onClick={() => signIn(`/network/rfps/${rfp.id}`, "register")}>
-          Sign up to ask a question
+        <Button onClick={() => signIn(`/network/rfps/${rfp.id}`)}>
+          Sign in to ask a question
         </Button>
       )}
       {!owner &&

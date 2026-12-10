@@ -505,7 +505,7 @@ export function JobsPage({ mine = false }: { mine?: boolean }) {
           <p>
             {session.user
               ? "A company profile lets you post jobs, send quotes, and manage projects."
-              : "Create an account to post jobs, send quotes, and manage invitations."}
+              : "Sign in to see your jobs, quotes, and invitations."}
           </p>
           <button
             className="jobs-button jobs-primary"
@@ -519,7 +519,7 @@ export function JobsPage({ mine = false }: { mine?: boolean }) {
               ? "Use a company account"
               : session.user
                 ? "Create company profile"
-                : "Sign up"}
+                : "Sign in"}
           </button>
         </div>
       </div>
@@ -734,7 +734,7 @@ export function JobsPage({ mine = false }: { mine?: boolean }) {
                   Keep your quotes and work in one place.
                 </p>
                 <button onClick={signIn}>
-                  Sign up
+                  Sign in
                   <ArrowRight size={16} />
                 </button>
               </>
@@ -1205,21 +1205,21 @@ function NewJobForm() {
               ? "Use a company account to post a job and receive quotes."
               : session.user
                 ? "Add your company profile to post work and receive quotes from solar professionals."
-                : "Sign up to post your job, compare quotes, and find the right company for the work."}
+                : "Sign in to post your job, compare quotes, and find the right company for the work."}
           </p>
           <button
             className="jobs-button jobs-primary"
             onClick={
               session.user && session.user.account_type !== "individual"
                 ? createCompany
-                : () => signIn(undefined, session.user ? "login" : "register")
+                : () => signIn()
             }
           >
             {session.user?.account_type === "individual"
               ? "Use a company account"
               : session.user
                 ? "Create company profile"
-                : "Sign up to post a job"}
+                : "Sign in to post a job"}
             <ArrowRight size={18} />
           </button>
           <Link className="job-access-back" to="/providers">
@@ -3085,7 +3085,7 @@ export function JobDetailPage() {
               ? "Use a company account"
               : session.user
                 ? "Create company profile"
-                : "Sign up to quote"}
+                : "Sign in to quote"}
             <ArrowRight size={16} />
           </button>
         )}
@@ -5048,7 +5048,7 @@ export function JobDetailPage() {
                     ? "Use a company account"
                     : session.user
                       ? "Create company profile"
-                      : "Sign up to quote"}{" "}
+                      : "Sign in to quote"}{" "}
                   <ArrowRight size={17} />
                 </button>
               ) : (

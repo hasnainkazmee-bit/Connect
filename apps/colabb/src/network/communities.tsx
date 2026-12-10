@@ -352,7 +352,7 @@ function MembershipButton({
     pending = c.membership?.status === "pending";
   async function action(value: "join" | "cancel" | "leave") {
     if (!session.user) {
-      signIn(`/network/communities/${c.id}`, "register");
+      signIn(`/network/communities/${c.id}`);
       return;
     }
     setBusy(true);
@@ -1046,7 +1046,7 @@ export function DiscussionRow({
           focusRequest={focusRequest}
           onNavigate={onNavigate}
           onRequireAccount={
-            !viewer.id ? (returnTo) => signIn(returnTo, "register") : undefined
+            !viewer.id ? (returnTo) => signIn(returnTo) : undefined
           }
           onCountChange={(delta) => setCount((n) => Math.max(0, n + delta))}
           onClose={() => {

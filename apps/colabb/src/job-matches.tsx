@@ -628,10 +628,7 @@ export function JobMatchesPage() {
               : "Sign in to see companies for your job and invite them to quote."}
           </p>
           {!session.user && (
-            <button
-              className="aw-button aw-primary"
-              onClick={() => signIn(undefined, "login")}
-            >
+            <button className="aw-button aw-primary" onClick={signIn}>
               Sign in
             </button>
           )}

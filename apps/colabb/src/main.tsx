@@ -74,10 +74,15 @@ import {
 } from "./types";
 import { AppContext, useApp } from "./context";
 import { Logo, Avatar } from "./identity";
-const TeamInvitePage = React.lazy(() => import("./team-invite").then(m => ({ default: m.TeamInvitePage })));
-const TeamSettingsPage = React.lazy(() => import("./team-access").then(m => ({ default: m.TeamSettingsPage })));
+const TeamInvitePage = React.lazy(() =>
+  import("./team-invite").then((m) => ({ default: m.TeamInvitePage })),
+);
+const TeamSettingsPage = React.lazy(() =>
+  import("./team-access").then((m) => ({ default: m.TeamSettingsPage })),
+);
 import { AuthExperience, Onboarding, AccountSecurity } from "./accounts";
 import { sunhubReturnTo } from "./sunhub-auth";
+import { authPath, authReturnTo } from "./auth-navigation";
 import { WebUpdateNotice } from "./app-updates";
 import { useDesktopNotifications } from "./desktop-notifications";
 import {
@@ -98,11 +103,21 @@ import {
   PersonalInbox,
   PersonalMessageButton,
 } from "./personal-messages";
-const JoinCompanyPage = React.lazy(() => import("./join-company").then(m => ({ default: m.JoinCompanyPage })));
-const Directory = React.lazy(() => import("./directory").then(m => ({ default: m.Directory })));
-const ClaimCompanyPage = React.lazy(() => import("./claim-company").then(m => ({ default: m.ClaimCompanyPage })));
-const CompanyMatches = React.lazy(() => import("./company-matches").then(m => ({ default: m.CompanyMatches })));
-const JobMatchesPage = React.lazy(() => import("./job-matches").then(m => ({ default: m.JobMatchesPage })));
+const JoinCompanyPage = React.lazy(() =>
+  import("./join-company").then((m) => ({ default: m.JoinCompanyPage })),
+);
+const Directory = React.lazy(() =>
+  import("./directory").then((m) => ({ default: m.Directory })),
+);
+const ClaimCompanyPage = React.lazy(() =>
+  import("./claim-company").then((m) => ({ default: m.ClaimCompanyPage })),
+);
+const CompanyMatches = React.lazy(() =>
+  import("./company-matches").then((m) => ({ default: m.CompanyMatches })),
+);
+const JobMatchesPage = React.lazy(() =>
+  import("./job-matches").then((m) => ({ default: m.JobMatchesPage })),
+);
 import { CompanySettings, EmployeeInvite } from "./management";
 const JobsPage = React.lazy(() =>
   import("./jobs").then((module) => ({ default: module.JobsPage })),
@@ -113,7 +128,9 @@ const NewJobPage = React.lazy(() =>
 const JobDetailPage = React.lazy(() =>
   import("./jobs").then((module) => ({ default: module.JobDetailPage })),
 );
-const InboxHome = React.lazy(() => import("./inbox").then(m => ({default:m.InboxHome})));
+const InboxHome = React.lazy(() =>
+  import("./inbox").then((m) => ({ default: m.InboxHome })),
+);
 const JobInboxPage = React.lazy(() =>
   import("./job-inbox").then((module) => ({ default: module.JobInboxPage })),
 );
@@ -126,7 +143,11 @@ const NetworkPage = React.lazy(() =>
   import("./network").then((module) => ({ default: module.NetworkPage })),
 );
 import { MarketplaceLanding, ProviderDirectory } from "./providers";
-const ProviderProfilePage = React.lazy(() => import("./provider-profile").then(m => ({ default: m.ProviderProfilePage })));
+const ProviderProfilePage = React.lazy(() =>
+  import("./provider-profile").then((m) => ({
+    default: m.ProviderProfilePage,
+  })),
+);
 import {
   DesktopPanel,
   useDesktopApp,
@@ -146,12 +167,20 @@ const CompanyProfileEditorPage = React.lazy(() =>
   })),
 );
 import { ColabbFooter } from "./brand/marketing-layout";
-const ColabbMarketing = React.lazy(() => import("./brand/marketing").then(m => ({ default: m.ColabbMarketing })));
+const ColabbMarketing = React.lazy(() =>
+  import("./brand/marketing").then((m) => ({ default: m.ColabbMarketing })),
+);
 import { BrandIcon } from "./brand/icons";
 import { HomeIcon } from "./brand/home-icon";
-const FindWork = React.lazy(() => import("./brand/find-work").then(m => ({ default: m.FindWork })));
-const ColabbCompanies = React.lazy(() => import("./brand/companies").then(m => ({ default: m.ColabbCompanies })));
-const ColabbHelp = React.lazy(() => import("./brand/help").then(m => ({ default: m.ColabbHelp })));
+const FindWork = React.lazy(() =>
+  import("./brand/find-work").then((m) => ({ default: m.FindWork })),
+);
+const ColabbCompanies = React.lazy(() =>
+  import("./brand/companies").then((m) => ({ default: m.ColabbCompanies })),
+);
+const ColabbHelp = React.lazy(() =>
+  import("./brand/help").then((m) => ({ default: m.ColabbHelp })),
+);
 import { commitStartupView, StartupPlaceholder } from "./brand/startup";
 
 const date = (s: string) =>
@@ -162,7 +191,7 @@ const time = (s: string) =>
     minute: "2-digit",
   });
 function Loading() {
-  if (hasInitialProfile()) return <ProfilePlaceholder/>;
+  if (hasInitialProfile()) return <ProfilePlaceholder />;
   return (
     <div className="loading">
       <LoaderCircle className="spin" size={22} />
@@ -249,6 +278,7 @@ function useTask() {
 }
 
 function App() {
+  const afterAuth = useRef<(() => void) | undefined>(undefined);
   const [jobSection, setJobSection] = useState<"jobs" | "mine" | null>(null);
   const [session, setSession] = useState<Session>({
       user: null,
@@ -347,20 +377,21 @@ function App() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [location.pathname]);
   useEffect(() => {
-    if (!ready || (location.pathname === "/account" && session.user)) return;
+    if (
+      !ready ||
+      location.pathname === "/signin" ||
+      location.pathname === "/signup" ||
+      (location.pathname === "/account" && session.user)
+    )
+      return;
     const code = new URLSearchParams(location.search).get("sso_error");
     if (!code) return;
     const returnTo = sunhubReturnTo(
       location.pathname + location.search + location.hash,
     );
-    setModal(
-      <AuthModal
-        initialMode="login"
-        sunhubErrorCode={code}
-        returnTo={returnTo}
-      />,
-    );
-    navigate(returnTo, { replace: true });
+    const target = new URL(authPath("login", returnTo), window.location.origin);
+    target.searchParams.set("sso_error", code);
+    navigate(target.pathname + target.search, { replace: true });
   }, [
     ready,
     location.pathname,
@@ -372,20 +403,27 @@ function App() {
   const auth = (
     after?: () => void,
     returnTo?: string,
-    mode: "login" | "register" = session.user ? "login" : "register",
+    mode: "login" | "register" = "login",
   ) => {
     if (sessionExpired) {
       setReauthenticate(true);
       return;
     }
     const source = pageNavigation.active?.background || location;
-    // Capture the real destination before opening the temporary action page.
+    // Keep the destination through switching modes and refreshing the auth page.
     const destination = sunhubReturnTo(
       returnTo ?? source.pathname + source.search + source.hash,
     );
-    setModal(
-      <AuthModal after={after} returnTo={destination} initialMode={mode} />,
-    );
+    pageNavigation.requestLeave(() => {
+      afterAuth.current = after;
+      navigate(authPath(mode, destination), {
+        state: {
+          authBackTo: authReturnTo(
+            source.pathname + source.search + source.hash,
+          ),
+        },
+      });
+    });
   };
   const incompleteAccount =
     session.user &&
@@ -754,7 +792,7 @@ function App() {
                       onClick={(event) => {
                         if (!session.user) {
                           event.preventDefault();
-                          auth(undefined, "/jobs/new", "register");
+                          auth(undefined, "/jobs/new");
                         }
                       }}
                     >
@@ -768,10 +806,10 @@ function App() {
                   <AccountDropdown />
                 ) : (
                   <button
-                    className="jobs-button jobs-primary header-sign-up"
-                    onClick={() => auth(undefined, undefined, "register")}
+                    className="jobs-button jobs-primary header-sign-in"
+                    onClick={() => auth()}
                   >
-                    Sign up
+                    Sign in
                   </button>
                 )}
               </div>
@@ -940,17 +978,40 @@ function App() {
                   session.user ? (
                     <AccountSecurity />
                   ) : (
-                    <AuthModal
-                      key={location.search}
-                      initialMode={
+                    <Navigate
+                      to={authPath(
                         new URLSearchParams(location.search).get("mode") ===
-                        "login"
-                          ? "login"
-                          : "register"
-                      }
-                      returnTo="/network"
+                          "register"
+                          ? "register"
+                          : "login",
+                      )}
+                      replace
                     />
                   )
+                }
+              />
+              <Route
+                path="/signin"
+                element={
+                  <AuthPage
+                    after={() => {
+                      const complete = afterAuth.current;
+                      afterAuth.current = undefined;
+                      complete?.();
+                    }}
+                  />
+                }
+              />
+              <Route
+                path="/signup"
+                element={
+                  <AuthPage
+                    after={() => {
+                      const complete = afterAuth.current;
+                      afterAuth.current = undefined;
+                      complete?.();
+                    }}
+                  />
                 }
               />
               <Route
@@ -1284,17 +1345,14 @@ function Protected({
   children: ReactNode;
   allowIndividual?: boolean;
 }) {
-  const { session, company, open } = useApp();
+  const { session, company, signIn } = useApp();
   if (!session.user)
     return (
       <Empty
         title="Your company’s next chapter starts here."
         action={
-          <button
-            className="button primary"
-            onClick={() => open(<AuthModal />)}
-          >
-            Sign up to continue
+          <button className="button primary" onClick={() => signIn()}>
+            Sign in to continue
           </button>
         }
       >
@@ -1333,43 +1391,37 @@ function Protected({
     );
   return children;
 }
-function AuthModal({
-  after,
-  initialMode = "register",
-  returnTo,
-  sunhubErrorCode,
-}: {
-  after?: () => void;
-  initialMode?: "login" | "register";
-  returnTo?: string;
-  sunhubErrorCode?: string;
-}) {
-  const { setSession, close, refresh } = useApp();
-  const navigate = useNavigate(),
-    location = useLocation();
+function AuthPage({ after }: { after?: () => void }) {
+  const { session, setSession, refresh } = useApp();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const query = new URLSearchParams(location.search);
+  const destination = authReturnTo(query.get("returnTo"));
+  const backTo = authReturnTo(
+    (location.state as { authBackTo?: string } | null)?.authBackTo,
+  );
+  const mode = location.pathname === "/signup" ? "register" : "login";
+  if (session.user) return <Navigate to={destination} replace />;
   return (
-    <AuthExperience
-      initialMode={initialMode}
-      returnTo={returnTo}
-      sunhubErrorCode={sunhubErrorCode}
-      onSuccess={(value) => {
-        setSession(value);
-        refresh();
-        const destination = returnTo ? sunhubReturnTo(returnTo) : null;
-        const source = (location.state as { returnTo?: string } | null)
-          ?.returnTo;
-        // Auth can start on a profile but continue in a different workflow.
-        // Preserve the full-page back behavior when returning to its source.
-        if (
-          destination &&
-          !/^\/actions(?:\/|$)/.test(destination) &&
-          destination !== source
-        )
+    <FullPage back={() => navigate(backTo, { replace: true })}>
+      <AuthExperience
+        initialMode={mode}
+        returnTo={destination}
+        sunhubErrorCode={query.get("sso_error") || ""}
+        onModeChange={(nextMode) =>
+          navigate(authPath(nextMode, destination), {
+            replace: true,
+            state: location.state,
+          })
+        }
+        onSuccess={(value) => {
+          setSession(value);
+          refresh();
           navigate(destination, { replace: true });
-        else close();
-        after?.();
-      }}
-    />
+          after?.();
+        }}
+      />
+    </FullPage>
   );
 }
 function LegacyInboxRedirect({ requests = false }: { requests?: boolean }) {
@@ -1448,7 +1500,7 @@ function CompanyCard({
 }
 
 function ColabbButton({ profile }: { profile: Profile }) {
-  const { session, company, admin, open } = useApp();
+  const { session, company, admin, open, signIn } = useApp();
   const navigate = useNavigate();
   const { relationship: r, company: c } = profile;
   if (c.listing_status === "unclaimed")
@@ -1510,7 +1562,7 @@ function ColabbButton({ profile }: { profile: Profile }) {
       className="button primary"
       onClick={() => {
         if (!session.user) {
-          open(<AuthModal after={() => navigate("/company/" + c.slug)} />);
+          signIn("/company/" + c.slug);
           return;
         }
         if (!company) {
@@ -1605,14 +1657,12 @@ function CompanySetupPage() {
     return (
       <div className="team-standalone">
         <h1>Find your team on Colabb.</h1>
-        <p>
-          Create an account to find your company and request to join its team.
-        </p>
+        <p>Sign in to find your company and request to join its team.</p>
         <button
           className="button primary"
           onClick={() => signIn(location.pathname + location.search)}
         >
-          Sign up
+          Sign in
         </button>
       </div>
     );

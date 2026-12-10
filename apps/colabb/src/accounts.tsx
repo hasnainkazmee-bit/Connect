@@ -173,12 +173,14 @@ function AccountContext({ returning }: { returning: boolean }) {
 export function AuthExperience({
   initialMode = "login",
   onSuccess,
+  onModeChange,
   companyOnly = false,
   returnTo,
   sunhubErrorCode = "",
 }: {
   initialMode?: "login" | "register";
   onSuccess: (session: Session) => void;
+  onModeChange?: (mode: "login" | "register") => void;
   companyOnly?: boolean;
   returnTo?: string;
   sunhubErrorCode?: string;
@@ -193,7 +195,11 @@ export function AuthExperience({
     "company",
   );
   const task = useAction();
-  const sunhubEnabled = useSunhubAuth();
+  useEffect(() => {
+    setMode(initialMode);
+    task.setError("");
+    setNotice("");
+  }, [initialMode]);
   useEffect(() => {
     const id = location.hash.slice(1);
     if (id === "notifications" || id === "updates")
@@ -204,15 +210,12 @@ export function AuthExperience({
   const [sunhubError, setSunhubError] = useState(
     sunhubErrorCode ? sunhubAuthError(sunhubErrorCode) : "",
   );
-  const sunhubPopup = useSunhubPopup({ onSuccess });
-  useEffect(() => {
-    if (sunhubPopup.pending) setSunhubError("");
-  }, [sunhubPopup.pending]);
   const destination = sunhubReturnTo(returnTo);
   const forCompany =
     companyOnly || /^\/(claim|invite|join)(?:\/|$)/.test(destination);
   const change = (value: typeof mode) => {
     setMode(value);
+    if (value === "login" || value === "register") onModeChange?.(value);
     task.setError("");
     setNotice("");
     setSunhubError("");
@@ -256,11 +259,11 @@ export function AuthExperience({
       {sunhubError && <ErrorMessage message={sunhubError} />}
       <form
         className="account-form"
-        aria-busy={task.busy || sunhubPopup.pending}
+        aria-busy={task.busy}
         key={mode}
         onSubmit={(e) => {
           e.preventDefault();
-          if (sunhubPopup.pending) return;
+          if (task.busy) return;
           const data = Object.fromEntries(new FormData(e.currentTarget));
           void task.run(async () => {
             if (mode === "forgot") {
@@ -283,7 +286,7 @@ export function AuthExperience({
         }}
       >
         {mode === "register" && !forCompany && (
-          <fieldset className="account-type" disabled={sunhubPopup.pending}>
+          <fieldset className="account-type" disabled={task.busy}>
             <legend>I’m here as</legend>
             <div>
               <button
@@ -361,7 +364,7 @@ export function AuthExperience({
           <button
             className="account-link forgot-link"
             type="button"
-            disabled={sunhubPopup.pending}
+            disabled={task.busy}
             onClick={() => change("forgot")}
           >
             Forgot password?
@@ -374,10 +377,7 @@ export function AuthExperience({
           </div>
         )}
         <ErrorMessage message={task.error} />
-        <button
-          className="account-primary"
-          disabled={task.busy || sunhubPopup.pending}
-        >
+        <button className="account-primary" disabled={task.busy}>
           {task.busy
             ? "Just a moment…"
             : mode === "login"
@@ -395,7 +395,7 @@ export function AuthExperience({
           {mode === "login" ? "New to Colabb?" : "Already have an account?"}{" "}
           <button
             className="account-link"
-            disabled={sunhubPopup.pending}
+            disabled={task.busy}
             onClick={() => change(mode === "login" ? "register" : "login")}
           >
             {mode === "login" ? "Create an account" : "Sign in"}
@@ -409,31 +409,6 @@ export function AuthExperience({
           <ArrowLeft size={15} />
           Back to sign in
         </button>
-      )}
-      {sunhubEnabled && (mode === "login" || mode === "register") && (
-        <div className="sunhub-auth-options">
-          <div className="sunhub-auth-divider">or</div>
-          {!sunhubPopup.pending && (
-            <>
-              <SunhubAuthLink
-                intent="login"
-                accountType={forCompany ? "company" : accountType}
-                returnTo={destination}
-                disabled={task.busy || sunhubPopup.pending}
-                popup={sunhubPopup}
-              />
-              <SunhubAuthLink
-                intent="signup"
-                accountType={forCompany ? "company" : accountType}
-                returnTo={destination}
-                disabled={task.busy || sunhubPopup.pending}
-                popup={sunhubPopup}
-                subtle
-              />
-            </>
-          )}
-          <SunhubPopupStatus popup={sunhubPopup} />
-        </div>
       )}
       <div className="account-footnote">
         <ShieldCheck size={15} />

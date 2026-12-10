@@ -337,7 +337,7 @@
   border-radius: 100px;
   border: 0;
   background: var(--orange);
-  color: var(--ink);
+  color: #fff;
   font-size: 14px;
   font-weight: 750;
 }
@@ -586,7 +586,7 @@
   padding: 13px 18px;
   border-radius: 100px;
   background: var(--orange, #ff6a00);
-  color: var(--ink);
+  color: #fff;
   font-size: 14px;
   font-weight: 750;
   line-height: 1.5;

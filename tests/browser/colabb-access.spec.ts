@@ -15,21 +15,30 @@ test.describe("Colabb access and interface selection", () => {
     { width: 1440, height: 1000 },
     { width: 390, height: 844 },
   ]) {
-    test(`guest entry defaults to sign-up and keeps returning-user sign-in at ${viewport.width}px`, async ({
+    test(`sign-in and signup have stable, scrollable URLs at ${viewport.width}px`, async ({
       page,
     }) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize({ ...viewport, height: 640 });
       for (const path of ["/network", "/inbox", "/jobs/mine"]) {
         await page.goto(path);
-        const signUp =
+        const entry =
           path === "/network"
-            ? page
-                .getByRole("banner")
-                .getByRole("button", { name: "Sign up", exact: true })
-            : page
-                .getByRole("main")
-                .getByRole("button", { name: "Sign up", exact: true });
-        await signUp.click();
+            ? page.getByRole("banner")
+            : page.getByRole("main");
+        await entry
+          .getByRole("button", { name: "Sign in", exact: true })
+          .click();
+        await expect(page).toHaveURL(/\/signin(?:\?|$)/);
+        await expect(
+          page.getByRole("heading", { name: "Welcome back.", exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByLabel("Password", { exact: true }),
+        ).toHaveAttribute("autocomplete", "current-password");
+        await page
+          .getByRole("button", { name: "Create an account", exact: true })
+          .click();
+        await expect(page).toHaveURL(/\/signup(?:\?|$)/);
         await expect(
           page.getByRole("heading", {
             name: "Create your account.",
@@ -42,34 +51,57 @@ test.describe("Colabb access and interface selection", () => {
         await expect(
           page.getByLabel("Password", { exact: true }),
         ).toHaveAttribute("autocomplete", "new-password");
-        await page
-          .locator(".account-switch")
-          .getByRole("button", { name: "Sign in", exact: true })
-          .click();
+        await page.reload();
         await expect(
-          page.getByRole("heading", { name: "Welcome back.", exact: true }),
+          page.getByRole("heading", {
+            name: "Create your account.",
+            exact: true,
+          }),
         ).toBeVisible();
         await expect(
-          page.getByLabel("Password", { exact: true }),
-        ).toHaveAttribute("autocomplete", "current-password");
-        await page.getByRole("button", { name: "Back", exact: true }).click();
-        await expect(page).toHaveURL(new RegExp(path + "$"));
+          page.getByRole("link", { name: /(?:sign in|sign up) with sunhub/i }),
+        ).toHaveCount(0);
+        expect(
+          await page.evaluate(() => getComputedStyle(document.body).overflowY),
+        ).not.toBe("hidden");
+        await expect(page.locator("#root")).not.toHaveAttribute("inert", "");
+        const submit = page.getByRole("button", {
+          name: "Create account",
+          exact: true,
+        });
+        const scrollDistance = await submit.evaluate((el) =>
+          Math.max(0, el.getBoundingClientRect().bottom - innerHeight * 0.65),
+        );
+        await page.mouse.wheel(0, scrollDistance);
+        await expect(submit).toBeInViewport();
+        await expect(submit).toHaveCSS("color", "rgb(255, 255, 255)");
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,
           ),
         ).toBe(true);
+        await page
+          .locator(".account-switch")
+          .getByRole("button", { name: "Sign in", exact: true })
+          .click();
+        await expect(page).toHaveURL(/\/signin(?:\?|$)/);
+        await page.getByRole("button", { name: "Back", exact: true }).click();
+        await expect(page).toHaveURL(new RegExp(path + "$"));
       }
-      await page.goto("/account");
+      for (const path of ["/signin", "/account", "/account?mode=login"]) {
+        await page.goto(path);
+        await expect(page).toHaveURL(/\/signin$/);
+        await expect(
+          page.getByRole("heading", { name: "Welcome back.", exact: true }),
+        ).toBeVisible();
+      }
+      await page.goto("/account?mode=register");
+      await expect(page).toHaveURL(/\/signup$/);
       await expect(
         page.getByRole("heading", {
           name: "Create your account.",
           exact: true,
         }),
-      ).toBeVisible();
-      await page.goto("/account?mode=login");
-      await expect(
-        page.getByRole("heading", { name: "Welcome back.", exact: true }),
       ).toBeVisible();
     });
 
@@ -104,7 +136,7 @@ test.describe("Colabb access and interface selection", () => {
       await expect(
         page
           .getByRole("banner")
-          .getByRole("button", { name: "Sign up", exact: true }),
+          .getByRole("button", { name: "Sign in", exact: true }),
       ).toBeVisible();
       await expect(
         page.getByRole("heading", { name: /Find the company.*your job needs/ }),
@@ -114,7 +146,7 @@ test.describe("Colabb access and interface selection", () => {
         .getByRole("link", { name: "Post a job", exact: true })
         .click();
       const welcome = page.getByRole("heading", {
-        name: "Create your account.",
+        name: "Welcome back.",
         exact: true,
       });
       await expect(welcome).toBeVisible();
@@ -129,10 +161,10 @@ test.describe("Colabb access and interface selection", () => {
       await expect(page).toHaveURL(/\/jobs\/new$/);
       await expect(gate).toBeVisible();
       await page
-        .getByRole("button", { name: "Sign up to post a job", exact: true })
+        .getByRole("button", { name: "Sign in to post a job", exact: true })
         .click();
       await expect(welcome).toBeVisible();
-      await expect(page).toHaveURL(/\/actions\/[a-f0-9-]+$/);
+      await expect(page).toHaveURL(/\/signin\?returnTo=%2Fjobs%2Fnew$/);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(gate).not.toBeVisible();
 
@@ -142,13 +174,9 @@ test.describe("Colabb access and interface selection", () => {
       await expect(welcome).not.toBeVisible();
 
       await page
-        .getByRole("button", { name: "Sign up to post a job", exact: true })
+        .getByRole("button", { name: "Sign in to post a job", exact: true })
         .click();
       await expect(welcome).toBeVisible();
-      await page
-        .locator(".account-switch")
-        .getByRole("button", { name: "Sign in", exact: true })
-        .click();
       await page.getByLabel("Email address", { exact: true }).fill(email);
       await page.getByLabel("Password", { exact: true }).fill(password);
       await page
@@ -167,6 +195,60 @@ test.describe("Colabb access and interface selection", () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test("a new member can register on signup and keep the selected destination", async ({
+    page,
+  }) => {
+    const email = `auth-page-${randomUUID()}@example.test`;
+    await page.goto("/signup?returnTo=%2Fproviders");
+    await expect(page.locator("#root")).not.toHaveAttribute("inert", "");
+    await expect(page.locator("#colabb-startup")).toHaveCount(0);
+    await page
+      .getByLabel("Your name", { exact: true })
+      .fill("Auth Page Member");
+    await page.getByLabel("Email address", { exact: true }).fill(email);
+    await page
+      .getByLabel("Password", { exact: true })
+      .fill("ColabbAuthPage123!");
+    await page
+      .getByRole("button", { name: "Create account", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/providers$/);
+    const session = await (await page.request.get("/api/session")).json();
+    expect(session.user.email).toBe(email);
+    expect(session.user.account_type).toBe("company");
+    expect(
+      await page.evaluate(() => getComputedStyle(document.body).overflowY),
+    ).not.toBe("hidden");
+  });
+
+  test("auth documents are public, noindex and cannot resume on an external host", async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    for (const path of ["/signin", "/signup"]) {
+      const response = await request.get(path);
+      expect(response.status()).toBe(200);
+      expect(response.headers()["x-robots-tag"]).toBe("noindex,follow");
+      expect(await response.text()).toContain(`href="${baseURL}${path}"`);
+    }
+    for (const returnTo of [
+      "https://connect.sunhubapp.com/network",
+      "//evil.example",
+      "/signin",
+      "/signup",
+      "/actions/expired",
+    ]) {
+      await page.goto("/signin?" + new URLSearchParams({ returnTo }));
+      await page
+        .getByRole("button", { name: "Create an account", exact: true })
+        .click();
+      await expect(page).toHaveURL(baseURL + "/signup");
+      await page.getByRole("button", { name: "Back", exact: true }).click();
+      await expect(page).toHaveURL(baseURL + "/network");
+    }
+  });
 
   test("legacy company updates stay in Connect while Colabb links to its new Network", async ({
     page,
@@ -283,7 +365,7 @@ test.describe("Colabb access and interface selection", () => {
     await expect(
       page
         .getByRole("banner")
-        .getByRole("button", { name: "Sign up", exact: true }),
+        .getByRole("button", { name: "Sign in", exact: true }),
     ).toBeVisible();
     await expect(connectHome).toHaveCount(0);
     await expect(
@@ -294,7 +376,7 @@ test.describe("Colabb access and interface selection", () => {
     await expect(
       page
         .getByRole("banner")
-        .getByRole("button", { name: "Sign up", exact: true }),
+        .getByRole("button", { name: "Sign in", exact: true }),
     ).toBeVisible();
     expect(errors).toEqual([]);
   });

@@ -13,7 +13,7 @@ export type Context = {
   toast: (s: string) => void;
   leave: (action: () => void | Promise<void>) => void;
   admin: boolean;
-  // Guest entry starts with registration; returning-user links request login.
+  // Sign in is the default; explicit account-creation links request registration.
   signIn: (returnTo?: unknown, mode?: "login" | "register") => void;
   createCompany: () => void;
 };

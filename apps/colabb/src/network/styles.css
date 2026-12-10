@@ -1,8 +1,8 @@
 /* Network is its own approved Colabb workspace. The application header remains shared. */
-body.nw-enabled {
+body.nw-enabled:not(:has(.app-route-container[hidden])) {
   overflow: hidden;
 }
-body.nw-enabled .app-main {
+body.nw-enabled:not(:has(.app-route-container[hidden])) .app-main {
   height: calc(100dvh - var(--nw-header-height, 88px));
   min-height: 0;
   overflow: hidden;
@@ -10,7 +10,7 @@ body.nw-enabled .app-main {
   width: 100%;
   max-width: none;
 }
-body.nw-enabled .app-route-container {
+body.nw-enabled:not(:has(.app-route-container[hidden])) .app-route-container {
   height: 100%;
   min-height: 0;
 }
@@ -188,7 +188,7 @@ body.nw-enabled .app-route-container {
 .nw-button.nw-primary {
   background: var(--nw-orange);
   border-color: var(--nw-orange);
-  color: var(--nw-ink);
+  color: #fff;
 }
 .nw-button.nw-primary:hover:not(:disabled) {
   background: #f26400;

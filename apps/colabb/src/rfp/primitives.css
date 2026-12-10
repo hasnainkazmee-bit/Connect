@@ -37,7 +37,7 @@
 .rfp-root .btn.primary {
   background: var(--orange);
   border-color: var(--orange);
-  color: var(--ink);
+  color: #fff;
 }
 .rfp-root .btn.quiet {
   background: transparent;

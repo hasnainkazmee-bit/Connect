@@ -42,7 +42,7 @@ export function ColabbMarketing({page="home"}:{page?:string}){
   else if(a==="marketing-jobs")navigate("/jobs");
   else if(a==="marketing-need-companies"||a==="marketing-profile")navigate("/providers?trade="+encodeURIComponent(({electrical:"Electrical",crew:"Crews",testing:"Inspection",equipment:"Equipment",maintenance:"Service"} as Record<string,string>)[v]||"Electrical"));
   else if(a==="marketing-start")navigate(v==="post-job"?"/jobs/new":"/claim");
-  else if(a==="marketing-signup")app.signIn(v||undefined,"register");
+  else if(a==="marketing-signin")app.signIn(v||undefined);
   else if(a==="marketing-support")navigate("/help/"+v);
  }
  return <><div ref={root} className="colabb-marketing" onClick={action} dangerouslySetInnerHTML={{__html:html}}/>{previewSlot&&previewVisible&&createPortal(<Suspense fallback={null}><NetworkMarketingPreview kind={previewSlot.dataset.networkPreview} onEnter={enterNetwork}/></Suspense>,previewSlot)}<ColabbFooter/></>;

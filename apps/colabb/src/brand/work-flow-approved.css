@@ -34,7 +34,7 @@
 .aw-flow .jobs-primary {
   background: #ff6a00;
   border-color: #ff6a00;
-  color: #18242c;
+  color: #fff;
 }
 .aw-flow input:not([type="checkbox"]):not([type="radio"]),
 .aw-flow select,

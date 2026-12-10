@@ -56,6 +56,8 @@ const marketing: Record<
   },
 };
 const privateRoots = new Set([
+  "signin",
+  "signup",
   "account",
   "claim",
   "settings",
@@ -352,9 +354,14 @@ export async function resolvePublicPage(
         ? "RFPs | Colabb"
         : parts[0] === "network"
           ? "Network | Colabb"
-          : "Your account | Colabb";
-    r.content =
-      '<section class="seo-page"><h1>Join Colabb</h1><p>Create an account to connect with companies and manage your work.</p><a href="/account">Sign up</a></section>';
+          : parts[0] === "signin"
+            ? "Sign in | Colabb"
+            : parts[0] === "signup"
+              ? "Create your account | Colabb"
+              : "Your account | Colabb";
+    r.content = parts[0] === "signup"
+      ? '<section class="seo-page"><h1>Create your account</h1><p>Join Colabb to connect with companies and manage your work.</p><a href="/signin">Already have an account? Sign in</a></section>'
+      : '<section class="seo-page"><h1>Sign in to Colabb</h1><p>Connect with companies and manage your work.</p><a href="/signup">Create an account</a></section>';
     return r;
   }
   if (parts[0] === "jobs" && parts[1] !== "companies") {
@@ -514,7 +521,7 @@ function metadataHTML(m: PublicMetadata, nonce: string) {
   );
 }
 const shell = (content: string) =>
-  `<header class="mk-header"><div class="mk-header-inner"><a class="mk-brand" href="/" aria-label="Colabb home"><img src="/brand/marks/lockup-nav.svg" alt="Colabb" width="349" height="52"/></a><nav class="mk-nav" aria-label="Main navigation"><span class="colabb-nav-side"><a href="/jobs">Jobs</a><a href="/jobs/mine">My jobs</a></span><a href="/network" class="colabb-home-link" aria-label="Home" title="Home"><svg class="colabb-home-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="colabb-home-outline" d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="colabb-home-solid" d="M10.709 2.472a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528z"/></svg></a><span class="colabb-nav-side"><a href="/providers">Companies</a><a href="/inbox">Inbox</a></span></nav><div class="mk-header-actions"><a class="mk-btn" href="/jobs/new">Post a job</a><a class="mk-btn mk-primary" href="/account">Sign up</a></div></div></header><main class="app-main">${content}</main><footer class="seo-footer"><a href="/services">Browse services and locations</a><a href="/help">Help</a><a href="/help/privacy">Privacy</a><a href="/our-story">A Sunhub company</a></footer>`;
+  `<header class="mk-header"><div class="mk-header-inner"><a class="mk-brand" href="/" aria-label="Colabb home"><img src="/brand/marks/lockup-nav.svg" alt="Colabb" width="349" height="52"/></a><nav class="mk-nav" aria-label="Main navigation"><span class="colabb-nav-side"><a href="/jobs">Jobs</a><a href="/jobs/mine">My jobs</a></span><a href="/network" class="colabb-home-link" aria-label="Home" title="Home"><svg class="colabb-home-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="colabb-home-outline" d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="colabb-home-solid" d="M10.709 2.472a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528z"/></svg></a><span class="colabb-nav-side"><a href="/providers">Companies</a><a href="/inbox">Inbox</a></span></nav><div class="mk-header-actions"><a class="mk-btn" href="/jobs/new">Post a job</a><a class="mk-btn mk-primary" href="/signin">Sign in</a></div></div></header><main class="app-main">${content}</main><footer class="seo-footer"><a href="/services">Browse services and locations</a><a href="/help">Help</a><a href="/help/privacy">Privacy</a><a href="/our-story">A Sunhub company</a></footer>`;
 export function publicSEOApi() {
   const router = Router();
   router.get("/public-page", async (req, res) => {
@@ -574,6 +581,8 @@ export function colabbSEO() {
           "Allow: /api/jobs$",
           "Allow: /api/jobs?",
           "Disallow: /account",
+          "Disallow: /signin",
+          "Disallow: /signup",
           "Disallow: /claim",
           "Disallow: /settings",
           "Disallow: /messages",

@@ -31,14 +31,14 @@ test.describe("Colabb document startup", () => {
       bundle.resolve();
       await expect(page.locator("#colabb-startup")).toHaveCount(0);
       await expect(page.getByRole("main", { name: "Network content", exact: true })).toBeVisible();
-      await expect(page.getByRole("banner").getByRole("button", { name: "Sign up", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
       await expect(page.locator("#root")).not.toHaveAttribute("inert", "");
       expect(errors).toEqual([]);
       await page.screenshot({ path: info.outputPath(`ready-${width}.png`), animations: "disabled" });
       // A normal refresh uses the same readiness handoff, without a minimum display time.
       await page.reload();
       await expect(page.locator("#colabb-startup")).toHaveCount(0);
-      await expect(page.getByRole("banner").getByRole("button", { name: "Sign up", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     });
   }
 
@@ -67,7 +67,7 @@ test.describe("Colabb document startup", () => {
     await expect(page.locator("#colabb-startup")).toHaveCount(0);
     await expect(page.locator("#root")).not.toHaveAttribute("inert", "");
     await expect(page.getByRole("searchbox", { name: "Company or service" })).toBeVisible();
-    await expect(page.getByRole("banner").getByRole("button", { name: "Sign up", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     providers.resolve();
     await expect(page.locator("#colabb-startup")).toHaveCount(0);
     await expect(page.locator(".cd-company").first()).toBeVisible();
@@ -93,7 +93,7 @@ test.describe("Colabb document startup", () => {
       else await route.continue();
     });
     await page.goto("/");
-    await expect(page.getByRole("banner").getByRole("button", { name: "Sign up", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     expect(attempts).toBe(2);
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.locator("#colabb-startup")).toHaveCount(0);
@@ -154,7 +154,7 @@ test.describe("Colabb document startup", () => {
     await expect(page.locator("#colabb-startup")).toHaveCount(0);
     session.resolve();
     await expect(page.getByRole("main", { name: "Network content", exact: true })).toBeVisible();
-    await expect(page.getByRole("banner").getByRole("button", { name: "Sign up", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 

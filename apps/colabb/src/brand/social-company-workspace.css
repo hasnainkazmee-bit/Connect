@@ -497,7 +497,7 @@
 .social-inbox .inbox-compose-field { flex:1; border:1px solid #e2e3e4; background:#f6f6f6; border-radius:10px; min-width:0; }
 .social-inbox .inbox-compose-field textarea,.social-inbox .cmi-compose-row textarea { min-height:46px; max-height:120px; height:46px; background:#f6f6f6; border-radius:10px; resize:none; font-size:13px; padding:13px 14px; }
 .social-inbox .inbox-compose-field textarea { padding-right:40px; }
-.social-inbox .social-message-send,.social-inbox .cmi-send { width:44px; height:44px; min-width:44px; min-height:44px; display:grid; place-items:center; background:#ff6a00; color:#1b2e38; border:0; border-radius:10px; padding:0; flex:none; }
+.social-inbox .social-message-send,.social-inbox .cmi-send { width:44px; height:44px; min-width:44px; min-height:44px; display:grid; place-items:center; background:#ff6a00; color:#fff; border:0; border-radius:10px; padding:0; flex:none; }
 .social-inbox .social-message-send:disabled { opacity:.45; cursor:default; }
 .social-inbox .social-message-send>span { display:none; }
 .social-inbox .inbox-emoji-button { width:32px; height:40px; top:auto; bottom:3px; right:5px; }

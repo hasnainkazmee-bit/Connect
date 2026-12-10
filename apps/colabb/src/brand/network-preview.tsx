@@ -143,8 +143,8 @@ export function NetworkMarketingPreview({
       )}
       <p className="mx-app-preview-note">
         {kind === "communities"
-          ? "Hosts choose the topics, post types and fields. Sign up to join real discussions."
-          : "Try liking or saving this example. Sign up to follow companies and join the conversation."}
+          ? "Hosts choose the topics, post types and fields. Sign in to join real discussions."
+          : "Try liking or saving this example. Sign in to follow companies and join the conversation."}
       </p>
     </div>
   );

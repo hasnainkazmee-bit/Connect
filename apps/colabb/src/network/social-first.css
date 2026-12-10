@@ -23,7 +23,7 @@
 .nw-root .nc-primary {
   background: #ff6a00;
   border-color: #ff6a00;
-  color: #172c38;
+  color: #fff;
 }
 .nw-workspace,
 .nw-feed-workspace {
@@ -941,7 +941,7 @@
 }
 
 /* Approved frontend composition: the same shell and components at every route. */
-body.nw-enabled .app-main {
+body.nw-enabled:not(:has(.app-route-container[hidden])) .app-main {
   height: calc(
     100dvh - var(--app-header-height, 76px) -
       var(--social-bottom-nav-height, 0px)

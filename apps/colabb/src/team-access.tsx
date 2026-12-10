@@ -344,7 +344,7 @@ export function TeamSettingsPage() {
           <p>Sign in to your company account to continue.</p>
           <button
             className="button primary"
-            onClick={() => signIn(location.pathname + location.search, "login")}
+            onClick={() => signIn(location.pathname + location.search)}
           >
             Sign in
           </button>

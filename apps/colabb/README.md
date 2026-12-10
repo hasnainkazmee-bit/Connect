@@ -19,6 +19,14 @@ and data as Connect.
 - No `apps/web` imports. Reused controllers enforce existing API rules and role
   permissions; their visual styles are defined independently here.
 - Existing installed Connect clients continue using the preserved interface.
+- Signed-out access defaults to `/signin`; `/signup` opens registration. These
+  are reloadable routes with a validated local `returnTo`, not temporary action
+  pages. `/account` remains account settings for signed-in users and redirects
+  guests to sign-in. Public auth forms use Colabb email/password authentication;
+  existing account linking and native SSO endpoints remain available.
+- Browser documents on the configured legacy origin redirect to `APP_ORIGIN`.
+  Installed clients, retained Connect UI, API callbacks and asset requests keep
+  their existing origin behavior.
 
 ## Run and build
 

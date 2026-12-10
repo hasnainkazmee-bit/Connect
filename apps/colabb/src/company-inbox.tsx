@@ -203,7 +203,7 @@ export function CompanyInboxPage() {
         <p>
           {session.user
             ? "Company messages are shared with your team. Choose or set up a company to continue."
-            : "Create an account to introduce your company and start a conversation."}
+            : "Sign in to introduce your company and start a conversation."}
         </p>
         {!session.user ? (
           <button
@@ -212,7 +212,7 @@ export function CompanyInboxPage() {
               signIn(`/inbox/companies${params.size ? `?${params}` : ""}`)
             }
           >
-            Sign up to message
+            Sign in to message
           </button>
         ) : session.user.account_type !== "individual" ? (
           <button className="cmi-primary" onClick={createCompany}>

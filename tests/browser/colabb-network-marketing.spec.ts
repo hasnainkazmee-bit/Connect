@@ -12,7 +12,7 @@ for (const viewport of [
   { width: 1440, height: 1000 },
   { width: 390, height: 844 },
 ]) {
-  test(`visitors read posts and comments, and sign up only to participate at ${viewport.width}px`, async ({
+  test(`visitors read posts and comments, and sign in only to participate at ${viewport.width}px`, async ({
     page,
     request,
     baseURL,
@@ -55,7 +55,7 @@ for (const viewport of [
     await expect(card.getByText(comment, { exact: true })).toBeVisible();
     await expect(card.getByRole("textbox")).toHaveCount(0);
     await expect(
-      card.getByRole("button", { name: "Sign up", exact: true }),
+      card.getByRole("button", { name: "Sign in", exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(
@@ -64,7 +64,7 @@ for (const viewport of [
     ).toBe(true);
     await card.getByRole("button", { name: "Like post", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Create your account.", exact: true }),
+      page.getByRole("heading", { name: "Welcome back.", exact: true }),
     ).toBeVisible();
     expect(writes).toEqual([]);
     await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -108,7 +108,7 @@ for (const viewport of [
     await expect(page.getByText(f.post.body, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "+ Follow", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Create your account.", exact: true }),
+      page.getByRole("heading", { name: "Welcome back.", exact: true }),
     ).toBeVisible();
     await openReady(page, `/network/communities/${f.community.id}`);
     await expect(
@@ -118,14 +118,14 @@ for (const viewport of [
       .getByRole("button", { name: "Join community", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Create your account.", exact: true }),
+      page.getByRole("heading", { name: "Welcome back.", exact: true }),
     ).toBeVisible();
     expect(writes).toEqual([]);
     expect(errors).toEqual([]);
   });
 }
 
-test("public Network pages have share metadata while personal workspaces keep their sign-up gate", async ({
+test("public Network pages have share metadata while personal workspaces keep their sign-in gate", async ({
   page,
   request,
   baseURL,

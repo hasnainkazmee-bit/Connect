@@ -515,7 +515,7 @@
 }
 .colabb-inbox :where(.inbox-compose-field > button[type="submit"]) {
   background: #ff6a00;
-  color: #172c38;
+  color: #fff;
 }
 .colabb-inbox :where(.inbox-compose-field > button[type="submit"]:disabled) {
   background: #e6ecef;
@@ -1667,7 +1667,7 @@ body:has(.colabb-inbox) .colabb-footer-compact {
   border: 0;
   border-radius: 50%;
   background: #ff6a00;
-  color: #172c38;
+  color: #fff;
 }
 .workspace-inbox.colabb-inbox
   .inbox-compose-field

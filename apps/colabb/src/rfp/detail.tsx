@@ -180,7 +180,7 @@ function RfpDetailScreen() {
   ]);
   async function action(fn: () => Promise<void>) {
     if (!session.user) {
-      signIn(`/network/rfps/${id}`, "register");
+      signIn(`/network/rfps/${id}`);
       return;
     }
     if (busy || uploading) return;
@@ -355,10 +355,10 @@ function RfpDetailScreen() {
         ) : !session.user && !closed ? (
           <Button
             variant="primary"
-            onClick={() => signIn(`/network/rfps/${id}`, "register")}
+            onClick={() => signIn(`/network/rfps/${id}`)}
           >
             <FileText size={17} />
-            Sign up to submit a proposal
+            Sign in to submit a proposal
           </Button>
         ) : rfp.canRespond ? (
           <>

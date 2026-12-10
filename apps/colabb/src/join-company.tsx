@@ -66,7 +66,7 @@ export function JoinCompanyPage() {
               </p>
               <button
                 className="button primary"
-                onClick={() => signIn("/join/" + username, "login")}
+                onClick={() => signIn("/join/" + username)}
               >
                 Sign in
                 <ArrowRight size={17} />

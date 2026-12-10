@@ -138,7 +138,7 @@ export function NetworkPage() {
       ? suffix
       : `/network${suffix === "/" ? "" : suffix}`;
     if (!session.user && !isPublicNetworkPath(destination)) {
-      signIn(destination, "register");
+      signIn(destination);
       return;
     }
     remember();
@@ -183,7 +183,7 @@ export function NetworkPage() {
     onChanged: refresh,
     onRequireAccount: !session.user
       ? (returnTo) =>
-          signIn(returnTo || location.pathname + location.search, "register")
+          signIn(returnTo || location.pathname + location.search)
       : undefined,
   };
   useLayoutEffect(() => {
@@ -607,7 +607,7 @@ export function NetworkPage() {
                     <button
                       className="nw-text"
                       onClick={() =>
-                        signIn(location.pathname + location.search, "login")
+                        signIn(location.pathname + location.search)
                       }
                     >
                       Already a member? Sign in

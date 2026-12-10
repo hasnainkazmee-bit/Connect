@@ -207,11 +207,11 @@ export function JobInboxPage() {
           <p>
             {session.user
               ? "Switch to a company account to open its inbox."
-              : "Create an account to discuss jobs and quotes with companies."}
+              : "Sign in to discuss jobs and quotes with companies."}
           </p>
           {!session.user && (
             <button className="jobs-button jobs-primary" onClick={signIn}>
-              Sign up
+              Sign in
             </button>
           )}
         </section>

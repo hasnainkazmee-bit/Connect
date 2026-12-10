@@ -25,7 +25,7 @@ export function useCompanyFollowing() {
       : null;
   async function toggle(id: string) {
     if (!session.user) {
-      signIn(location.pathname + location.search + location.hash, "register");
+      signIn(location.pathname + location.search + location.hash);
       return;
     }
     if (busy) return;

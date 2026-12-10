@@ -21,7 +21,7 @@
 .jobs-page button,.jobs-page input,.jobs-page textarea,.jobs-page select{font-family:inherit}.jobs-page button:disabled{opacity:.48;cursor:not-allowed}
 .jobs-page button{cursor:pointer}.jobs-page button:not(.jobs-primary){color:var(--ink)}
 .jobs-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:11px 20px;border:1px solid var(--line);border-radius:100px;background:#fff;font:inherit;font-size:13px;font-weight:750;line-height:1.5;text-decoration:none;cursor:pointer}
-.jobs-primary{background:var(--orange);border-color:var(--orange);color:var(--ink)}.jobs-primary:hover:not(:disabled){background:#f26400}.jobs-secondary:hover:not(:disabled){background:var(--field)}
+.jobs-primary{background:var(--orange);border-color:var(--orange);color:#fff}.jobs-primary:hover:not(:disabled){background:#f26400}.jobs-secondary:hover:not(:disabled){background:var(--field)}
 .job-text-button,.job-report-link,.job-progress-text-link{border:0;background:none;padding:8px 0;display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .job-back{display:inline-flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--muted)!important;min-height:40px;margin-bottom:24px}
 .job-eyebrow{display:flex;align-items:center;gap:8px;font-size:10px;line-height:1.6;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:12px}
