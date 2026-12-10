@@ -34,7 +34,9 @@ const linkedin = z
         !/^\/in\/[a-zA-Z0-9_%.-]+\/?$/.test(url.pathname)
       )
         throw Error();
-      return `https://www.linkedin.com${url.pathname.replace(/\/$/, "")}`;
+      const normalized = `https://www.linkedin.com${url.pathname.replace(/\/$/, "")}`;
+      if (normalized.length > 300) throw Error();
+      return normalized;
     } catch {
       ctx.addIssue({
         code: "custom",

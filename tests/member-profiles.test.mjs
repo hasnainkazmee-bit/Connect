@@ -362,6 +362,7 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
           "https://www.linkedin.com/company/company",
           "https://www.linkedin.com:444/in/user",
           "https://www.linkedin.com/in/user/../../evil",
+          "linkedin.com/in/" + "a".repeat(282),
         ])
           assert.equal(
             (await request("/account/profile", data({ linkedin_url: url })))
