@@ -110,7 +110,7 @@ test.describe("Colabb document startup", () => {
     await expect(page.getByRole("alert")).toContainText("The connection was interrupted.");
     await expect(page.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "");
     await expect(page.locator("#colabb-startup")).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Company posts and communities", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Colabb — the solar industry network", exact: true })).toBeVisible();
     await expect(page.locator("#root")).not.toHaveAttribute("inert", "");
   });
 
@@ -123,7 +123,7 @@ test.describe("Colabb document startup", () => {
     await expect(page.locator("#root")).toHaveAttribute("inert", "");
     await page.clock.runFor(12250);
     await expect(page.locator("#colabb-startup")).toBeHidden();
-    await expect(page.getByRole("heading", { name: "Company posts and communities", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Colabb — the solar industry network", exact: true })).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.getByText("Still connecting… This page will open automatically.")).toBeVisible();
     const session = page.waitForResponse((response) => response.url().endsWith("/api/session"));
@@ -164,7 +164,7 @@ test.describe("Colabb document startup", () => {
     try {
       await page.goto("/");
       await expect(page.locator("#colabb-startup")).toBeHidden();
-      await expect(page.getByRole("heading", { name: "Company posts and communities", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Colabb — the solar industry network", exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: "Post a job", exact: true }).first()).toBeVisible();
     } finally { await context.close(); }
     const connect = await request.get("/_interface/connect");
