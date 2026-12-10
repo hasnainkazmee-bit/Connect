@@ -906,6 +906,7 @@ function App() {
                 element={<Navigate to="/providers" replace />}
               />
               <Route path="/claim/:username?" element={<ClaimCompanyPage />} />
+              <Route path="/:username/projects/:id" element={<ServiceDiscovery shareProject />} />
               <Route
                 path="/posts/:id"
                 element={<Navigate to="/providers" replace />}

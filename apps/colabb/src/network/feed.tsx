@@ -21,6 +21,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { useApp } from "../context";
+import { ShareButton } from "../share-link";
 import { api } from "../api";
 import type { RfpRecord } from "../../../api/src/shared/rfp";
 import { networkApi, networkError, networkPost, networkTime } from "./client";
@@ -193,6 +194,15 @@ export function NetworkPostCard({
           </span>
         }
       </button>
+      {!actions.onState && (
+        <ShareButton
+          path={`/network/posts/${post.id}`}
+          title={post.title || `Post from ${post.company.name}`}
+          label="Share post"
+          className="nw-share-post"
+          iconOnly
+        />
+      )}
       <button
         aria-label={post.saved ? "Unsave post" : "Save post"}
         aria-pressed={post.saved}

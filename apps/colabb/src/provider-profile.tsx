@@ -31,7 +31,6 @@ import {
   ArrowUpRight,
   CalendarDays,
   Building2,
-  Share2,
   Check,
   Plus,
   Globe2,
@@ -49,7 +48,8 @@ import { api, post } from "./api";
 import { useApp } from "./context";
 import { CompanyMessageLink } from "./company-message-link";
 import { projectsPath } from "./profile-projects";
-import type { Company, Profile, Project } from "./types";
+import { ShareButton } from "./share-link";
+import type { Company, Profile } from "./types";
 import {
   ProviderServices,
   ProviderProducts,
@@ -230,16 +230,6 @@ export function ProviderProfilePage() {
     )
       setShowInvite(true);
   }, [params, provider?.id, mine?.id, admin]);
-  const shareProfile = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        window.location.origin + "/" + (provider?.username || provider?.slug),
-      );
-      toast("Profile link copied");
-    } catch {
-      toast("Copy the profile link from your address bar.");
-    }
-  };
   const invite = async () => {
     if (!chosen || !provider) return;
     setInviting(true);
@@ -522,14 +512,13 @@ export function ProviderProfilePage() {
                 </div>
               </>
             ) : null}
-            <button
+            <ShareButton
               className="company-share"
-              aria-label="Share company profile"
-              title="Share company profile"
-              onClick={() => void shareProfile()}
-            >
-              <Share2 size={18} />
-            </button>
+              label="Share company profile"
+              title={c.name}
+              path={"/" + (c.username || c.slug)}
+              iconOnly
+            />
           </div>
         </header>
         {(hasWorkRecord ||
@@ -935,16 +924,9 @@ export function ProviderProfilePage() {
                     key={project.id}
                     className={project.image_url ? "" : "project-without-image"}
                   >
-                    <button
+                    <Link
                       className="provider-project-open"
-                      onClick={() =>
-                        open(
-                          <ProviderProject
-                            project={project}
-                            demo={!!c.is_demo}
-                          />,
-                        )
-                      }
+                      to={`/${c.username || c.slug}/projects/${project.id}`}
                       aria-label={`View project: ${project.name}`}
                     >
                       {project.image_url && (
@@ -981,15 +963,22 @@ export function ProviderProfilePage() {
                           </span>
                         )}
                       </span>
-                    </button>
-                    {owner && (
-                      <Link
-                        className="job-text-button"
-                        to={projectsPath + "/" + project.id}
-                      >
-                        Edit project
-                      </Link>
-                    )}
+                    </Link>
+                    <div className="provider-project-actions">
+                      <ShareButton
+                        path={`/${c.username || c.slug}/projects/${project.id}`}
+                        title={`${project.name} — ${c.name}`}
+                        label="Share project"
+                      />
+                      {owner && (
+                        <Link
+                          className="job-text-button"
+                          to={projectsPath + "/" + project.id}
+                        >
+                          Edit project
+                        </Link>
+                      )}
+                    </div>
                   </article>
                 ))}
               </div>
@@ -1488,41 +1477,5 @@ export function ProviderProfilePage() {
         </aside>
       </div>
     </div>
-  );
-}
-
-function ProviderProject({
-  project,
-  demo,
-}: {
-  project: Project;
-  demo: boolean;
-}) {
-  return (
-    <section className="manage-dialog provider-project-dialog">
-      {project.image_url && <img src={project.image_url} alt={project.name} />}
-      <div>
-        <span className="editorial-label">
-          {demo ? "ILLUSTRATIVE DEMO PROJECT" : "COMPANY PROJECT"}
-        </span>
-        <h2>{project.name}</h2>
-        <p className="provider-project-location">
-          {[project.location, project.size, project.completed_year]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        <p>{project.description}</p>
-        {project.url && (
-          <a
-            className="jobs-button jobs-secondary"
-            href={project.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Project website <ArrowUpRight size={16} />
-          </a>
-        )}
-      </div>
-    </section>
   );
 }

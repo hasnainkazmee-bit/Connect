@@ -21,6 +21,7 @@ import { CompanyMatches } from "./company-matches";
 import { FormError, useAction } from "./management";
 import type { Company, Session } from "./types";
 import "./brand/editor.css";
+import { ShareButton } from "./share-link";
 
 type Claim = {
   company: Company;
@@ -50,6 +51,7 @@ export function ClaimCompanyPage() {
     if (!username) return;
     let active = true;
     setError("");
+    setData(null);
     api<Claim>("/companies/" + encodeURIComponent(username) + "/claim")
       .then((d) => {
         if (active) setData(d);
@@ -100,7 +102,7 @@ export function ClaimCompanyPage() {
         <div className="claim-layout">
           <section className="claim-context">
             <span className="discovery-eyebrow">YOUR COMPANY ON COLABB</span>
-            <h2>One company profile.</h2>
+            <h2>Show what your company does.</h2>
             <p>
               Find your company and take control of its profile. Add the work
               you do, the areas you serve, and your availability so customers
@@ -109,7 +111,11 @@ export function ClaimCompanyPage() {
             <ul>
               <li>
                 <Building2 size={18} />
-                Keep your existing company information and reviews.
+                Keep your company information, followers and reviews.
+              </li>
+              <li>
+                <FileText size={18} />
+                Showcase projects, share updates, get hired and hire others.
               </li>
               <li>
                 <Users size={18} />
@@ -118,7 +124,7 @@ export function ClaimCompanyPage() {
             </ul>
           </section>
           <section className="claim-content">
-            <h1>Find your company.</h1>
+            <h1>Claim your company profile.</h1>
             <p>
               It may already have a public listing. Search before creating a new
               profile.
@@ -171,10 +177,19 @@ export function ClaimCompanyPage() {
     needsManual = manual || !data.emailMatches;
   return (
     <div className="claim-page profile-claim-page">
-      <Link className="claim-back" to={"/" + (c.username || c.slug)}>
-        <ArrowLeft size={14} />
-        Back to {c.name}
-      </Link>
+      <div className="claim-topline">
+        <Link className="claim-back" to={"/" + (c.username || c.slug)}>
+          <ArrowLeft size={14} />
+          Back to {c.name}
+        </Link>
+        <ShareButton
+          path={"/claim/" + (c.username || c.slug)}
+          title={`${c.listing_status === "unclaimed" ? "Claim" : "Join"} ${c.name} on Colabb`}
+          label="Share claim page"
+          className="claim-share"
+          iconOnly
+        />
+      </div>
       <div className="claim-layout">
         <aside className="claim-context">
           <div className="claim-company-summary">

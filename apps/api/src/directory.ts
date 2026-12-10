@@ -332,8 +332,8 @@ export function directoryRoutes() {
   router.get("/companies/:id/claim", async (req, res) => {
     const c = (
       await pool.query(
-        "SELECT id,name,username,slug,logo_url,logo_style,location,type,listing_status,website FROM companies WHERE id::text=$1 OR username=$1 OR slug=$1",
-        [req.params.id],
+        "SELECT id,name,username,slug,logo_url,logo_style,location,type,listing_status,website FROM companies WHERE NOT is_demo AND profile_archived_at IS NULL AND (id::text=$1 OR username=$1 OR slug=$1 OR id=(SELECT company_id FROM company_username_history WHERE username=$1))",
+        [String(req.params.id).toLowerCase()],
       )
     ).rows[0];
     if (!c) throw new HttpError(404, "Company not found.");
@@ -393,8 +393,8 @@ export function directoryRoutes() {
       ]);
       const c = (
         await db.query(
-          "SELECT id,listing_status FROM companies WHERE id::text=$1 OR username=$1 OR slug=$1 FOR UPDATE",
-          [req.params.id],
+          "SELECT id,listing_status FROM companies WHERE NOT is_demo AND profile_archived_at IS NULL AND (id::text=$1 OR username=$1 OR slug=$1 OR id=(SELECT company_id FROM company_username_history WHERE username=$1)) FOR UPDATE",
+          [String(req.params.id).toLowerCase()],
         )
       ).rows[0];
       if (!c) throw new HttpError(404, "Company not found.");

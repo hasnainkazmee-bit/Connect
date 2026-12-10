@@ -16,6 +16,7 @@ import { useApp } from "./context";
 import { FormError, uploadCompanyPhoto } from "./management";
 import { usePageGuard } from "./page-navigation";
 import type { Company, Project } from "./types";
+import { ShareButton } from "./share-link";
 
 export const projectsPath = "/settings/profile/portfolio";
 
@@ -68,7 +69,7 @@ export function ProfileProjects({
       {projects.length ? (
         <div className="profile-project-list">
           {projects.map((p) => (
-            <ProjectRow key={p.id} project={p} />
+            <ProjectRow key={p.id} project={p} company={company} />
           ))}
         </div>
       ) : (
@@ -89,7 +90,7 @@ export function ProfileProjects({
   );
 }
 
-function ProjectRow({ project: p }: { project: Project }) {
+function ProjectRow({ project: p, company }: { project: Project; company: Company }) {
   const { refresh, toast } = useApp();
   const [removing, setRemoving] = useState(false),
     [busy, setBusy] = useState(false),
@@ -144,6 +145,7 @@ function ProjectRow({ project: p }: { project: Project }) {
       </div>
       {!removing && (
         <div className="profile-project-actions">
+          <ShareButton path={`/${company.username || company.slug}/projects/${p.id}`} title={`${p.name} — ${company.name}`} label="Share project" />
           <Link className="button" to={projectsPath + "/" + p.id}>
             <Pencil size={16} /> Edit
           </Link>

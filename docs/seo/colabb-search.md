@@ -15,6 +15,8 @@ The baseline sitemap omitted individual posts, communities and RFPs. Post share 
 - `/services/solar-installation/ohio`: providers based in Ohio or with recorded Ohio coverage for that offering.
 - `/services/roofing/georgia/atlanta`: providers based in Atlanta or with explicit Atlanta city coverage. State-wide and country-wide coverage are not expanded into every city.
 - `/services/solar-installation/ohio/page/2` and `/providers/page/2`: independently canonical paginated results. No query-string SEO landing pages.
+- `/<company-username>/projects/<project-uuid>`: the company’s existing public portfolio case study. Historical company usernames redirect to the current canonical. Substantive case studies enter the sitemap automatically; archived companies, demos and removed projects return 404. This route never reads private job workspaces.
+- `/claim`: indexable company-claim introduction. `/claim/<company-username>`: public, shareable ownership-entry page with a company-specific title and logo preview, but `noindex,follow` and no sitemap entry. Robots permits crawling so the noindex directive and social preview are readable.
 - `/<company-username>`: the canonical company profile. Historical usernames, UUID routes and `/jobs/companies/<slug>` permanently redirect to it.
 - `/providers/types`: business-type directory, with clean installer, manufacturer, developer, distributor, EPC and contractor pages.
 - `/providers/types/manufacturers/solar-panels`, `/batteries` and `/inverters` (the latter two under the same manufacturers prefix): products supported by researched product-line records.
@@ -57,6 +59,8 @@ Structured data reflects visible content:
 - Public discussion: WebPage with DiscussionForumPosting, company Organization author, dates, visible Comment records, ImageObject/VideoObject and actual interaction counts. Attachment-only posts without text/image/video retain ordinary WebPage markup.
 - Public community and post archive: CollectionPage and ItemList of real linked discussions.
 - Public RFP/job: WebPage with CreativeWork describing the business request; no employment JobPosting.
+- Public portfolio: WebPage with a CreativeWork describing the company-authored case study, its visible description, photo and location, with Organization attribution and breadcrumbs. No fabricated publication dates.
+- Claim: WebPage; individual claim pages reference the company Organization without exposing personal claim status or review evidence.
 - Help: WebPage and breadcrumbs.
 
 All public graphs include the same WebSite and Colabb Organization IDs. Company schemas use known locality/state information; no inferred street address, credential award, review aggregate or certification is generated. Video markup includes the published name, date, accessible poster and content URL; no invented duration.
@@ -82,3 +86,11 @@ Never add a legacy-host redirect by testing Express `req.hostname` alone: the up
 Answer-engine readiness follows the same foundations: accessible factual text, clear headings, provenance, accurate entities and navigable supporting pages. No special AI schema or `llms.txt` is required, and no ranking or AI citation is guaranteed.
 
 Primary guidance: [Schema.org DiscussionForumPosting](https://schema.org/DiscussionForumPosting), [Comment](https://schema.org/Comment), [Organization](https://schema.org/Organization), [VideoObject](https://schema.org/VideoObject), [Google discussion markup](https://developers.google.com/search/docs/appearance/structured-data/discussion-forum), [profile markup](https://developers.google.com/search/docs/appearance/structured-data/profile-page), [AI search optimization](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide), [sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [domain moves](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes), [canonical URLs](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls), [spam policies](https://developers.google.com/search/docs/essentials/spam-policies), [Open Graph](https://ogp.me/).
+
+## Sharing
+
+Posts, profiles, public portfolio projects and company claim pages have a common share control. Touch devices use native sharing when supported. Desktop and unsupported browsers offer a copyable link; denied clipboard access leaves the URL selected for manual copying. Links use the configured app origin and omit filters/tracking parameters. Sharing requires no account and grants no additional permissions to the recipient. Private post URLs retain their existing access controls and no public preview.
+
+Company profiles and claim links use the recorded logo when available, with a branded fallback. Project pages use the actual project photo, falling back to the company logo. Unknown image dimensions are omitted rather than borrowing the default 1200 × 630 dimensions. The existing public post previews continue to use their media.
+
+Verification: `tests/browser/colabb-sharing.spec.ts` covers anonymous sharing, clean canonical URLs, mobile native sharing, denied clipboard fallback, project schema/escaping/sitemap inclusion, aliases, and removal/archive/demo exclusions. Guidance: [Schema.org CreativeWork](https://schema.org/CreativeWork), [WebPage](https://schema.org/WebPage), [Web Share API](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share), [Google noindex guidance](https://developers.google.com/search/docs/crawling-indexing/block-indexing).

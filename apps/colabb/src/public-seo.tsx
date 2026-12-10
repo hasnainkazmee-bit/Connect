@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
+import { ShareButton } from "./share-link";
 import type { PublicPagePayload } from "../../api/src/shared/public-seo";
 import "./brand/discovery.css";
 
@@ -142,7 +143,11 @@ export function PublicSEO() {
   }, [pathname, search]);
   return null;
 }
-export function ServiceDiscovery() {
+export function ServiceDiscovery({
+  shareProject = false,
+}: {
+  shareProject?: boolean;
+}) {
   const { pathname, search } = useLocation(),
     key = pathname + search;
   const [result, setResult] = useState<{
@@ -177,13 +182,26 @@ export function ServiceDiscovery() {
         Loading…
       </section>
     );
+  if (result.page.redirect)
+    return <Navigate to={result.page.redirect} replace />;
   return (
-    <div
-      dangerouslySetInnerHTML={{
-        __html:
-          result.page.discoveryHtml ||
-          '<section class="seo-page"><h1>Page not found.</h1><a href="/services">Browse services</a></section>',
-      }}
-    />
+    <>
+      {shareProject && result.page.status === 200 && (
+        <div className="seo-project-toolbar">
+          <ShareButton
+            path={new URL(result.page.metadata.canonical).pathname}
+            title={result.page.metadata.title.replace(/ \| Colabb$/, "")}
+            label="Share project"
+          />
+        </div>
+      )}
+      <div
+        dangerouslySetInnerHTML={{
+          __html:
+            result.page.discoveryHtml ||
+            '<section class="seo-page"><h1>Page not found.</h1><a href="/services">Browse services</a></section>',
+        }}
+      />
+    </>
   );
 }
