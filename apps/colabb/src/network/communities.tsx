@@ -1,3 +1,4 @@
+import type { NetworkCompany } from "./types";
 import {
   useEffect,
   useRef,
@@ -58,7 +59,7 @@ export type CommunityProps = {
   path: string;
   onNavigate: (to: string) => void;
   onCompose: (options: { communityId?: string; topicId?: string }) => void;
-  onPost: (id: string) => void;
+  onPost: (id: string, company?: NetworkCompany) => void;
   onRefresh: () => void;
   revision: number;
 };
@@ -924,7 +925,7 @@ function CommunityDetail({
                 <DiscussionRow
                   key={p.id}
                   post={p}
-                  onOpen={() => props.onPost(p.id)}
+                  onOpen={() => props.onPost(p.id, p.company)}
                   viewer={props.viewer}
                   onNavigate={props.onNavigate}
                 />
@@ -3226,7 +3227,7 @@ function ModerationPanel(props: CommunityProps & { community: Community }) {
           posts.map((p) => (
             <article className="nc-moderation-row" key={p.id}>
               <h3>
-                <button onClick={() => props.onPost(p.id)}>
+                <button onClick={() => props.onPost(p.id, p.company)}>
                   {p.title || p.body.split("\n")[0]}
                 </button>
               </h3>

@@ -34,7 +34,7 @@ test("public RSS preserves anonymous permissions and immediately removes withdra
   expect(response.headers()["content-type"]).toContain("application/rss+xml");
   expect(response.headers()["cache-control"]).toBe("no-store");
   const xml = await response.text();
-  expect(xml).toContain(`${baseURL}/network/posts/${publicPost}`);
+  expect(xml).toContain(`${baseURL}/public-seo-${suffix}-0/posts/${publicPost}`);
   const parsed = await page.evaluate((source) => {
     const doc = new DOMParser().parseFromString(source, "application/xml");
     return {
@@ -250,7 +250,7 @@ test("public discussion schema includes visible content, comments, authors, medi
   request,
   baseURL,
 }) => {
-  const r = await request.get(`/network/posts/${publicPost}`);
+  const r = await request.get(`/public-seo-${suffix}-0/posts/${publicPost}`);
   expect(r.status()).toBe(200);
   const html = await r.text();
   const graph = schema(html),
@@ -294,14 +294,14 @@ test("public discussion schema includes visible content, comments, authors, medi
     );
   }
   const p2 = await (
-    await request.get(`/network/posts/${publicPost}/comments/page/2`)
+    await request.get(`/public-seo-${suffix}-0/posts/${publicPost}/comments/page/2`)
   ).text();
   expect(p2).toContain("Public comment 24");
   expect(p2).toContain(
-    `href="${baseURL}/network/posts/${publicPost}/comments/page/2"`,
+    `href="${baseURL}/public-seo-${suffix}-0/posts/${publicPost}/comments/page/2"`,
   );
   const video = schema(
-    await (await request.get(`/network/posts/${videoPost}`)).text(),
+    await (await request.get(`/public-seo-${suffix}-0/posts/${videoPost}`)).text(),
   ).find((n: any) => n["@type"] === "WebPage").mainEntity.video[0];
   expect(video["@type"]).toBe("VideoObject");
   expect(video.thumbnailUrl).toContain("poster=1&width=1080");
@@ -312,12 +312,12 @@ test("sitemap and paginated public archives exclude private, removed, demo and a
   baseURL,
 }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
-  expect(xml).toContain(`/network/posts/${publicPost}</loc><lastmod>`);
+  expect(xml).toContain(`/public-seo-${suffix}-0/posts/${publicPost}</loc><lastmod>`);
   expect(xml).toContain(`/network/communities/${community}</loc>`);
   for (const id of [privatePost, removedPost, archivedPost, privateCommunity])
     expect(xml).not.toContain(id);
   for (const id of [privatePost, removedPost, archivedPost]) {
-    const r = await request.get(`/network/posts/${id}`);
+    const r = await request.get(`/public-seo-${suffix}-0/posts/${id}`);
     expect(r.status()).toBe(404);
     expect(await r.text()).not.toContain("CANARY");
     expect(r.headers()["x-robots-tag"]).toContain("noindex");

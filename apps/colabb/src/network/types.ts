@@ -2,6 +2,7 @@ export type NetworkCompany = {
   id: string;
   name: string;
   slug?: string;
+  username?: string;
   logo_url?: string;
   tagline?: string;
   description?: string;

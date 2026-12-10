@@ -136,7 +136,16 @@ impl Search {
     }
 }
 fn company_sql(alias: &str) -> String {
-    format!("jsonb_build_object('id',{alias}.id,'name',{alias}.name,'slug',COALESCE({alias}.username,{alias}.slug),'logo_url',{alias}.logo_url,'tagline',{alias}.tagline,'location',{alias}.location,'is_demo',{alias}.is_demo)")
+    format!(
+        "jsonb_build_object('id',{alias}.id,'name',{alias}.name,'slug',COALESCE({alias}.username,{alias}.slug),'logo_url',{alias}.logo_url,'tagline',{alias}.tagline,'location',{alias}.location,'is_demo',{alias}.is_demo)"
+    )
+}
+fn post_path(post: &Value) -> String {
+    let company = post["company"]["slug"]
+        .as_str()
+        .or_else(|| post["company_id"].as_str())
+        .unwrap_or("network");
+    format!("/{company}/posts/{}", post["id"].as_str().unwrap())
 }
 pub(super) async fn community_access(app: &App, id: &str, c: &Context) -> Result<Value> {
     communities::access(app, id, c).await
@@ -225,7 +234,7 @@ async fn notify_mentions(
                     "mention",
                     "network_post",
                     post["id"].as_str().unwrap(),
-                    &format!("/network/posts/{}", post["id"].as_str().unwrap()),
+                    &post_path(post),
                 )
                 .await?;
             }
@@ -252,7 +261,7 @@ async fn notify_mentions(
                     "mention",
                     "network_post",
                     post["id"].as_str().unwrap(),
-                    &format!("/network/posts/{}", post["id"].as_str().unwrap()),
+                    &post_path(post),
                 )
                 .await?;
             }

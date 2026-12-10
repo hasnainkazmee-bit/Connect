@@ -58,6 +58,8 @@ test("team notifications retain the company under review without accepting unsaf
 test("Network notification destinations retain exact post/community and reject unrelated paths", () => {
   for (const route of [
     `/network/posts/${id}`,
+    `/sunhub/posts/${id}`,
+    `/yellowlite-inc/posts/${id}`,
     `/network/rfps/${id}`,
     `/network/communities/${id}`,
     `/network/companies/${id}`,
@@ -74,6 +76,8 @@ test("Network notification destinations retain exact post/community and reject u
     "/network/../../account/private",
     "/network/invitations/secret",
     "/network/posts/not-a-uuid",
+    "/sunhub/posts/not-a-uuid",
+    `/sunhub/posts/${id}/delete`,
     "/network/rfps/not-a-uuid",
     "/network/settings/delete-all",
   ]) {

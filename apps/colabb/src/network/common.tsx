@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, AlertCircle, RefreshCw, MessageSquare } from "lucide-react";
+import { companyContentPath } from "../../../api/src/shared/content-paths";
 import type { NetworkCompany } from "./types";
 import { networkApi, networkError } from "./client";
 
@@ -127,5 +128,11 @@ export function BackButton({
   );
 }
 export function companyPath(company: NetworkCompany) {
-  return company.slug ? `/${company.slug}` : `/company/${company.id}`;
+  const username = company.username || company.slug;
+  return username
+    ? `/${encodeURIComponent(username)}`
+    : `/company/${company.id}`;
 }
+
+export const postPath = (id: string, company: NetworkCompany) =>
+  companyContentPath(company, "posts", id);

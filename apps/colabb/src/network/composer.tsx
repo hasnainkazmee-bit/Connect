@@ -84,7 +84,7 @@ export function NetworkComposer({
   initialTopicId?: string;
   bootstrap: NetworkBootstrap;
   onBack: () => void;
-  onPublished: (id: string) => void;
+  onPublished: (post: NetworkPost) => void;
   onDraftChanged: () => void;
   onFile: (f: NetworkAttachment) => void;
 }) {
@@ -507,7 +507,7 @@ export function NetworkComposer({
       lastSaved.current = JSON.stringify(input);
       flushSync(() => setLeaving(true));
       onDraftChanged();
-      onPublished(r.post.id);
+      onPublished(r.post);
     } catch (e) {
       publishing.current = false;
       setError(networkError(e));

@@ -12,6 +12,7 @@ const project = randomUUID(),
   post = randomUUID();
 const username = `share-${suffix}`,
   oldUsername = `share-old-${suffix}`;
+const postPath = `/${username}-other/posts/${post}`;
 const projectPath = `/${username}/projects/${project}`;
 const overview =
   "Commercial solar installation and electrical work for businesses in Ohio. The team provides site planning, installation, commissioning and maintenance.";
@@ -54,6 +55,10 @@ test.beforeAll(async ({ baseURL }) => {
     [oldUsername, company],
   );
   await db.query(
+    "INSERT INTO company_username_history(username,company_id) VALUES($1,$2)",
+    [oldUsername + "-other", other],
+  );
+  await db.query(
     "INSERT INTO memberships(user_id,company_id,role) VALUES($1,$2,'owner')",
     [user, other],
   );
@@ -73,6 +78,80 @@ test.afterAll(async () => {
   ]);
   await db.query("DELETE FROM users WHERE id=$1", [user]);
   await db.end();
+});
+
+test("post URLs belong to their company and old links permanently redirect", async ({
+  request,
+  baseURL,
+  page,
+}) => {
+  const response = await request.get(postPath),
+    html = await response.text();
+  expect(response.status()).toBe(200);
+  expect(html).toContain(`rel="canonical" href="${baseURL}${postPath}"`);
+  expect(html).toContain(`property="og:url" content="${baseURL}${postPath}"`);
+  expect(
+    schemas(html).find((v: any) => v["@type"] === "WebPage").mainEntity.url,
+  ).toBe(baseURL + postPath);
+  for (const path of [
+    `/network/posts/${post}`,
+    `/${oldUsername}-other/posts/${post}`,
+    `/${other}/posts/${post}`,
+    `/${username.toUpperCase()}-OTHER/posts/${post}`,
+    `${postPath}/comments`,
+    `${postPath}/comments/page/1`,
+  ]) {
+    const alias = await request.get(path + "?utm_source=email&comments=1", {
+      maxRedirects: 0,
+    });
+    expect(alias.status(), path).toBe(301);
+    expect(alias.headers().location, path).toBe(
+      postPath + "?utm_source=email&comments=1",
+    );
+  }
+  for (const route of [
+    `/${username}/posts/${post}`,
+    `/${username}-other/posts/${randomUUID()}`,
+  ]) {
+    const result = await request.get(route);
+    expect(result.status()).toBe(404);
+    expect(await result.text()).not.toContain(
+      "Our latest commercial rooftop installation.",
+    );
+  }
+  for (const key of [username + "-other", oldUsername + "-other", other]) {
+    expect(
+      (
+        await request.get(`/api/network-v2/posts/${post}`, {
+          params: { company: key },
+        })
+      ).status(),
+    ).toBe(200);
+  }
+  expect(
+    (
+      await request.get(`/api/network-v2/posts/${post}`, {
+        params: { company: username },
+      })
+    ).status(),
+  ).toBe(404);
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toContain(baseURL + postPath);
+  expect(sitemap).not.toContain(`/network/posts/${post}`);
+  for (const path of ["/network", "/network/posts", "/network/feed.xml"]) {
+    expect(await (await request.get(path)).text()).toContain(postPath);
+  }
+  await page.goto(`/network/posts/${post}?comment=${post}`);
+  await expect(page).toHaveURL(baseURL + postPath + `?comment=${post}`);
+  await expect(page.locator(".nw-post-detail")).toBeVisible();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Home", exact: true }),
+  ).toHaveClass(/active/);
+  await page.goto(`/${username}/posts/${post}`);
+  await expect(page.getByRole("alert")).toContainText("not available");
+  await expect(page.locator(".nw-post-detail")).toHaveCount(0);
 });
 
 test("public portfolio pages have clean canonicals, real project previews and schema, and crawlable profile links", async ({
@@ -231,7 +310,7 @@ test("guests can share posts, profiles, projects and claim pages without signing
     });
   });
   const cases = [
-    { path: `/network/posts/${post}`, label: "Share post" },
+    { path: postPath, label: "Share post" },
     { path: `/${username}`, label: "Share company profile" },
     { path: projectPath, label: "Share project" },
     { path: `/claim/${username}`, label: "Share claim page" },

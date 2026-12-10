@@ -25,7 +25,7 @@ import { ShareButton } from "../share-link";
 import { api } from "../api";
 import type { RfpRecord } from "../../../api/src/shared/rfp";
 import { networkApi, networkError, networkPost, networkTime } from "./client";
-import { CompanyLogo, NetworkState, companyPath } from "./common";
+import { CompanyLogo, NetworkState, companyPath, postPath } from "./common";
 import { MentionText } from "./mentions";
 import { NetworkMedia } from "./media";
 import { PostComments } from "./comments";
@@ -37,12 +37,13 @@ import {
 import type {
   NetworkAttachment,
   NetworkBootstrap,
+  NetworkCompany,
   NetworkList,
   NetworkPost as Post,
 } from "./types";
 export type PostActions = {
-  onPost: (id: string) => void;
-  onComments?: (id: string) => void;
+  onPost: (id: string, company?: NetworkCompany) => void;
+  onComments?: (id: string, company?: NetworkCompany) => void;
   onFile: (file: NetworkAttachment) => void;
   onNavigate: (path: string) => void;
   onChanged?: () => void;
@@ -90,7 +91,7 @@ export function NetworkPostCard({
     if (!detail && viewer) {
       setCommentsOpen(true);
       setCommentFocus((n) => n + 1);
-    } else (actions.onComments || actions.onPost)(post.id);
+    } else (actions.onComments || actions.onPost)(post.id, post.company);
   }
   const menuRef = useRef<HTMLDivElement>(null);
   const currentPost = useRef(post);
@@ -113,7 +114,7 @@ export function NetworkPostCard({
   }, [menu]);
   async function state(action: string, value: boolean | string) {
     if (actions.onRequireAccount) {
-      actions.onRequireAccount(`/network/posts/${post.id}`);
+      actions.onRequireAccount(postPath(post.id, post.company));
       return;
     }
     setBusy(action);
@@ -196,7 +197,7 @@ export function NetworkPostCard({
       </button>
       {!actions.onState && (
         <ShareButton
-          path={`/network/posts/${post.id}`}
+          path={postPath(post.id, post.company)}
           title={post.title || `Post from ${post.company.name}`}
           label="Share post"
           className="nw-share-post"
@@ -365,7 +366,7 @@ export function NetworkPostCard({
           ) : (
             <button
               className="nw-post-title"
-              onClick={() => actions.onPost(post.id)}
+              onClick={() => actions.onPost(post.id, post.company)}
             >
               {post.title}
             </button>
@@ -404,7 +405,9 @@ export function NetworkPostCard({
         format={post.media_format}
         onOpen={actions.onFile}
         fileUrl={actions.fileUrl}
-        onOpenPost={detail ? undefined : () => actions.onPost(post.id)}
+        onOpenPost={
+          detail ? undefined : () => actions.onPost(post.id, post.company)
+        }
       />
       <NetworkMedia
         files={(post.files || []).filter(
@@ -414,7 +417,9 @@ export function NetworkPostCard({
         format={post.media_format}
         onOpen={actions.onFile}
         fileUrl={actions.fileUrl}
-        onOpenPost={detail ? undefined : () => actions.onPost(post.id)}
+        onOpenPost={
+          detail ? undefined : () => actions.onPost(post.id, post.company)
+        }
       />
       {(!hasVideo || error) && (
         <footer className="nw-post-footer">

@@ -1,31 +1,63 @@
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import {
+  Link,
+  useSearchParams,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { BackButton, NetworkState, useNetworkResource } from "./common";
+import {
+  BackButton,
+  NetworkState,
+  useNetworkResource,
+  postPath,
+} from "./common";
 import { NetworkPostCard, type PostActions } from "./feed";
 import { PostComments } from "./comments";
 import type { NetworkBootstrap, NetworkPost } from "./types";
 export function PostDetail({
   id,
+  username,
   actions,
   bootstrap,
   onBack,
 }: {
   id: string;
+  username?: string;
   actions: PostActions;
   bootstrap: NetworkBootstrap;
   onBack: () => void;
 }) {
   const resource = useNetworkResource<{ post: NetworkPost }>(
-    `/posts/${id}`,
+    `/posts/${id}${username ? `?company=${encodeURIComponent(username)}` : ""}`,
     bootstrap.viewer.company?.id || "",
   );
   const [params] = useSearchParams();
+  const location = useLocation(),
+    navigate = useNavigate();
   const [focusRequest, setFocusRequest] = useState(
     params.get("comments") === "1" ? 1 : 0,
   );
   const focusComment = () => setFocusRequest((n) => n + 1);
   const post = resource.data?.post;
+  useEffect(() => {
+    if (!post || resource.loading || resource.error) return;
+    const canonical = postPath(post.id, post.company);
+    if (location.pathname !== canonical)
+      navigate(canonical + location.search + location.hash, {
+        replace: true,
+        state: location.state,
+      });
+  }, [
+    post,
+    resource.loading,
+    resource.error,
+    location.pathname,
+    location.search,
+    location.hash,
+    location.state,
+    navigate,
+  ]);
   return (
     <div
       className={`nw-task-page nw-discussion-page ${post?.community_id ? "nw-discussion-community" : "nw-discussion-company"}`}

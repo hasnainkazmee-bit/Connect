@@ -1,3 +1,4 @@
+import { companyPostRoute } from "../../../api/src/shared/content-paths";
 import { CompanyRecommendationsProvider } from "./recommendations";
 import {
   lazy,
@@ -38,6 +39,7 @@ import {
   CompanyLogo,
   NetworkState,
   companyPath,
+  postPath,
   useNetworkResource,
 } from "./common";
 import { networkApi, networkPost, networkError } from "./client";
@@ -83,7 +85,10 @@ export function NetworkPage() {
       "/bootstrap",
       `${session.user?.id || "guest"}:${session.activeCompanyId || ""}`,
     ),
-    path = location.pathname.replace(/^\/network/, "") || "/";
+    scopedPost = companyPostRoute(location.pathname),
+    path = scopedPost
+      ? `/posts/${scopedPost.id}`
+      : location.pathname.replace(/^\/network/, "") || "/";
   useEffect(() => {
     if (!session.user) return;
     const controller = new AbortController();
@@ -134,9 +139,10 @@ export function NetworkPage() {
     if (content.current) scrolls.current.set(path, content.current.scrollTop);
   }
   function go(suffix: string, replace = false) {
-    const destination = suffix.startsWith("/network")
-      ? suffix
-      : `/network${suffix === "/" ? "" : suffix}`;
+    const destination =
+      suffix.startsWith("/network") || companyPostRoute(suffix)
+        ? suffix
+        : `/network${suffix === "/" ? "" : suffix}`;
     if (!session.user && !isPublicNetworkPath(destination)) {
       signIn(destination);
       return;
@@ -177,13 +183,14 @@ export function NetworkPage() {
   };
   const actions: PostActions = {
     onNavigate: go,
-    onPost: (id) => go(`/posts/${id}`),
-    onComments: (id) => go(`/posts/${id}?comments=1`),
+    onPost: (id, company) =>
+      go(company ? postPath(id, company) : `/posts/${id}`),
+    onComments: (id, company) =>
+      go(`${company ? postPath(id, company) : `/posts/${id}`}?comments=1`),
     onFile,
     onChanged: refresh,
     onRequireAccount: !session.user
-      ? (returnTo) =>
-          signIn(returnTo || location.pathname + location.search)
+      ? (returnTo) => signIn(returnTo || location.pathname + location.search)
       : undefined,
   };
   useLayoutEffect(() => {
@@ -297,9 +304,9 @@ export function NetworkPage() {
         initialTopicId={params.get("topic_id") || undefined}
         bootstrap={data}
         onBack={back}
-        onPublished={(id) => {
+        onPublished={(post) => {
           refresh();
-          go(`/posts/${id}`, true);
+          go(postPath(post.id, post.company), true);
         }}
         onDraftChanged={sidebarRefresh}
         onFile={onFile}
@@ -312,9 +319,9 @@ export function NetworkPage() {
         editId={parts[1]}
         bootstrap={data}
         onBack={back}
-        onPublished={(id) => {
+        onPublished={(post) => {
           refresh();
-          go(`/posts/${id}`, true);
+          go(postPath(post.id, post.company), true);
         }}
         onDraftChanged={sidebarRefresh}
         onFile={onFile}
@@ -337,8 +344,9 @@ export function NetworkPage() {
   else if (parts[0] === "posts")
     main = (
       <PostDetail
-        key={parts[1]}
+        key={`${parts[1]}:${scopedPost?.username || ""}`}
         id={parts[1]}
+        username={scopedPost?.username}
         actions={actions}
         bootstrap={data}
         onBack={back}

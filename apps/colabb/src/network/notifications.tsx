@@ -1,3 +1,4 @@
+import { companyPostRoute } from "../../../api/src/shared/content-paths";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AtSign,
@@ -210,13 +211,16 @@ export function NetworkNotifications({
                     setError(networkError(e));
                   }
                 }
-                const path = item.url?.startsWith("/network/")
-                  ? item.url.slice(8)
-                  : item.post_id
-                    ? `/posts/${item.post_id}`
-                    : item.community_id
-                      ? `/communities/${item.community_id}`
-                      : "";
+                const path =
+                  item.url && companyPostRoute(item.url)
+                    ? item.url
+                    : item.url?.startsWith("/network/")
+                      ? item.url.slice(8)
+                      : item.post_id
+                        ? `/posts/${item.post_id}`
+                        : item.community_id
+                          ? `/communities/${item.community_id}`
+                          : "";
                 if (path) onNavigate(path);
               }}
             >

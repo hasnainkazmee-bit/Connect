@@ -1,3 +1,4 @@
+import { postPath } from "./common";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -37,7 +38,7 @@ export function PostComments({
 }: {
   post: Pick<
     NetworkPost,
-    "id" | "comment_count" | "community_id" | "comments_open" | "can_comment"
+    "id" | "company" | "comment_count" | "community_id" | "comments_open" | "can_comment"
   >;
   viewer: NetworkBootstrap["viewer"];
   inline?: boolean;
@@ -118,7 +119,7 @@ export function PostComments({
   }, [focusRequest, comments.loading]);
   function startReply(comment: NetworkComment) {
     if (onRequireAccount) {
-      onRequireAccount(`/network/posts/${id}?comments=1`);
+      onRequireAccount(`${postPath(id, post.company)}?comments=1`);
       return;
     }
     setReply(comment);
@@ -463,7 +464,7 @@ export function PostComments({
             <button
               className="nw-text"
               onClick={() =>
-                onRequireAccount?.(`/network/posts/${id}?comments=1`)
+                onRequireAccount?.(`${postPath(id, post.company)}?comments=1`)
               }
             >
               Sign in <ArrowRight size={15} />

@@ -439,6 +439,9 @@ try {
   checks += 2;
   let sourced = race[0].data.post;
   await call(`/posts/${sourced.id}`, null, "GET", undefined, 404);
+  await call(`/posts/${sourced.id}?company=${sourced.company.slug}`, null, "GET", undefined, 404);
+  assert.equal((await call(`/posts/${sourced.id}?company=${sourced.company.slug}`, p)).post.id, sourced.id);
+  await call(`/posts/${sourced.id}?company=wrong-company`, p, "GET", undefined, 404);
   await call(`/posts/${sourced.id}/comments`, null, "GET", undefined, 404);
   assert.equal(sourced.answers[0].label, "Quantity");
   checks++;
@@ -585,6 +588,7 @@ try {
     (n) => n.post_id === sourced.id,
   );
   assert.ok(notification);
+  assert.equal(notification.url, `/${sourced.company.slug}/posts/${sourced.id}?comment=${top.id}`);
   checks++;
   await call("/notifications/read", other, "POST", { ids: [notification.id] });
   assert.equal(
@@ -837,6 +841,8 @@ try {
     true,
   );
   checks++;
+  assert.equal((await call("/notifications", h)).items.find(n => n.post_id === notified.id).url,
+    `/${notified.company.slug}/posts/${notified.id}`);
   const companyMention = await post(p, {
     body: `Working with @${h.name} on the next project.`,
     mention_company_ids: [h.company],
@@ -985,6 +991,11 @@ try {
     title: "Public community discussion",
     kind: "post",
   });
+  assert.equal((await call(`/posts/${publicPost.id}?company=${publicPost.company.slug}`, null)).post.id, publicPost.id);
+  await call(`/posts/${publicPost.id}?company=wrong-company`, null, "GET", undefined, 404);
+  await call(`/posts/${publicPost.id}?company=wrong-company`, member, "GET", undefined, 404);
+  await db.query("INSERT INTO company_username_history(username,company_id) VALUES($1,$2)", [prefix + "-old", publicPost.company_id]);
+  assert.equal((await call(`/posts/${publicPost.id}?company=${prefix}-old`, null)).post.id, publicPost.id);
   const visitorComment = await call(`/posts/${publicPost.id}/comments`, member, "POST", {
     client_id: randomUUID(), body: "Public discussion comment visible to visitors.",
   });

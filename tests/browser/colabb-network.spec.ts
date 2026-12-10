@@ -241,7 +241,7 @@ test("Saved posts and focused comments persist through reload", async ({
       exact: true,
     })
     .click();
-  await expect(page).toHaveURL(new RegExp(`/network/posts/${f.post.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/${f.post.company.slug}/posts/${f.post.id}$`));
   await expect(page.locator(".nw-file-viewer")).toHaveCount(0);
   await expect(page.locator(".nw-post-detail > .nw-comments")).toBeVisible();
   await page
@@ -649,7 +649,7 @@ test("Hosts configure the only post types shown to members, and published labels
       "We need two pallets of solar modules for the upcoming installation.",
     );
   await page.getByRole("button", { name: "Publish post", exact: true }).click();
-  await expect(page).toHaveURL(/\/network\/posts\//);
+  await expect(page).toHaveURL(/\/(?!network\/)[a-z0-9-]+\/posts\/[0-9a-f-]{36}$/);
   const postUrl = page.url();
   await expect(page.locator(".nw-post-copy .nw-badge")).toHaveText(
     "Need surplus modules",
@@ -851,7 +851,7 @@ test("MP4 upload resumes failed parts, publishes and plays", async ({
     .poll(() => preview.evaluate((v: HTMLVideoElement) => v.videoWidth))
     .toBe(320);
   await page.getByRole("button", { name: "Post", exact: true }).click();
-  await expect(page).toHaveURL(/\/network\/posts\//);
+  await expect(page).toHaveURL(/\/(?!network\/)[a-z0-9-]+\/posts\/[0-9a-f-]{36}$/);
   const video = page.locator(".nw-post-detail video");
   await expect(video).toBeVisible();
   await expect(video).not.toHaveAttribute("controls");
@@ -953,7 +953,7 @@ test("Photo selection order survives parallel uploads and photo adjustments", as
       "second.jpg",
     );
     await page.getByRole("button", { name: "Post", exact: true }).click();
-    await expect(page).toHaveURL(/\/network\/posts\//);
+    await expect(page).toHaveURL(/\/(?!network\/)[a-z0-9-]+\/posts\/[0-9a-f-]{36}$/);
     const postId = new URL(page.url()).pathname.split("/").at(-1);
     const result = await request.get(`/api/network-v2/posts/${postId}`);
     expect(result.ok()).toBeTruthy();

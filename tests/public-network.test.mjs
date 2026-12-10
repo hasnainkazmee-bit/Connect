@@ -88,11 +88,15 @@ test("public Network HTML and share metadata never include private, removed, dem
         ],
       );
     const read = (path) => resolvePublicPage(path, origin);
-    const publicPage = await read(`/network/posts/${publicPost}`);
+    const postPath = `/public-${company}/posts/${publicPost}`;
+    const legacy = await read(`/network/posts/${publicPost}`);
+    assert.equal(legacy.status, 301);
+    assert.equal(legacy.redirect, postPath);
+    const publicPage = await read(postPath);
     assert.match(publicPage.metadata.robots, /^index,/);
     assert.equal(
       publicPage.metadata.canonical,
-      `${origin}/network/posts/${publicPost}`,
+      origin + postPath,
     );
     assert.match(publicPage.content, /Public solar project &lt;script&gt;/);
     assert.doesNotMatch(publicPage.content, /<script>alert/);

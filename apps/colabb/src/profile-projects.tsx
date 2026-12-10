@@ -1,3 +1,4 @@
+import { companyContentPath } from "../../api/src/shared/content-paths";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -145,7 +146,7 @@ function ProjectRow({ project: p, company }: { project: Project; company: Compan
       </div>
       {!removing && (
         <div className="profile-project-actions">
-          <ShareButton path={`/${company.username || company.slug}/projects/${p.id}`} title={`${p.name} — ${company.name}`} label="Share project" />
+          <ShareButton path={companyContentPath(company, "projects", p.id)} title={`${p.name} — ${company.name}`} label="Share project" />
           <Link className="button" to={projectsPath + "/" + p.id}>
             <Pencil size={16} /> Edit
           </Link>

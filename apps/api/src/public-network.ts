@@ -15,6 +15,7 @@ type PublicNetworkPage = {
   published?: string;
   modified?: string;
   archive?: boolean;
+  path?: string;
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const summary = (text: string, length = 180) =>
@@ -30,7 +31,8 @@ const page = (
   type: "CollectionPage",
   content: `<section class="seo-page seo-discussions"><header class="seo-intro"><h1>${e(title)}</h1><p>${e(description)}</p></header>${body}</section>`,
 });
-const postPath = (id: string) => `/network/posts/${id}`;
+const postPath = (post: any) =>
+  `${companyPath({ username: post.company_username, slug: post.company_slug })}/posts/${post.id}`;
 const companyURL = (row: any, origin: string) =>
   origin +
   companyPath({ username: row.company_username, slug: row.company_slug });
@@ -45,7 +47,7 @@ const headline = (post: any) =>
 const dateHTML = (date: Date | string) =>
   `<time datetime="${iso(date)}">${e(new Date(date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }))}</time>`;
 const postCard = (post: any) =>
-  `<article class="seo-company"><p><a href="${e(companyPath({ username: post.company_username, slug: post.company_slug }))}">${e(post.company_name)}</a>${post.community_name ? ` · <a href="/network/communities/${post.community_id}">${e(post.community_name)}</a>` : ""} · ${dateHTML(post.created_at)}</p><h2><a href="${postPath(post.id)}">${e(headline(post))}</a></h2><p class="seo-preserve">${e(post.body)}</p><a href="${postPath(post.id)}">Read the conversation →</a></article>`;
+  `<article class="seo-company"><p><a href="${e(companyPath({ username: post.company_username, slug: post.company_slug }))}">${e(post.company_name)}</a>${post.community_name ? ` · <a href="/network/communities/${post.community_id}">${e(post.community_name)}</a>` : ""} · ${dateHTML(post.created_at)}</p><h2><a href="${postPath(post)}">${e(headline(post))}</a></h2><p class="seo-preserve">${e(post.body)}</p><a href="${postPath(post)}">Read the conversation →</a></article>`;
 const publicPostsFrom = `FROM network_posts p JOIN companies co ON co.id=p.company_id
  LEFT JOIN network_communities comm ON comm.id=p.community_id
  WHERE NOT co.is_demo AND co.profile_archived_at IS NULL AND network_can_read_post(p.id,NULL,false)
@@ -70,7 +72,7 @@ export async function publicNetworkFeed(origin: string) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
 <channel><title>Colabb public discussions</title><link>${xml(origin)}/network/posts</link><description>Public company updates and solar industry discussions on Colabb.</description><language>en-US</language><atom:link href="${xml(origin)}/network/feed.xml" rel="self" type="application/rss+xml"/>
-${rows.map((post) => `<item><title>${xml(headline(post))}</title><link>${xml(origin + postPath(post.id))}</link><guid isPermaLink="true">${xml(origin + postPath(post.id))}</guid><pubDate>${new Date(post.created_at).toUTCString()}</pubDate><dc:creator>${xml(post.company_name)}</dc:creator><description>${xml(e(post.body || "Open the post to view the company’s media update."))}</description></item>`).join("\n")}
+${rows.map((post) => `<item><title>${xml(headline(post))}</title><link>${xml(origin + postPath(post))}</link><guid isPermaLink="true">${xml(origin + postPath(post))}</guid><pubDate>${new Date(post.created_at).toUTCString()}</pubDate><dc:creator>${xml(post.company_name)}</dc:creator><description>${xml(e(post.body || "Open the post to view the company’s media update."))}</description></item>`).join("\n")}
 </channel></rss>`;
 }
 const listEntity = (
@@ -104,11 +106,31 @@ export async function publicNetworkPage(
     offset = (number - 1) * pageSize;
   const parts = base.split("/").filter(Boolean);
   const [, area, id, subarea] = parts;
-  if (parts[0] !== "network" || parts.length > 4 || (id && !uuid.test(id)))
+  const scopedPost = parts[0] !== "network" && area === "posts";
+  if (
+    (!scopedPost && parts[0] !== "network") ||
+    parts.length > 4 ||
+    (id && !uuid.test(id))
+  )
     return null;
   if (area === "posts" && id && (!subarea || subarea === "comments")) {
     if (suffix && subarea !== "comments") return null;
-    const post = (await pool.query(`${publicPosts} AND p.id=$1`, [id])).rows[0];
+    let username: string | null = null;
+    if (scopedPost) {
+      try {
+        username = decodeURIComponent(parts[0]).toLowerCase();
+      } catch {
+        return null;
+      }
+    }
+    const post = (
+      await pool.query(
+        `${publicPosts} AND p.id=$1
+      AND ($2::text IS NULL OR co.username=$2 OR co.slug=$2 OR co.id::text=$2
+        OR co.id=(SELECT company_id FROM company_username_history WHERE username=$2))`,
+        [id, username],
+      )
+    ).rows[0];
     if (!post) return null;
     const [files, comments, count, likes] = await Promise.all([
       pool.query(
@@ -130,7 +152,7 @@ export async function publicNetworkPage(
     ]);
     const total = count.rows[0].count;
     if (offset && offset >= total) return null;
-    const url = origin + postPath(id);
+    const url = origin + postPath(post);
     const media = files.rows
       .map((f) => {
         const contentUrl = `${origin}/api/network-v2/files/${f.id}`;
@@ -186,8 +208,10 @@ export async function publicNetworkPage(
     const result = page(
       headline(post) + (number > 1 ? ` — comments, page ${number}` : ""),
       summary(post.body) || `An update from ${post.company_name}.`,
-      `${postCard(post)}${mediaHTML}<section class="seo-section"><h2>${total} ${total === 1 ? "comment" : "comments"}</h2>${comments.rows.map((c) => `<article id="comment-${c.id}"><p><strong>${e(c.author_name)}</strong> · <a href="${e(companyPath({ username: c.company_username, slug: c.company_slug }))}">${e(c.company_name)}</a> · ${dateHTML(c.created_at)}</p>${c.parent_id ? `<a href="${postPath(id)}#comment-${c.parent_id}">In reply to a comment</a>` : ""}<p class="seo-preserve">${e(c.body)}</p></article>`).join("")}${paginationHTML(postPath(id) + "/comments", number, total).replaceAll(`href="${postPath(id)}/comments"`, `href="${postPath(id)}"`)}<p><a href="/signin">Sign in to join the conversation</a></p></section>`,
+      `${postCard(post)}${mediaHTML}<section class="seo-section"><h2>${total} ${total === 1 ? "comment" : "comments"}</h2>${comments.rows.map((c) => `<article id="comment-${c.id}"><p><strong>${e(c.author_name)}</strong> · <a href="${e(companyPath({ username: c.company_username, slug: c.company_slug }))}">${e(c.company_name)}</a> · ${dateHTML(c.created_at)}</p>${c.parent_id ? `<a href="${postPath(post)}#comment-${c.parent_id}">In reply to a comment</a>` : ""}<p class="seo-preserve">${e(c.body)}</p></article>`).join("")}${paginationHTML(postPath(post) + "/comments", number, total).replaceAll(`href="${postPath(post)}/comments"`, `href="${postPath(post)}"`)}<p><a href="/signin">Sign in to join the conversation</a></p></section>`,
     );
+    result.path =
+      postPath(post) + (number > 1 ? `/comments/page/${number}` : "");
     result.type = "WebPage";
     result.published = iso(post.created_at);
     result.modified = iso(post.updated_at);
@@ -229,7 +253,7 @@ export async function publicNetworkPage(
     }
     return result;
   }
-  if (parts.length > 3) return null;
+  if (scopedPost || parts.length > 3) return null;
   if (!area || (area === "posts" && !id) || (area === "companies" && id)) {
     if (!area && suffix) return null;
     let company: any;
@@ -274,7 +298,7 @@ export async function publicNetworkPage(
     result.entity = listEntity(
       posts.rows,
       origin,
-      (p) => postPath(p.id),
+      (p) => postPath(p),
       headline,
       offset,
     );
@@ -308,7 +332,7 @@ export async function publicNetworkPage(
       result.entity = listEntity(
         posts.rows,
         origin,
-        (p) => postPath(p.id),
+        (p) => postPath(p),
         headline,
         offset,
       );
@@ -399,7 +423,7 @@ export async function publicNetworkSitemap(): Promise<
 > {
   const [posts, communities, rfps] = await Promise.all([
     pool.query(
-      `SELECT p.id,GREATEST(p.updated_at,COALESCE((SELECT max(updated_at) FROM network_comments WHERE post_id=p.id),p.updated_at)) AS modified ${publicPostsFrom} ORDER BY p.sequence`,
+      `SELECT p.id,co.username AS company_username,co.slug AS company_slug,GREATEST(p.updated_at,COALESCE((SELECT max(updated_at) FROM network_comments WHERE post_id=p.id),p.updated_at)) AS modified ${publicPostsFrom} ORDER BY p.sequence`,
     ),
     pool.query(
       `SELECT c.id,GREATEST(c.updated_at,COALESCE((SELECT max(p.updated_at) FROM network_posts p WHERE p.community_id=c.id AND p.status='published' AND NOT p.is_demo),c.updated_at)) AS modified ${communityWhere}`,
@@ -408,7 +432,7 @@ export async function publicNetworkSitemap(): Promise<
   ]);
   return [
     ...posts.rows.map((r) => ({
-      path: postPath(r.id),
+      path: postPath(r),
       modified: iso(r.modified),
     })),
     ...communities.rows.map((r) => ({

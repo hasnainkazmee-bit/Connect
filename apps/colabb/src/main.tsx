@@ -1,3 +1,4 @@
+import { isNetworkPage } from "../../api/src/shared/content-paths";
 import { ProfilePlaceholder, hasInitialProfile } from "./profile-placeholder";
 import { PublicSEO, ServiceDiscovery } from "./public-seo";
 import { RouteErrorBoundary } from "./route-error";
@@ -557,14 +558,14 @@ function App() {
         if (command.type === "navigate") {
           if (
             session.user?.account_type === "individual" &&
-            command.path.startsWith("/network")
+            isNetworkPage(command.path)
           ) {
             setNotice("Company connections are managed by company accounts.");
             return;
           }
           if (
             (!session.user || sessionExpired) &&
-            (command.path.startsWith("/network") ||
+            (isNetworkPage(command.path) ||
               command.path === "/messages")
           ) {
             // Select the real destination before opening sign-in. Native
@@ -690,16 +691,15 @@ function App() {
           My jobs
         </Link>
       </span>
-      <NavLink
+      <Link
         to="/network"
         aria-label="Home"
         title="Home"
-        className={({ isActive }) =>
-          "colabb-home-link" + (isActive ? " active" : "")
-        }
+        aria-current={isNetworkPage(location.pathname) ? "page" : undefined}
+        className={"colabb-home-link" + (isNetworkPage(location.pathname) ? " active" : "")}
       >
         <HomeIcon />
-      </NavLink>
+      </Link>
       <span className="colabb-nav-side">
         <NavLink
           to="/providers"
@@ -828,7 +828,7 @@ function App() {
           (desktopHost ? `desktop-app ${desktopHost}-app ` : "") +
           (location.pathname.startsWith("/messages")
             ? "workspace-view messages-view"
-            : location.pathname.startsWith("/network")
+            : isNetworkPage(location.pathname)
               ? "workspace-view network-view"
               : "")
         }
@@ -945,6 +945,23 @@ function App() {
                   </React.Suspense>
                 }
               />
+              <Route
+                path="/:username/posts/:id"
+                element={
+                  <React.Suspense
+                    fallback={
+                      <div className="network-starting" role="status">
+                        Opening Network…
+                      </div>
+                    }
+                  >
+                    <NetworkPage
+                      key={`${session.user?.id || "guest"}:${session.activeCompanyId || "none"}`}
+                    />
+                  </React.Suspense>
+                }
+              />
+              <Route path="/:username/posts/:id/comments/page/:page" element={<ServiceDiscovery />} />
               <Route
                 path="/requests/*"
                 element={<LegacyInboxRedirect requests />}
@@ -1151,7 +1168,7 @@ function App() {
         location.pathname !== "/jobs/new" &&
         location.pathname !== "/jobs/inbox" &&
         location.pathname !== "/inbox/companies" &&
-        !location.pathname.startsWith("/network") &&
+        !isNetworkPage(location.pathname) &&
         !/^\/(invite|join)\//.test(location.pathname) &&
         location.pathname !== "/join-company" &&
         !/^\/jobs\/[^/]+\/edit$/.test(location.pathname) &&

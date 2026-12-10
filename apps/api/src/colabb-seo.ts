@@ -227,7 +227,7 @@ export async function resolvePublicPage(
     const project = await publicPortfolioPage(username, parts[2], origin);
     if (!project) return missing();
     if (pathname !== project.path)
-      return { ...r, redirect: project.path, status: 301 };
+      return { ...r, redirect: project.path + url.search, status: 301 };
     r.metadata.title = project.title + " | Colabb";
     r.metadata.description = plain(project.description);
     r.metadata.robots =
@@ -317,25 +317,25 @@ export async function resolvePublicPage(
     return r;
   }
   // The retired company-update URLs keep their existing Colabb redirect.
-  // Network posts have their own /network/posts routes.
+  // Network posts use company-scoped URLs; these are older company updates.
   if (parts[0] === "posts" && parts.length === 2)
     return { ...r, redirect: "/providers", status: 303 };
-  if (parts[0] === "network") {
-    if (pathname.endsWith("/page/1")) {
+  const scopedPost = parts[1] === "posts" && !privateRoots.has(parts[0]);
+  if (parts[0] === "network" || scopedPost) {
+    if (
+      pathname.endsWith("/page/1") &&
+      !/^\/[^/]+\/posts\/[0-9a-f-]{36}/i.test(pathname)
+    ) {
       const target = pathname
         .replace(/\/comments\/page\/1$/, "")
         .replace(/\/page\/1$/, "");
       if (await publicNetworkPage(target, origin))
         return { ...r, redirect: target, status: 301 };
     }
-    if (/^\/network\/posts\/[^/]+\/comments$/.test(pathname))
-      return {
-        ...r,
-        redirect: pathname.replace(/\/comments$/, ""),
-        status: 301,
-      };
     const network = await publicNetworkPage(pathname, origin);
     if (network) {
+      if (network.path && network.path !== pathname)
+        return { ...r, redirect: network.path + url.search, status: 301 };
       r.content = network.content;
       if (network.archive) r.discoveryHtml = network.content;
       r.metadata.title = network.title;
@@ -361,6 +361,7 @@ export async function resolvePublicPage(
     // Missing, deleted and private public-content URLs must not become indexable
     // sign-in pages. Member-only content still loads through the authorized API.
     if (
+      scopedPost ||
       ["posts", "companies"].includes(parts[1]) ||
       (["communities", "rfps"].includes(parts[1]) &&
         parts[2] &&

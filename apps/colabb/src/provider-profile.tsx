@@ -1,3 +1,4 @@
+import { companyContentPath } from "../../api/src/shared/content-paths";
 import { ProfilePlaceholder } from "./profile-placeholder";
 import { OnColabbMark } from "./on-colabb-mark";
 import { CertificationBadge, isCompanyCertification, isNabcepPersonnel, NabcepPersonnelBadge } from "./certification-badge";
@@ -612,7 +613,7 @@ export function ProviderProfilePage() {
                     navigate(`/network/compose/${crypto.randomUUID()}`)
                   }
                   actions={{
-                    onPost: (id) => navigate(`/network/posts/${id}`),
+                    onPost: (id) => navigate(companyContentPath(c, "posts", id)),
                     onFile: (file) =>
                       navigate(
                         `/network/files/${file.id}?${new URLSearchParams({ name: file.name, type: file.mime_type })}`,
@@ -926,7 +927,7 @@ export function ProviderProfilePage() {
                   >
                     <Link
                       className="provider-project-open"
-                      to={`/${c.username || c.slug}/projects/${project.id}`}
+                      to={companyContentPath(c, "projects", project.id)}
                       aria-label={`View project: ${project.name}`}
                     >
                       {project.image_url && (
@@ -966,7 +967,7 @@ export function ProviderProfilePage() {
                     </Link>
                     <div className="provider-project-actions">
                       <ShareButton
-                        path={`/${c.username || c.slug}/projects/${project.id}`}
+                        path={companyContentPath(c, "projects", project.id)}
                         title={`${project.name} — ${c.name}`}
                         label="Share project"
                       />
