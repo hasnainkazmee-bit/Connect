@@ -29,7 +29,13 @@ for (const match of xml.matchAll(/<lastmod>(.*?)<\/lastmod>/g))
     "lastmod must be a real content timestamp",
   );
 const services = urls.filter((u) => u.pathname.startsWith("/services/"));
-const posts = urls.filter((u) => u.pathname.startsWith("/network/posts/"));
+const isPostPath = (path) =>
+  /^\/(?!network\/)[^/]+\/posts\/[0-9a-f-]{36}$/.test(path);
+const posts = urls.filter((u) => isPostPath(u.pathname));
+assert(
+  !urls.some((u) => /^\/network\/posts\/[0-9a-f-]{36}$/.test(u.pathname)),
+  "Sitemap must use company-scoped post URLs",
+);
 const communities = urls.filter((u) =>
   /^\/network\/communities\//.test(u.pathname),
 );
@@ -55,7 +61,7 @@ assert(feedPosts.length <= 50);
 for (const [, link] of feedPosts) {
   const url = new URL(link);
   assert.equal(url.origin, origin);
-  assert(/^\/network\/posts\/[0-9a-f-]{36}$/.test(url.pathname));
+  assert(isPostPath(url.pathname));
 }
 const profiles = urls.filter(
   (u) =>
@@ -155,7 +161,7 @@ for (const path of paths) {
   graphs.push({ path, schema });
   assert(html.includes('property="og:image"'));
   assert(html.includes('name="twitter:card"'));
-  if (path.startsWith("/network/posts/")) {
+  if (isPostPath(path)) {
     const imageURL = html
       .match(/property="og:image" content="([^"]+)"/)?.[1]
       ?.replaceAll("&amp;", "&");
@@ -178,6 +184,7 @@ for (const path of [
   "/services/not-a-service",
   "/help/not-a-topic",
   "/network/posts/00000000-0000-0000-0000-000000000000",
+  "/not-a-company/posts/00000000-0000-0000-0000-000000000000",
 ])
   assert.equal((await fetch(origin + path)).status, 404);
 for (const path of [

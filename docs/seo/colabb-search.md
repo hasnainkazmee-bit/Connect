@@ -21,7 +21,7 @@ The baseline sitemap omitted individual posts, communities and RFPs. Post share 
 - `/providers/types`: business-type directory, with clean installer, manufacturer, developer, distributor, EPC and contractor pages.
 - `/providers/types/manufacturers/solar-panels`, `/batteries` and `/inverters` (the latter two under the same manufacturers prefix): products supported by researched product-line records.
 - `/network/posts` and `/network/posts/page/2`: crawlable public discussion archives alongside the interactive feed.
-- `/network/posts/<id>`: public post, media, author and comments. `/network/posts/<id>/comments/page/2` exposes further comments through ordinary links.
+- `/<company-username>/posts/<id>`: public post, media, author and comments. `/<company-username>/posts/<id>/comments/page/2` exposes further comments through ordinary links. Legacy `/network/posts/<id>` links and historical company usernames permanently redirect to the current canonical; query parameters are retained for navigation but omitted from canonicals. A different company's username returns 404.
 - `/network/communities/<id>` and `/page/2`: public community discussions. Company post archives and the public RFP list also have clean pagination.
 - `/network/rfps/<id>`: a public project brief, with scope and proposal deadline.
 - `/jobs/<id>`: an open public company-to-company job brief. Expired, closed and invite-only jobs are excluded from search output.
