@@ -15,7 +15,8 @@ export type NetworkCompany = {
   services?: string[];
   recommendation_reason?: string;
 };
-export type NetworkPerson = import("../../../api/src/shared/member-profile").MemberIdentity;
+export type NetworkPerson =
+  import("../../../api/src/shared/member-profile").MemberIdentity;
 export type NetworkAttachment = {
   id: string;
   name: string;
@@ -39,6 +40,9 @@ export type NetworkMention = {
 };
 export type NetworkPost = {
   id: string;
+  project_id?: string | null;
+  project_origin?: boolean;
+  project?: ProjectBrief | null;
   sequence?: number;
   version: number;
   kind: "post" | "question" | "sourcing" | "available";
@@ -75,6 +79,8 @@ export type NetworkPost = {
 };
 export type NetworkPostInput = {
   client_id: string;
+  project_id?: string;
+  project_details?: { start_date?: string; end_date?: string };
   community_id?: string;
   kind: NetworkPost["kind"];
   post_type_id?: string | null;
@@ -89,6 +95,15 @@ export type NetworkPostInput = {
   comments_open: boolean;
   mention_user_ids?: string[];
   mention_company_ids?: string[];
+};
+export type ProjectBrief = {
+  id: string;
+  name: string;
+  description: string;
+  image_url: string;
+  media_format: "4:5" | "1:1";
+  start_date?: string | null;
+  end_date?: string | null;
 };
 export type NetworkComment = {
   id: string;

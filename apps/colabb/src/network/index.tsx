@@ -302,11 +302,12 @@ export function NetworkPage() {
         draftId={parts[1]}
         initialCommunityId={params.get("community_id") || undefined}
         initialTopicId={params.get("topic_id") || undefined}
+        initialProject={params.get("project") || undefined}
         bootstrap={data}
         onBack={back}
         onPublished={(post) => {
           refresh();
-          go(postPath(post.id, post.company), true);
+          go(post.project_id ? `/${post.company.username || post.company.slug}/projects/${post.project_id}` : postPath(post.id, post.company), true);
         }}
         onDraftChanged={sidebarRefresh}
         onFile={onFile}

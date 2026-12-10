@@ -1,6 +1,7 @@
+import { projectComposerPath } from "./company-work";
 import { companyContentPath } from "../../api/src/shared/content-paths";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   CalendarDays,
@@ -30,6 +31,8 @@ export function ProfileProjects({
   company: Company;
   path: string;
 }) {
+  const [newProjectPath] = useState(() => projectComposerPath());
+  if (path === "new") return <Navigate to={newProjectPath} replace/>;
   const project = projects.find((p) => p.id === path);
   if (path === "new" || project)
     return (
@@ -59,7 +62,7 @@ export function ProfileProjects({
               <span className="project-count">{projects.length}</span>
             )}
           </h2>
-          <p>Completed work that customers can see on your company profile.</p>
+          <p>Your work, from the first step to the finished project.</p>
         </div>
         {projects.length > 0 && (
           <Link className="button primary" to={projectsPath + "/new"}>
@@ -116,7 +119,7 @@ function ProjectRow({ project: p, company }: { project: Project; company: Compan
       {p.image_url && (
         <Link
           className="profile-project-thumbnail"
-          to={projectsPath + "/" + p.id}
+          to={companyContentPath(company, "projects", p.id)}
           tabIndex={-1}
           aria-hidden="true"
         >
@@ -125,7 +128,7 @@ function ProjectRow({ project: p, company }: { project: Project; company: Compan
       )}
       <div className="profile-project-summary">
         <h3>
-          <Link to={projectsPath + "/" + p.id}>{p.name}</Link>
+          <Link to={companyContentPath(company, "projects", p.id)}>{p.name}</Link>
         </h3>
         {(p.location || p.completed_year || p.size) && (
           <div className="profile-project-meta">
@@ -147,9 +150,8 @@ function ProjectRow({ project: p, company }: { project: Project; company: Compan
       {!removing && (
         <div className="profile-project-actions">
           <ShareButton path={companyContentPath(company, "projects", p.id)} title={`${p.name} — ${company.name}`} label="Share project" />
-          <Link className="button" to={projectsPath + "/" + p.id}>
-            <Pencil size={16} /> Edit
-          </Link>
+          <Link className="button" to={projectComposerPath(p.id)}><Plus size={16}/> Add update</Link>
+          <Link className="project-remove-button" aria-label={"Edit details for " + p.name} to={projectsPath + "/" + p.id}><Pencil size={16}/></Link>
           <button
             className="project-remove-button"
             type="button"
@@ -349,7 +351,7 @@ function ProjectEditor({
                 value={form.description}
                 onChange={(e) => update("description", e.target.value)}
                 rows={5}
-                maxLength={3000}
+                maxLength={10000}
                 placeholder="What did your team do? Describe the scope and the result."
               />
               <small>

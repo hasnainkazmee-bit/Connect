@@ -180,6 +180,7 @@ for (const width of [1440, 390]) {
   }, info) => {
     const sender = await company(browser, baseURL!, "Amina", width);
     const recipient = await company(browser, baseURL!, "Maya", width);
+    await db.query("INSERT INTO member_profiles(user_id,profile_public,version) VALUES($1,false,2)", [recipient.userId]);
     const publicProfile = await (
       await sender.context.request.get(`/api/companies/${recipient.companyId}`)
     ).json();

@@ -10,6 +10,8 @@ import {
 import Cropper, { type Area } from "react-easy-crop";
 import {
   Check,
+  CalendarDays,
+  BriefcaseBusiness,
   ArrowRight,
   FileText,
   Globe2,
@@ -46,6 +48,7 @@ import type {
   NetworkPost,
   NetworkPostInput,
   NetworkTopicField,
+  ProjectBrief,
 } from "./types";
 const fresh = (communityId?: string, topicId?: string): NetworkPostInput => ({
   client_id: crypto.randomUUID(),
@@ -72,6 +75,7 @@ export function NetworkComposer({
   editId,
   initialCommunityId,
   initialTopicId,
+  initialProject,
   bootstrap,
   onBack,
   onPublished,
@@ -82,12 +86,15 @@ export function NetworkComposer({
   editId?: string;
   initialCommunityId?: string;
   initialTopicId?: string;
+  initialProject?: string;
   bootstrap: NetworkBootstrap;
   onBack: () => void;
   onPublished: (post: NetworkPost) => void;
   onDraftChanged: () => void;
   onFile: (f: NetworkAttachment) => void;
 }) {
+  const [linkedProject, setLinkedProject] = useState<ProjectBrief | null>(null);
+  const [showDates, setShowDates] = useState(false);
   const [input, setInput] = useState<NetworkPostInput>(() =>
       fresh(initialCommunityId, initialTopicId),
     ),
@@ -179,6 +186,7 @@ export function NetworkComposer({
           file_ids: post.files.map((f) => f.id),
           media_format: post.media_format,
           comments_open: post.comments_open,
+          project_id: post.project_id || undefined,
         });
         lastSaved.current = JSON.stringify({
           client_id: post.id,
@@ -214,6 +222,8 @@ export function NetworkComposer({
           lastSaved.current = JSON.stringify(draft.body);
         } else {
           const start = fresh(initialCommunityId, initialTopicId);
+          if (initialProject === "new") start.project_details = {};
+          else if (initialProject) start.project_id = initialProject;
           setInput(start);
           inputRef.current = start;
         }
@@ -230,6 +240,26 @@ export function NetworkComposer({
       });
     return () => c.abort();
   }, [draftId, editId]);
+  useEffect(() => {
+    if (!input.project_id) {
+      setLinkedProject(null);
+      return;
+    }
+    const controller = new AbortController();
+    networkApi<{ project: ProjectBrief }>(`/work/${input.project_id}`, {
+      signal: controller.signal,
+    })
+      .then(({ project }) => {
+        if (!controller.signal.aborted) {
+          setLinkedProject(project);
+          setInput((v) => ({ ...v, media_format: project.media_format }));
+        }
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(networkError(e));
+      });
+    return () => controller.abort();
+  }, [input.project_id]);
   useEffect(() => {
     if (!input.community_id) {
       setCommunity(null);
@@ -575,7 +605,7 @@ export function NetworkComposer({
     );
   return (
     <div
-      className={`nw-task-page nw-compose-page${simplePost ? " nw-compose-simple" : ""}`}
+      className={`nw-task-page nw-compose-page${simplePost ? " nw-compose-simple" : ""}${input.project_details || input.project_id ? " nw-compose-work" : ""}`}
     >
       <BackButton onClick={close} />
       {!simplePost && (
@@ -655,6 +685,15 @@ export function NetworkComposer({
                 </small>
               </div>
             </header>
+            {linkedProject && (
+              <div className="work-compose-context">
+                <BriefcaseBusiness size={17} />
+                <div>
+                  <small>PROJECT UPDATE</small>
+                  <strong>{linkedProject.name}</strong>
+                </div>
+              </div>
+            )}
             {community && (
               <div className="nw-compose-topic">
                 <div className="nw-field-grid">
@@ -749,6 +788,18 @@ export function NetworkComposer({
               </div>
             )}
             <div className="nw-compose-write">
+              {input.project_details && (
+                <input
+                  className="work-title-input"
+                  type="text"
+                  aria-label="Project title"
+                  placeholder="Project title"
+                  required
+                  maxLength={150}
+                  value={input.title}
+                  onChange={(e) => update({ title: e.target.value })}
+                />
+              )}
               {!simplePost && (
                 <label className="nw-field">
                   <span>
@@ -805,7 +856,11 @@ export function NetworkComposer({
                 placeholder={
                   input.community_id
                     ? "Ask a question, share a need or start a conversation…"
-                    : "Write a caption…"
+                    : input.project_details
+                      ? "Describe your project…"
+                      : input.project_id
+                        ? "What’s new on this project?"
+                        : "Write a caption…"
                 }
                 rows={simplePost ? 1 : 5}
                 autoGrow={simplePost}
@@ -813,6 +868,57 @@ export function NetworkComposer({
                 maxLength={10000}
               />
             </div>
+            {input.project_details && (
+              <div className="work-compose-dates">
+                <button
+                  type="button"
+                  aria-expanded={showDates}
+                  onClick={() => setShowDates((v) => !v)}
+                >
+                  <CalendarDays size={15} />
+                  {input.project_details.start_date ||
+                  input.project_details.end_date
+                    ? "Project dates"
+                    : "Add dates"}
+                  <small>Optional</small>
+                </button>
+                {showDates && (
+                  <div>
+                    <label>
+                      Start date
+                      <input
+                        type="date"
+                        value={input.project_details.start_date || ""}
+                        onChange={(e) =>
+                          update({
+                            project_details: {
+                              ...input.project_details,
+                              start_date: e.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      End date
+                      <input
+                        type="date"
+                        min={input.project_details.start_date}
+                        value={input.project_details.end_date || ""}
+                        onChange={(e) =>
+                          update({
+                            project_details: {
+                              ...input.project_details,
+                              end_date: e.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
             {community && (
               <div className="nw-compose-fields">
                 {" "}
@@ -944,7 +1050,7 @@ export function NetworkComposer({
                           <Pencil size={17} />
                         </button>
                       )}
-                    {!hasVideo && (
+                    {!hasVideo && !input.project_id && (
                       <div
                         className="nw-ratio-toggle"
                         role="group"
@@ -1120,24 +1226,28 @@ export function NetworkComposer({
             )}
             <footer className="nw-compose-footer">
               <div>
-                <span>
-                  {community?.visibility === "private" ? (
-                    <LockKeyhole size={15} />
-                  ) : (
-                    <Globe2 size={15} />
-                  )}{" "}
-                  {community
-                    ? `In ${community.name}`
-                    : "On your company profile and in Network"}
-                </span>
+                {!simplePost && (
+                  <span>
+                    {community?.visibility === "private" ? (
+                      <LockKeyhole size={15} />
+                    ) : (
+                      <Globe2 size={15} />
+                    )}{" "}
+                    {community
+                      ? `In ${community.name}`
+                      : "On your company profile and in Network"}
+                  </span>
+                )}
                 <small>
                   {editId
                     ? "Your changes update the existing post."
                     : saving
                       ? "Saving draft…"
                       : saved
-                        ? "Draft saved"
-                        : "Your draft saves as you write."}
+                        ? input.project_details || input.project_id ? "Saved" : "Draft saved"
+                        : input.project_details || input.project_id
+                          ? "Draft"
+                          : "Your draft saves as you write."}
                 </small>
               </div>
               <div className="nw-actions">
@@ -1159,6 +1269,9 @@ export function NetworkComposer({
                     uploads.length > 0 ||
                     missingPostType ||
                     !input.body.trim() ||
+                    (!!input.project_details &&
+                      input.title.trim().length < 2) ||
+                    (!!input.project_id && !linkedProject) ||
                     (!!input.community_id && !input.title.trim())
                   }
                 >
@@ -1166,9 +1279,13 @@ export function NetworkComposer({
                     ? "Posting…"
                     : editId
                       ? "Save changes"
-                      : simplePost
-                        ? "Post"
-                        : "Publish post"}
+                      : input.project_details
+                        ? "Post project"
+                        : input.project_id
+                          ? "Post update"
+                          : simplePost
+                            ? "Post"
+                            : "Publish post"}
                   <ArrowRight size={16} />
                 </button>
               </div>

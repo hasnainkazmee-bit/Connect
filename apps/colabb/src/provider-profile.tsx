@@ -14,7 +14,7 @@ import "./network/social-first.css";
 import "./brand/social-company-workspace.css";
 import { Avatar, Logo, MemberName } from "./identity";
 import { useCompanyFollowing } from "./company-follow";
-import { NetworkFeed } from "./network/feed";
+import { CompanyPostGrid, ProjectGrid, projectComposerPath } from "./company-work";
 import { NetworkState } from "./network/common";
 import { BrandIcon } from "./brand/icons";
 import { recordDate } from "./profile-records";
@@ -605,13 +605,12 @@ export function ProviderProfilePage() {
               aria-label={`Posts from ${c.name}`}
             >
               {follows.bootstrap.data ? (
-                <NetworkFeed
+                <CompanyPostGrid
+                  company={c}
+                  projects={profile.projects}
+                  owner={owner}
                   bootstrap={follows.bootstrap.data}
-                  companyId={c.id}
                   revision={postRevision}
-                  onCompose={() =>
-                    navigate(`/network/compose/${crypto.randomUUID()}`)
-                  }
                   actions={{
                     onPost: (id) => navigate(companyContentPath(c, "posts", id)),
                     onFile: (file) =>
@@ -906,7 +905,7 @@ export function ProviderProfilePage() {
                 {owner && (
                   <Link
                     className="jobs-button jobs-secondary"
-                    to={projectsPath + "/new"}
+                    to={projectComposerPath()}
                   >
                     Add project <ArrowRight size={16} />
                   </Link>
@@ -915,74 +914,11 @@ export function ProviderProfilePage() {
               {!profile.projects.length && (
                 <p className="job-muted">
                   {owner
-                    ? "Show what your team has delivered. Add project photos, scope, and location."
+                    ? "Share a project, then add updates as the work progresses."
                     : "This company hasn’t added project examples yet."}
                 </p>
               )}
-              <div className="provider-work-grid">
-                {profile.projects.map((project) => (
-                  <article
-                    key={project.id}
-                    className={project.image_url ? "" : "project-without-image"}
-                  >
-                    <Link
-                      className="provider-project-open"
-                      to={companyContentPath(c, "projects", project.id)}
-                      aria-label={`View project: ${project.name}`}
-                    >
-                      {project.image_url && (
-                        <div className="provider-project-photo">
-                          <img
-                            src={project.image_url}
-                            alt={project.name}
-                            loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.parentElement!.style.display =
-                                "none";
-                            }}
-                          />
-                          <span>
-                            <ArrowUpRight size={20} />
-                          </span>
-                        </div>
-                      )}
-                      <span className="provider-project-caption">
-                        <small>
-                          {[
-                            project.location,
-                            project.size,
-                            project.completed_year,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </small>
-                        <strong>{project.name}</strong>
-                        <span>{project.description}</span>
-                        {!project.image_url && (
-                          <span className="project-open-link">
-                            View project <ArrowRight size={16} />
-                          </span>
-                        )}
-                      </span>
-                    </Link>
-                    <div className="provider-project-actions">
-                      <ShareButton
-                        path={companyContentPath(c, "projects", project.id)}
-                        title={`${project.name} — ${c.name}`}
-                        label="Share project"
-                      />
-                      {owner && (
-                        <Link
-                          className="job-text-button"
-                          to={projectsPath + "/" + project.id}
-                        >
-                          Edit project
-                        </Link>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
+              <ProjectGrid projects={profile.projects} company={c} />
             </section>
           )}
           {activeSection === "credentials" &&

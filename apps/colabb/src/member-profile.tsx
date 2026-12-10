@@ -236,19 +236,20 @@ export function MemberProfileEditor() {
           <fieldset disabled={busy}>
             <div className="member-profile-visibility">
               <div>
-                <strong>Make my profile public</strong>
+                <strong>Profile visibility</strong>
                 <p>
-                  Let people open your profile from your posts and comments.
+                  Public profiles appear on your company’s Team and link from your posts. Choose Only me to hide yours.
                 </p>
               </div>
-              <label className="member-switch">
+              <label className="member-visibility">
                 <input
                   type="checkbox"
                   aria-label="Make my profile public"
                   checked={profile.profile_public}
                   onChange={(e) => change("profile_public", e.target.checked)}
                 />
-                <span />
+                {profile.profile_public ? <Globe size={13} /> : <LockKeyhole size={13} />}
+                <span>{profile.profile_public ? "Public" : "Only me"}</span>
               </label>
             </div>
             <p className="member-privacy-note">

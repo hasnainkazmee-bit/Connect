@@ -369,12 +369,12 @@ app.get("/api/companies/:id", async (req, res) => {
   ).rows[0];
   if (!company) throw new HttpError(404, "Company not found.");
   const [projects, team, social] = await Promise.all([
-    pool.query("SELECT * FROM projects WHERE company_id=$1", [company.id]),
+    pool.query("SELECT w.* FROM projects w WHERE company_id=$1 AND NOT EXISTS(SELECT 1 FROM network_posts p WHERE p.project_id=w.id AND p.project_origin AND p.status<>'published') ORDER BY COALESCE((SELECT max(sequence) FROM network_posts p WHERE p.project_id=w.id AND p.status='published'),0) DESC,w.name,w.id", [company.id]),
     pool.query(
       `SELECT member_public_identity(u.id,m.company_id) AS person
        FROM memberships m JOIN users u ON u.id=m.user_id
-       JOIN member_profiles p ON p.user_id=u.id
-       WHERE m.company_id=$1 AND m.profile_public AND p.profile_public
+       LEFT JOIN member_profiles p ON p.user_id=u.id
+       WHERE m.company_id=$1 AND m.profile_public AND COALESCE(p.profile_public,true)
        ORDER BY u.name`,
       [company.id],
     ),

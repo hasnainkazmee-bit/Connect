@@ -1,7 +1,7 @@
 use super::*;
 fn selection() -> String {
     format!(
-        "(to_jsonb(p)||jsonb_build_object('company',{},'author',member_public_identity(u.id,co.id),'community_name',comm.name,'files',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.original_name,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'width',f.width,'height',f.height,'url','/api/network-v2/files/'||f.id) ORDER BY pf.sort_order) FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=p.id),'[]'::jsonb),'reaction_count',(SELECT count(*) FROM network_post_states WHERE post_id=p.id AND liked),'comment_count',(SELECT count(*) FROM network_comments WHERE post_id=p.id AND deleted_at IS NULL),'liked',COALESCE(st.liked,false),'saved',COALESCE(st.saved,false)))::text",
+        "(to_jsonb(p)||jsonb_build_object('company',{},'project',(SELECT jsonb_build_object('id',w.id,'name',w.name,'description',w.description,'image_url',w.image_url,'media_format',w.media_format,'start_date',w.start_date,'end_date',w.end_date) FROM projects w WHERE w.id=p.project_id),'author',member_public_identity(u.id,co.id),'community_name',comm.name,'files',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.original_name,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'width',f.width,'height',f.height,'url','/api/network-v2/files/'||f.id) ORDER BY pf.sort_order) FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=p.id),'[]'::jsonb),'reaction_count',(SELECT count(*) FROM network_post_states WHERE post_id=p.id AND liked),'comment_count',(SELECT count(*) FROM network_comments WHERE post_id=p.id AND deleted_at IS NULL),'liked',COALESCE(st.liked,false),'saved',COALESCE(st.saved,false)))::text",
         company_sql("co")
     )
 }
@@ -62,7 +62,7 @@ async fn list(
             "Sign in to see your saved posts and companies you follow.",
         ));
     }
-    for id in [&s.company_id, &s.community_id, &s.topic_id]
+    for id in [&s.company_id, &s.community_id, &s.topic_id, &s.project_id]
         .into_iter()
         .flatten()
     {
@@ -73,8 +73,11 @@ async fn list(
             return Err(forbidden());
         }
     }
-    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} {} WHERE p.sequence<$1 AND co.profile_archived_at IS NULL AND network_can_read_post(p.id,$2::uuid,$4) AND NOT COALESCE(st.hidden,false) AND ($5::uuid IS NULL OR p.company_id=$5::uuid) AND (($6::uuid IS NOT NULL AND p.community_id=$6::uuid) OR ($6::uuid IS NULL AND ($7 OR p.community_id IS NULL))) AND (NOT $7 OR COALESCE(st.saved,false)) AND (NOT $8 OR p.company_id=$3::uuid OR EXISTS(SELECT 1 FROM network_follows f WHERE f.user_id=$2::uuid AND f.company_id=$3::uuid AND f.followed_company_id=p.company_id) OR ($3::uuid IS NULL AND EXISTS(SELECT 1 FROM individual_follows f WHERE f.user_id=$2::uuid AND f.company_id=p.company_id))) AND (p.body ILIKE $9 OR p.title ILIKE $9) AND ($10::uuid IS NULL OR p.topic_id=$10::uuid) ORDER BY p.sequence DESC LIMIT $11",selection(),joins()))
- .bind(s.cursor()).bind(c.map(|c| c.actor.user.as_str())).bind(c.and_then(|c| c.actor.company.as_deref())).bind(c.is_some_and(|c| c.is_demo)).bind(s.company_id.as_deref()).bind(s.community_id.as_deref()).bind(s.saved.unwrap_or(false)).bind(s.following.unwrap_or(false)).bind(s.query()?).bind(s.topic_id.as_deref()).bind(s.limit()).fetch_all(&app.db).await?;
+    if s.media.as_deref().is_some_and(|v| v != "videos") {
+        return Err(bad("Choose a supported media view."));
+    }
+    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} {} WHERE p.sequence<$1 AND co.profile_archived_at IS NULL AND network_can_read_post(p.id,$2::uuid,$4) AND NOT COALESCE(st.hidden,false) AND ($5::uuid IS NULL OR p.company_id=$5::uuid) AND (($6::uuid IS NOT NULL AND p.community_id=$6::uuid) OR ($6::uuid IS NULL AND ($7 OR p.community_id IS NULL))) AND (NOT $7 OR COALESCE(st.saved,false)) AND (NOT $8 OR p.company_id=$3::uuid OR EXISTS(SELECT 1 FROM network_follows f WHERE f.user_id=$2::uuid AND f.company_id=$3::uuid AND f.followed_company_id=p.company_id) OR ($3::uuid IS NULL AND EXISTS(SELECT 1 FROM individual_follows f WHERE f.user_id=$2::uuid AND f.company_id=p.company_id))) AND (p.body ILIKE $9 OR p.title ILIKE $9) AND ($10::uuid IS NULL OR p.topic_id=$10::uuid) AND ($12::uuid IS NULL OR p.project_id=$12::uuid) AND ($13::text IS NULL OR EXISTS(SELECT 1 FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=p.id AND f.mime_type LIKE 'video/%')) AND ($12::uuid IS NOT NULL OR $7 OR $13::text IS NOT NULL OR p.project_id IS NULL OR NOT EXISTS(SELECT 1 FROM network_posts newer WHERE newer.project_id=p.project_id AND newer.status='published' AND newer.sequence>p.sequence)) ORDER BY p.sequence DESC LIMIT $11",selection(),joins()))
+ .bind(s.cursor()).bind(c.map(|c| c.actor.user.as_str())).bind(c.and_then(|c| c.actor.company.as_deref())).bind(c.is_some_and(|c| c.is_demo)).bind(s.company_id.as_deref()).bind(s.community_id.as_deref()).bind(s.saved.unwrap_or(false)).bind(s.following.unwrap_or(false)).bind(s.query()?).bind(s.topic_id.as_deref()).bind(s.limit()).bind(s.project_id.as_deref()).bind(s.media.as_deref()).fetch_all(&app.db).await?;
     let mut items = Vec::new();
     for raw in rows {
         items.push(decorate(&app, parse_json(raw)?, c).await?)
@@ -177,6 +180,69 @@ async fn destination(app: &App, c: &Context, community: Option<&str>) -> Result<
 fn request_hash(v: &Value) -> String {
     format!("{:x}", Sha256::digest(v.to_string().as_bytes()))
 }
+async fn prepare_work(
+    tx: &mut Transaction<'_, Postgres>,
+    c: &Context,
+    v: &Value,
+    community: Option<&str>,
+) -> Result<(Option<String>, bool, String)> {
+    let id = uid(v, "project_id")?;
+    let new_project = v.get("project_details").filter(|v| !v.is_null());
+    let format = v["media_format"].as_str().unwrap_or("4:5");
+    if id.is_none() && new_project.is_none() {
+        return Ok((None, false, format.to_owned()));
+    }
+    let company = writer(c, true)?;
+    if community.is_some() || (id.is_some() && new_project.is_some()) {
+        return Err(bad("Publish project work on your company profile."));
+    }
+    if !matches!(format, "4:5" | "1:1") {
+        return Err(bad("Project covers use 4:5 or 1:1."));
+    }
+    if let Some(id) = id {
+        let row = sqlx::query("SELECT media_format FROM projects WHERE id=$1::uuid AND company_id=$2::uuid AND NOT EXISTS(SELECT 1 FROM network_posts n WHERE n.project_id=projects.id AND n.project_origin AND n.status<>'published') FOR UPDATE")
+            .bind(id).bind(company).fetch_optional(&mut **tx).await?.ok_or_else(missing)?;
+        return Ok((Some(id.to_owned()), false, row.get("media_format")));
+    }
+    let details = new_project.unwrap();
+    let name = req(v, "title", 2, 150)?;
+    let body = req(v, "body", 1, 10000)?;
+    let date = |key: &str| -> Result<Option<String>> {
+        let value = txt(details, key, 10)?;
+        if value.is_empty() {
+            return Ok(None);
+        }
+        if !crate::provider_matching::date_valid(value) {
+            return Err(bad("Choose a valid project date."));
+        }
+        Ok(Some(value.to_owned()))
+    };
+    let start = date("start_date")?;
+    let end = date("end_date")?;
+    if start.as_ref().zip(end.as_ref()).is_some_and(|(a, b)| b < a) {
+        return Err(bad("End date must be on or after start date."));
+    }
+    let id: String = sqlx::query_scalar("INSERT INTO projects(company_id,name,description,image_url,start_date,end_date,media_format) VALUES($1::uuid,$2,$3,'',$4::date,$5::date,$6) RETURNING id::text")
+        .bind(company).bind(name).bind(body).bind(start).bind(end).bind(format).fetch_one(&mut **tx).await?;
+    Ok((Some(id), true, format.to_owned()))
+}
+
+async fn work_detail(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(route): Query<PostRoute>,
+) -> Result<Json<Value>> {
+    checked_id(&id)?;
+    let c = read_context(&app, &headers).await?;
+    let raw: Option<String> = sqlx::query_scalar(&format!("SELECT (to_jsonb(w)||jsonb_build_object('company',{}))::text FROM projects w JOIN companies co ON co.id=w.company_id WHERE w.id=$1::uuid AND co.profile_archived_at IS NULL AND NOT EXISTS(SELECT 1 FROM network_posts n WHERE n.project_id=w.id AND n.project_origin AND n.status<>'published') AND co.is_demo=$2 AND ($3::text IS NULL OR co.username=$3 OR co.slug=$3 OR co.id::text=$3 OR co.id=(SELECT company_id FROM company_username_history WHERE username=$3))", company_sql("co")))
+        .bind(&id).bind(c.as_ref().is_some_and(|c| c.is_demo)).bind(route.company.map(|s| s.to_lowercase())).fetch_optional(&app.db).await?;
+    let mut project = parse_json(raw.ok_or_else(missing)?)?;
+    project["can_update"] =
+        json!(c.as_ref().is_some_and(|c| writer(c, true).is_ok()
+            && project["company_id"].as_str() == c.actor.company.as_deref()));
+    Ok(Json(json!({"project":project})))
+}
 async fn create(
     State(app): State<Arc<App>>,
     headers: HeaderMap,
@@ -219,9 +285,15 @@ async fn create(
             ));
         }
     }
-    let id:String=sqlx::query_scalar("INSERT INTO network_posts(client_id,author_id,company_id,community_id,kind,title,body,topic_id,topic_label,topic_version,answers,media_format,comments_open,is_demo,request_hash,post_type_id,post_type_label,post_type_version) VALUES($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8::uuid,$9,$10,$11::jsonb,$12,$13,$14,$15,$16::uuid,$17,$18) RETURNING id::text")
- .bind(client).bind(&c.actor.user).bind(company).bind(community).bind(kind).bind(txt(&v,"title",180)?).bind(txt(&v,"body",10000)?).bind(topic).bind(label).bind(tver).bind(answers.to_string()).bind(v["media_format"].as_str().unwrap_or("4:5")).bind(v["comments_open"].as_bool().unwrap_or(true)).bind(c.is_demo).bind(hash).bind(post_type_id).bind(post_type_label).bind(post_type_version).fetch_one(&mut *tx).await?;
+    let (project_id, project_origin, media_format) =
+        prepare_work(&mut tx, &c, &v, community).await?;
+    let id:String=sqlx::query_scalar("INSERT INTO network_posts(client_id,author_id,company_id,community_id,kind,title,body,topic_id,topic_label,topic_version,answers,media_format,comments_open,is_demo,request_hash,post_type_id,post_type_label,post_type_version,project_id,project_origin) VALUES($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8::uuid,$9,$10,$11::jsonb,$12,$13,$14,$15,$16::uuid,$17,$18,$19::uuid,$20) RETURNING id::text")
+ .bind(client).bind(&c.actor.user).bind(company).bind(community).bind(kind).bind(txt(&v,"title",180)?).bind(txt(&v,"body",10000)?).bind(topic).bind(label).bind(tver).bind(answers.to_string()).bind(media_format).bind(v["comments_open"].as_bool().unwrap_or(true)).bind(c.is_demo).bind(hash).bind(post_type_id).bind(post_type_label).bind(post_type_version).bind(&project_id).bind(project_origin).fetch_one(&mut *tx).await?;
     attach(&mut tx, &c, &id, community, &files).await?;
+    if project_origin {
+        sqlx::query("UPDATE projects SET image_url=COALESCE((SELECT '/api/network-v2/files/'||f.id FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=$1::uuid AND f.mime_type LIKE 'image/%' ORDER BY pf.sort_order LIMIT 1),'') WHERE id=$2::uuid")
+            .bind(&id).bind(&project_id).execute(&mut *tx).await?;
+    }
     let username: String =
         sqlx::query_scalar("SELECT COALESCE(username,slug) FROM companies WHERE id=$1::uuid")
             .bind(company)
@@ -257,6 +329,12 @@ async fn edit(
         return Err(forbidden());
     }
     let ver = version(&v)?;
+    if !p["project_id"].is_null()
+        && v.get("media_format")
+            .is_some_and(|f| f != &p["media_format"])
+    {
+        return Err(bad("Project updates keep the project's cover ratio."));
+    }
     for key in [
         "kind",
         "post_type_id",
@@ -327,6 +405,15 @@ async fn edit(
     if changed.rows_affected() != 1 {
         return Err(conflict("This post changed. Reload before saving."));
     }
+    if p["project_origin"] == true {
+        let title = req(&input, "title", 2, 150)?;
+        sqlx::query("UPDATE projects SET name=$1,description=$2 WHERE id=$3::uuid")
+            .bind(title)
+            .bind(input["body"].as_str())
+            .bind(p["project_id"].as_str())
+            .execute(&mut *tx)
+            .await?;
+    }
     tx.commit().await?;
     Ok(Json(json!({"post":access(&app,&id,&c).await?})))
 }
@@ -340,6 +427,9 @@ async fn delete(
     let p = access(&app, &id, &c).await?;
     if p["can_delete"] != true {
         return Err(forbidden());
+    }
+    if p["project_origin"] == true {
+        return Err(bad("Remove this project from your company’s Projects to remove its original brief and updates."));
     }
     let changed=sqlx::query("UPDATE network_posts SET status='deleted',version=version+1,updated_at=now() WHERE id=$1::uuid AND version=$2 AND status='published'").bind(id).bind(version(&v)?).execute(&app.db).await?;
     if changed.rows_affected() != 1 {
@@ -853,6 +943,7 @@ async fn job_draft(
 }
 pub(super) fn routes() -> Router<Arc<App>> {
     Router::new()
+        .route("/network-v2/work/{id}", get(work_detail))
         .route("/network-v2/posts", get(list).post(create))
         .route(
             "/network-v2/posts/{id}",

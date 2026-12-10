@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import pg from "pg";
 import sharp from "sharp";
+import { readFile } from "node:fs/promises";
 
 if (
   !new URL(process.env.DATABASE_URL).pathname.endsWith("_test") ||
@@ -13,6 +14,53 @@ if (
   throw Error("Isolated test database and local API required");
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const base = process.env.API_TEST_URL;
+test("public-default migration changes untouched profiles and preserves saved Only me settings", async () => {
+  const client = await db.connect();
+  const untouched = randomUUID(),
+    privateUser = randomUUID(),
+    team = randomUUID();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      "INSERT INTO users(id,email,name,password_hash) VALUES($1::uuid,$1::text||'@migration.test','Untouched','none'),($2::uuid,$2::text||'@migration.test','Private','none')",
+      [untouched, privateUser],
+    );
+    await client.query(
+      "INSERT INTO companies(id,slug,name) VALUES($1::uuid,$1::text,'Migration team')",
+      [team],
+    );
+    await client.query(
+      "INSERT INTO memberships(user_id,company_id,role,profile_public) VALUES($1,$3,'member',false),($2,$3,'member',false)",
+      [untouched, privateUser, team],
+    );
+    await client.query(
+      "INSERT INTO member_profiles(user_id,profile_public,photo_public,bio_public,linkedin_public,version) VALUES($1,false,false,false,false,1),($2,false,false,false,false,2)",
+      [untouched, privateUser],
+    );
+    await client.query(
+      await readFile(
+        "apps/api/migrations/058_public_team_defaults.sql",
+        "utf8",
+      ),
+    );
+    const { rows } = await client.query(
+      "SELECT p.*,m.profile_public AS membership_public FROM member_profiles p JOIN memberships m ON m.user_id=p.user_id WHERE p.user_id=ANY($1::uuid[])",
+      [[untouched, privateUser]],
+    );
+    for (const row of rows)
+      for (const field of [
+        "profile_public",
+        "photo_public",
+        "bio_public",
+        "linkedin_public",
+        "membership_public",
+      ])
+        assert.equal(row[field], row.user_id === untouched, field);
+  } finally {
+    await client.query("ROLLBACK");
+    client.release();
+  }
+});
 const user = randomUUID(),
   other = randomUUID(),
   unverified = randomUUID(),
@@ -101,7 +149,7 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
         ],
       );
     await t.test(
-      "profiles start private and do not require company admin access",
+      "untouched profiles and team affiliations start public without company admin access",
       async () => {
         assert.equal(
           (await request("/account/profile", undefined, "")).status,
@@ -110,16 +158,20 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
         const own = await request("/account/profile");
         assert.equal(own.status, 200);
         current = own.data.profile;
-        assert.equal(current.profile_public, false);
-        assert.equal(current.photo_public, false);
-        assert.ok(current.companies.every((c) => !c.profile_public));
-        assert.deepEqual(
-          (await request(`/companies/${company}`, undefined, "")).data.team,
-          [],
+        assert.equal(current.profile_public, true);
+        assert.equal(current.photo_public, true);
+        assert.ok(current.companies.every((c) => c.profile_public));
+        const roster = (await request(`/companies/${company}`, undefined, ""))
+          .data.team;
+        assert.deepEqual(roster.map((p) => p.id).sort(), [user, other].sort());
+        assert.ok(
+          roster.every(
+            (p) => p.profile_url && !("email" in p) && !("role" in p),
+          ),
         );
         assert.equal(
           (await request(`/people/${user}`, undefined, "")).status,
-          404,
+          200,
         );
         assert.equal(
           (await request("/account/profile", data(), unverifiedToken)).status,
@@ -130,7 +182,15 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
     await t.test(
       "bio, job title and LinkedIn are saved privately without changing permissions",
       async () => {
+        await db.query(
+          "INSERT INTO member_profiles(user_id,profile_public,version) VALUES($1,false,2)",
+          [other],
+        );
         await save({
+          profile_public: false,
+          photo_public: false,
+          bio_public: false,
+          linkedin_public: false,
           bio: "Private biography with solar experience.",
           linkedin_url: "linkedin.com/in/profile-member?trk=test",
           companies: current.companies.map((c) => ({
@@ -257,12 +317,14 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
         const publicTeam = (
           await request(`/companies/${company}`, undefined, "")
         ).data.team;
-        assert.deepEqual(publicTeam, [{
-          id: user,
-          name: "Profile Member",
-          title: "Project manager",
-          profile_url: `/people/${user}`,
-        }]);
+        assert.deepEqual(publicTeam, [
+          {
+            id: user,
+            name: "Profile Member",
+            title: "Project manager",
+            profile_url: `/people/${user}`,
+          },
+        ]);
         assert.deepEqual(
           (await request(`/companies/${second}`, undefined, "")).data.team,
           [],
@@ -307,13 +369,18 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
         assert.equal(publicView.avatar_url, current.photo_url);
         assert.equal(publicView.linkedin_url, current.linkedin_url);
         assert.equal(
-          (await request(`/companies/${company}`, undefined, "")).data.team[0].avatar_url,
+          (await request(`/companies/${company}`, undefined, "")).data.team[0]
+            .avatar_url,
           current.photo_url,
         );
         await save({ photo_public: false, bio_public: false });
         assert.equal((await fetch(base + current.photo_url)).status, 404);
-        assert.ok(!("avatar_url" in
-          (await request(`/companies/${company}`, undefined, "")).data.team[0]));
+        assert.ok(
+          !(
+            "avatar_url" in
+            (await request(`/companies/${company}`, undefined, "")).data.team[0]
+          ),
+        );
         assert.equal(
           (await request(`/people/${user}`, undefined, "")).data.profile.bio,
           undefined,

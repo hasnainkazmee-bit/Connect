@@ -76,6 +76,7 @@ import {
 } from "./types";
 import { AppContext, useApp } from "./context";
 import { Logo, Avatar } from "./identity";
+const PublicWorkPage = React.lazy(() => import("./company-work").then(m => ({default:m.PublicWorkPage})));
 const TeamInvitePage = React.lazy(() =>
   import("./team-invite").then((m) => ({ default: m.TeamInvitePage })),
 );
@@ -910,7 +911,7 @@ function App() {
                 element={<Navigate to="/providers" replace />}
               />
               <Route path="/claim/:username?" element={<ClaimCompanyPage />} />
-              <Route path="/:username/projects/:id" element={<ServiceDiscovery shareProject />} />
+              <Route path="/:username/projects/:id" element={<PublicWorkPage />} />
               <Route
                 path="/posts/:id"
                 element={<Navigate to="/providers" replace />}

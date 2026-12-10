@@ -522,7 +522,7 @@ export function profileRoutes() {
   const portfolio = z.object({
     expectedCompanyId: uuid.optional(),
     name: z.string().trim().min(2).max(150),
-    description: z.string().trim().max(3000).default(""),
+    description: z.string().trim().max(10000).default(""),
     location: z.string().trim().max(160).default(""),
     size: z.string().trim().max(100).default(""),
     completedYear: z
@@ -535,7 +535,7 @@ export function profileRoutes() {
     imageUrl: z
       .string()
       .regex(
-        /^(|\/api\/company-assets\/[a-f0-9-]{36}|\/assets\/[a-zA-Z0-9._-]+)$/,
+        /^(|\/api\/company-assets\/[a-f0-9-]{36}|\/api\/network-v2\/files\/[a-f0-9-]{36}|\/assets\/[a-zA-Z0-9._-]+)$/,
       )
       .default(""),
     url: z
@@ -547,6 +547,18 @@ export function profileRoutes() {
       .default(""),
   });
   async function ownImage(url: string, companyId: string) {
+    if (url.startsWith("/api/network-v2/files/")) {
+      if (
+        !(
+          await pool.query(
+            "SELECT 1 FROM network_files WHERE id=$1 AND company_id=$2 AND mime_type LIKE 'image/%'",
+            [url.split("/").pop(), companyId],
+          )
+        ).rowCount
+      )
+        throw new HttpError(400, "Choose an image uploaded by your company.");
+      return;
+    }
     if (
       url.startsWith("/api/") &&
       !(
@@ -596,22 +608,29 @@ export function profileRoutes() {
           "Your active company changed. Open the correct company before saving.",
         );
       await ownImage(b.imageUrl, req.auth!.companyId!);
-      const { rows } = await pool.query(
-        "UPDATE projects SET name=$1,description=$2,location=$3,size=$4,completed_year=$5,image_url=$6,url=$7 WHERE id=$8 AND company_id=$9 RETURNING *",
-        [
-          b.name,
-          b.description,
-          b.location,
-          b.size,
-          b.completedYear,
-          b.imageUrl,
-          b.url,
-          uuid.parse(req.params.id),
-          req.auth!.companyId,
-        ],
-      );
-      if (!rows.length) throw new HttpError(404, "Project not found.");
-      res.json(rows[0]);
+      const row = await tx(async (db) => {
+        const { rows } = await db.query(
+          "UPDATE projects SET name=$1,description=$2,location=$3,size=$4,completed_year=$5,image_url=$6,url=$7 WHERE id=$8 AND company_id=$9 RETURNING *",
+          [
+            b.name,
+            b.description,
+            b.location,
+            b.size,
+            b.completedYear,
+            b.imageUrl,
+            b.url,
+            uuid.parse(req.params.id),
+            req.auth!.companyId,
+          ],
+        );
+        if (!rows.length) throw new HttpError(404, "Project not found.");
+        await db.query(
+          "UPDATE network_posts SET title=$1,body=$2,version=version+1,updated_at=now() WHERE project_id=$3 AND project_origin AND status='published'",
+          [b.name, b.description, rows[0].id],
+        );
+        return rows[0];
+      });
+      res.json(row);
     },
   );
   router.delete(

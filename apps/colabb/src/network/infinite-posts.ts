@@ -49,7 +49,21 @@ export function useInfinitePosts(
           );
         setPosts((old) => {
           const combined = append ? [...old, ...data.items] : data.items;
-          return [...new Map(combined.map((post) => [post.id, post])).values()];
+          const grouped =
+            !new URLSearchParams(query).has("project_id") &&
+            !new URLSearchParams(query).has("saved") &&
+            !new URLSearchParams(query).has("media");
+          const unique = new Map<string, NetworkPost>();
+          for (const post of combined) {
+            const id =
+              grouped && post.project_id
+                ? `project:${post.project_id}`
+                : post.id;
+            const previous = unique.get(id);
+            if (!previous || (post.sequence || 0) >= (previous.sequence || 0))
+              unique.set(id, post);
+          }
+          return [...unique.values()];
         });
         cursor.current = data.next_cursor;
         setNextCursor(data.next_cursor);

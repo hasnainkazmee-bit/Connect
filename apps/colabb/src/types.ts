@@ -91,6 +91,9 @@ export type Project = {
   image_url: string;
   completed_year?: number | null;
   url?: string;
+  media_format?: "4:5" | "1:1";
+  start_date?: string | null;
+  end_date?: string | null;
 };
 export type Achievement = {
   id: string;

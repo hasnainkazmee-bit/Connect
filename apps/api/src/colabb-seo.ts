@@ -741,7 +741,7 @@ export async function resolvePublicPage(
     const [projects, credentials, offers, reviews, products] =
       await Promise.all([
         pool.query(
-          "SELECT id,name,description,location FROM projects WHERE company_id=$1 ORDER BY id LIMIT 12",
+          "SELECT w.id,w.name,w.description,w.location FROM projects w WHERE w.company_id=$1 AND NOT EXISTS(SELECT 1 FROM network_posts p WHERE p.project_id=w.id AND p.project_origin AND p.status<>'published') ORDER BY w.id LIMIT 12",
           [c.id],
         ),
         pool.query(

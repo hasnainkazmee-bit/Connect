@@ -371,7 +371,7 @@ test.describe("Colabb access and interface selection", () => {
       page.getByRole("region", { name: `Posts from ${companyName}` }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "No company posts yet", exact: true }),
+      page.getByRole("heading", { name: "No posts yet", exact: true }),
     ).toBeVisible();
     await expect(page.getByText(body, { exact: true })).toHaveCount(0);
     expect(socialRequests).toEqual([]);

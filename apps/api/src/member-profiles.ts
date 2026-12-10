@@ -73,8 +73,8 @@ const input = z
 async function ownProfile(user: string): Promise<EditableMemberProfile> {
   const { rows } = await pool.query(
     `SELECT u.id,u.name,COALESCE(p.bio,'') AS bio,COALESCE(p.linkedin_url,'') AS linkedin_url,
-    COALESCE(p.profile_public,false) AS profile_public,COALESCE(p.photo_public,false) AS photo_public,
-    COALESCE(p.bio_public,false) AS bio_public,COALESCE(p.linkedin_public,false) AS linkedin_public,
+    COALESCE(p.profile_public,true) AS profile_public,COALESCE(p.photo_public,true) AS photo_public,
+    COALESCE(p.bio_public,true) AS bio_public,COALESCE(p.linkedin_public,true) AS linkedin_public,
     COALESCE(p.version,1) AS version,CASE WHEN a.id IS NOT NULL THEN '/api/member-photos/'||a.id END AS photo_url
     FROM users u LEFT JOIN member_profiles p ON p.user_id=u.id LEFT JOIN member_photos a ON a.user_id=u.id WHERE u.id=$1`,
     [user],
@@ -99,7 +99,7 @@ export async function publicMemberProfile(
     'linkedin_url',CASE WHEN p.linkedin_public THEN NULLIF(p.linkedin_url,'') END,
     'companies',COALESCE((SELECT jsonb_agg(jsonb_build_object('company_id',c.id,'name',c.name,'username',c.username,'slug',c.slug,'logo_url',c.logo_url,'title',m.title) ORDER BY c.name,c.id)
       FROM memberships m JOIN companies c ON c.id=m.company_id WHERE m.user_id=u.id AND m.profile_public AND c.profile_archived_at IS NULL),'[]'::jsonb)
-    )) AS profile FROM users u JOIN member_profiles p ON p.user_id=u.id WHERE u.id=$1 AND p.profile_public`,
+    )) AS profile FROM users u LEFT JOIN member_profiles p ON p.user_id=u.id WHERE u.id=$1 AND COALESCE(p.profile_public,true)`,
     [id],
   );
   return rows[0]?.profile ?? null;

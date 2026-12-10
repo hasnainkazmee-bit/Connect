@@ -72,7 +72,9 @@ test("member edits their own profile and selects exactly what a visitor can see"
   ).toBeVisible();
   await expect(
     page.getByRole("checkbox", { name: "Make my profile public" }),
-  ).not.toBeChecked();
+  ).toBeChecked();
+  await page.getByRole("checkbox", { name: "Show profile photo publicly" }).uncheck();
+  await page.getByRole("checkbox", { name: "Show LinkedIn publicly" }).uncheck();
   await page
     .getByLabel("Bio", { exact: true })
     .fill(

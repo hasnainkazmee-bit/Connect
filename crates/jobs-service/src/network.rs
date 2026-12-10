@@ -111,6 +111,8 @@ pub(super) struct Search {
     limit: Option<i64>,
     q: Option<String>,
     company_id: Option<String>,
+    project_id: Option<String>,
+    media: Option<String>,
     community_id: Option<String>,
     topic_id: Option<String>,
     saved: Option<bool>,

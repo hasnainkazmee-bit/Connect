@@ -20,6 +20,7 @@ export async function publicPortfolioPage(
        c.name AS company_name,c.username,c.slug,c.logo_url
      FROM projects p JOIN companies c ON c.id=p.company_id
      WHERE p.id=$2 AND NOT c.is_demo AND c.profile_archived_at IS NULL
+       AND NOT EXISTS(SELECT 1 FROM network_posts n WHERE n.project_id=p.id AND n.project_origin AND n.status<>'published')
        AND (c.username=$1 OR c.slug=$1 OR c.id::text=$1 OR c.id=(SELECT company_id FROM company_username_history WHERE username=$1))`,
       [username.toLowerCase(), id],
     )
@@ -91,7 +92,8 @@ export async function publicPortfolioPage(
 export async function publicPortfolioSitemap() {
   const { rows } = await pool.query(
     `SELECT p.id,p.description,c.username,c.slug FROM projects p JOIN companies c ON c.id=p.company_id
-     WHERE NOT c.is_demo AND c.profile_archived_at IS NULL AND length(btrim(p.description))>=80`,
+     WHERE NOT c.is_demo AND c.profile_archived_at IS NULL AND length(btrim(p.description))>=80
+       AND NOT EXISTS(SELECT 1 FROM network_posts n WHERE n.project_id=p.id AND n.project_origin AND n.status<>'published')`,
   );
   return rows.map((row) => `${companyPath(row)}/projects/${row.id}`);
 }

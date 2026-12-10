@@ -1,3 +1,4 @@
+import { WorkCarousel } from "../company-work";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -591,11 +592,11 @@ export function NetworkFeed({
       ) : (
         posts.map((post, index) => (
           <Fragment key={post.id}>
-            <NetworkPostCard
+            {post.project ? <WorkCarousel key={post.id} post={post} actions={actions} viewer={bootstrap.viewer}/> : <NetworkPostCard
               post={post}
               actions={actions}
               viewer={bootstrap.viewer}
-            />
+            />}
             {mode === "all" &&
               !companyId &&
               index === Math.min(1, posts.length - 1) &&
