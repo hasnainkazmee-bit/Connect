@@ -198,14 +198,14 @@ class NetworkReleaseChecks(unittest.TestCase):
                 release.check_network_http()
 
     def test_existing_smoke_requires_network_checks(self):
-        redirect = patch.object(release, 'output', return_value='302 http://127.0.0.1:14100/network')
+        redirect = patch.object(release, 'output', return_value='301 http://127.0.0.1:14100/network')
         redirect.start()
         self.addCleanup(redirect.stop)
         def response(path, cookie=None):
             if cookie:
                 return '<img src="/assets/connect-icon.png">'
             return {
-                '/network': 'Company posts and communities <a aria-label="Home">Home</a>',
+                '/network': 'Colabb — the solar industry network <a aria-label="Home">Home</a>',
                 '/hire': 'Colabb',
                 '/api/jobs/provider-taxonomy': '{"directoryCredentials":[]}',
                 '/api/jobs/providers': '{"providers":[{"on_colabb":true,"events":[]}],"total":1}',
@@ -226,7 +226,7 @@ class NetworkReleaseChecks(unittest.TestCase):
                     release.smoke()
 
     def test_smoke_rejects_a_homepage_that_does_not_open_the_feed(self):
-        for response in ['200 ', '302 http://127.0.0.1:14100/account', '301 http://127.0.0.1:14100/network']:
+        for response in ['200 ', '301 http://127.0.0.1:14100/account', '302 http://127.0.0.1:14100/network']:
             with self.subTest(response=response), patch.object(release, 'output', return_value=response):
                 with self.assertRaisesRegex(RuntimeError, 'did not redirect to the feed'):
                     release.smoke()

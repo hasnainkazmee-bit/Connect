@@ -34,6 +34,12 @@ export function ShareButton({
           // Unsupported hosts and denied native sharing still have a copyable link.
         }
       }
+      // A dialog outside a full-screen video is otherwise invisible.
+      if (document.fullscreenElement) {
+        try {
+          await document.exitFullscreen();
+        } catch {}
+      }
       app?.open(<ShareLinkDialog title={title} url={url} />);
     } finally {
       setBusy(false);

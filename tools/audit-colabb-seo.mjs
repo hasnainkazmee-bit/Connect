@@ -34,6 +34,7 @@ const communities = urls.filter((u) =>
   /^\/network\/communities\//.test(u.pathname),
 );
 const types = urls.filter((u) => u.pathname.startsWith("/providers/types/"));
+const projects = urls.filter((u) => /^\/[^/]+\/projects\//.test(u.pathname));
 const profiles = urls.filter(
   (u) =>
     /^\/[a-z0-9-]+$/.test(u.pathname) &&
@@ -47,6 +48,7 @@ const profiles = urls.filter(
       "/jobs",
       "/services",
       "/help",
+      "/claim",
     ].includes(u.pathname),
 );
 const paths = [
@@ -59,6 +61,8 @@ const paths = [
     "/providers/types",
     "/services",
     "/help/directory",
+    "/claim",
+    ...projects.slice(0, 3).map((u) => u.pathname),
     ...profiles.slice(0, 2).map((u) => u.pathname),
     ...services.slice(0, 3).map((u) => u.pathname),
     ...posts.slice(0, 3).map((u) => u.pathname),
@@ -152,6 +156,7 @@ console.log(
       origin,
       sitemapUrls: urls.length,
       companyProfiles: profiles.length,
+      publicProjects: projects.length,
       servicePages: services.length,
       companyTypePages: types.length,
       posts: posts.length,
