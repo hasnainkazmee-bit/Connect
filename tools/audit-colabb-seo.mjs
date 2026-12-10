@@ -35,6 +35,28 @@ const communities = urls.filter((u) =>
 );
 const types = urls.filter((u) => u.pathname.startsWith("/providers/types/"));
 const projects = urls.filter((u) => /^\/[^/]+\/projects\//.test(u.pathname));
+const guides = urls.filter((u) => u.pathname.startsWith("/guides/"));
+const aiIndex = await (await get("/llms.txt")).text();
+assert(aiIndex.startsWith("# Colabb\n"));
+assert(aiIndex.includes(origin + "/network/feed.xml"));
+assert(!aiIndex.includes("connect.sunhubapp.com"));
+for (const guide of guides) {
+  const markdown = await get(guide.pathname + ".md");
+  assert(markdown.headers.get("content-type")?.includes("text/markdown"));
+  assert(markdown.headers.get("link")?.includes(`<${guide.href}>; rel="canonical"`));
+  assert.equal(markdown.headers.get("x-robots-tag"), "noindex");
+}
+const feed = await get("/network/feed.xml");
+assert.equal(feed.headers.get("cache-control"), "no-store");
+const feedText = await feed.text();
+assert(feedText.includes('<rss version="2.0"'));
+const feedPosts = [...feedText.matchAll(/<guid isPermaLink="true">(.*?)<\/guid>/g)];
+assert(feedPosts.length <= 50);
+for (const [, link] of feedPosts) {
+  const url = new URL(link);
+  assert.equal(url.origin, origin);
+  assert(/^\/network\/posts\/[0-9a-f-]{36}$/.test(url.pathname));
+}
 const profiles = urls.filter(
   (u) =>
     /^\/[a-z0-9-]+$/.test(u.pathname) &&
@@ -49,6 +71,7 @@ const profiles = urls.filter(
       "/services",
       "/help",
       "/claim",
+      "/guides",
     ].includes(u.pathname),
 );
 const paths = [
@@ -62,6 +85,10 @@ const paths = [
     "/services",
     "/help/directory",
     "/claim",
+    "/guides",
+    ...urls
+      .filter((u) => u.pathname.startsWith("/guides/"))
+      .map((u) => u.pathname),
     ...projects.slice(0, 3).map((u) => u.pathname),
     ...profiles.slice(0, 2).map((u) => u.pathname),
     ...services.slice(0, 3).map((u) => u.pathname),
@@ -89,6 +116,16 @@ function validate(value) {
       assert(value[key], `Video ${key}`);
   if (value["@type"] === "ProfilePage")
     assert(value.mainEntity, "Profile main entity");
+  if (value["@type"] === "Article") {
+    assert(
+      value.headline && value.articleBody && value.author?.["@id"],
+      "Guide content and authorship",
+    );
+    assert(
+      Number.isFinite(Date.parse(value.dateModified)),
+      "Guide modification date",
+    );
+  }
   for (const child of Object.values(value))
     if (child && typeof child === "object")
       Array.isArray(child) ? child.forEach(validate) : validate(child);
@@ -161,6 +198,9 @@ console.log(
       companyTypePages: types.length,
       posts: posts.length,
       communities: communities.length,
+      guides: guides.length,
+      feedPosts: feedPosts.length,
+      aiDiscovery: true,
       checkedPages: paths,
       cleanUrls: true,
       status: "passed",

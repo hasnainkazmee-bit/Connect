@@ -3,7 +3,18 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { pool } from "./db.js";
-import { publicNetworkPage, publicNetworkSitemap } from "./public-network.js";
+import {
+  publicNetworkPage,
+  publicNetworkSitemap,
+  publicNetworkFeed,
+} from "./public-network.js";
+import { solarGuides, findSolarGuide } from "./shared/solar-guides.js";
+import {
+  guideIndexHTML,
+  guideHTML,
+  guideMarkdown,
+  aiDiscoveryIndex,
+} from "./public-guides.js";
 import { companyTypePage, companyTypeLinks } from "./public-company-types.js";
 import {
   publicPortfolioPage,
@@ -393,6 +404,74 @@ export async function resolvePublicPage(
     ]);
     return r;
   }
+  if (parts[0] === "guides") {
+    const guide = parts.length === 2 ? findSolarGuide(parts[1]) : undefined;
+    if (parts.length > 2 || (parts.length === 2 && !guide)) return missing();
+    r.metadata.title = guide
+      ? guide.title + " | Colabb"
+      : "Solar company and project guides | Colabb";
+    r.metadata.description = guide
+      ? plain(guide.summary)
+      : "Practical guides to finding solar companies, choosing between jobs and RFPs, and hiring or finding work on Colabb.";
+    r.metadata.robots = [...url.searchParams.keys()].some(
+      (k) => !/^utm_|^(gclid|fbclid)$/.test(k),
+    )
+      ? "noindex,follow"
+      : publicRobots;
+    r.content = guide ? guideHTML(guide) : guideIndexHTML();
+    r.discoveryHtml = r.content;
+    const article = guide
+      ? {
+          "@type": "Article",
+          "@id": r.metadata.canonical + "#article",
+          headline: guide.title,
+          description: guide.summary,
+          url: r.metadata.canonical,
+          mainEntityOfPage: { "@id": r.metadata.canonical + "#page" },
+          author: { "@id": origin + "/#organization" },
+          publisher: { "@id": origin + "/#organization" },
+          datePublished: guide.published,
+          dateModified: guide.modified,
+          inLanguage: "en-US",
+          articleSection: "Solar company and project guides",
+          articleBody: [
+            guide.summary,
+            ...guide.sections.flatMap((s) => [
+              s.title,
+              ...s.paragraphs,
+              ...(s.items || []),
+            ]),
+          ].join("\n\n"),
+        }
+      : undefined;
+    if (guide) {
+      r.metadata.ogType = "article";
+      r.metadata.published = guide.published;
+      r.metadata.modified = guide.modified;
+    }
+    r.metadata.schema = graph(origin, [
+      schemaPage(r, guide ? "WebPage" : "CollectionPage", {
+        mainEntity: article
+          ? { "@id": article["@id"] }
+          : itemList(
+              solarGuides.map((g) => ({
+                name: g.title,
+                url: origin + "/guides/" + g.slug,
+              })),
+            ),
+      }),
+      ...(article ? [article] : []),
+      crumbs(
+        [
+          { name: "Colabb", path: "/network" },
+          { name: "Guides", path: "/guides" },
+          ...(guide ? [{ name: guide.title, path: pathname }] : []),
+        ],
+        origin,
+      ),
+    ]);
+    return r;
+  }
   if (
     parts[0] === "services" ||
     pathname === "/providers/types" ||
@@ -442,7 +521,7 @@ export async function resolvePublicPage(
     r.metadata.title = h.title.replace(/\.$/, "") + " | Colabb";
     r.metadata.description = h.intro;
     r.metadata.robots = publicRobots;
-    r.content = `<article class="colabb-help"><a href="/">Back to Colabb</a><p class="colabb-eyebrow">THE USEFUL DETAILS</p><h1>${e(h.title)}</h1><p class="colabb-help-intro">${e(h.intro)}</p><div class="colabb-help-layout"><nav aria-label="Help topics">${Object.keys(
+    r.content = `<article class="colabb-help"><a href="/">Back to Colabb</a><p class="colabb-eyebrow">THE USEFUL DETAILS</p><h1>${e(h.title)}</h1><p class="colabb-help-intro">${e(h.intro)}</p><div class="colabb-help-layout"><nav aria-label="Help topics"><a href="/guides">Solar guides</a>${Object.keys(
       helpTopics,
     )
       .map(
@@ -774,7 +853,7 @@ function metadataHTML(m: PublicMetadata, nonce: string) {
   );
 }
 const shell = (content: string) =>
-  `<header class="mk-header"><div class="mk-header-inner"><a class="mk-brand" href="/" aria-label="Colabb home"><img src="/brand/marks/lockup-nav.svg" alt="Colabb" width="349" height="52"/></a><nav class="mk-nav" aria-label="Main navigation"><span class="colabb-nav-side"><a href="/jobs">Jobs</a><a href="/jobs/mine">My jobs</a></span><a href="/network" class="colabb-home-link" aria-label="Home" title="Home"><svg class="colabb-home-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="colabb-home-outline" d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="colabb-home-solid" d="M10.709 2.472a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528z"/></svg></a><span class="colabb-nav-side"><a href="/providers">Companies</a><a href="/inbox">Inbox</a></span></nav><div class="mk-header-actions"><a class="mk-btn" href="/jobs/new">Post a job</a><a class="mk-btn mk-primary" href="/signin">Sign in</a></div></div></header><main class="app-main">${content}</main><footer class="seo-footer"><a href="/network/posts">Public discussions</a><a href="/providers/types">Company types</a><a href="/services">Browse services and locations</a><a href="/help">Help</a><a href="/help/privacy">Privacy</a><a href="/our-story">A Sunhub company</a></footer>`;
+  `<header class="mk-header"><div class="mk-header-inner"><a class="mk-brand" href="/" aria-label="Colabb home"><img src="/brand/marks/lockup-nav.svg" alt="Colabb" width="349" height="52"/></a><nav class="mk-nav" aria-label="Main navigation"><span class="colabb-nav-side"><a href="/jobs">Jobs</a><a href="/jobs/mine">My jobs</a></span><a href="/network" class="colabb-home-link" aria-label="Home" title="Home"><svg class="colabb-home-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="colabb-home-outline" d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="colabb-home-solid" d="M10.709 2.472a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528z"/></svg></a><span class="colabb-nav-side"><a href="/providers">Companies</a><a href="/inbox">Inbox</a></span></nav><div class="mk-header-actions"><a class="mk-btn" href="/jobs/new">Post a job</a><a class="mk-btn mk-primary" href="/signin">Sign in</a></div></div></header><main class="app-main">${content}</main><footer class="seo-footer"><a href="/guides">Solar guides</a><a href="/network/posts">Public discussions</a><a href="/providers/types">Company types</a><a href="/services">Browse services and locations</a><a href="/help">Help</a><a href="/help/privacy">Privacy</a><a href="/our-story">A Sunhub company</a></footer>`;
 export function publicSEOApi() {
   const router = Router();
   router.get("/public-page", async (req, res) => {
@@ -812,6 +891,36 @@ export function colabbSEO() {
   router.use((req, res, next) =>
     selectedWebUI(req) === "colabb" ? next() : next("router"),
   );
+  router.get("/llms.txt", (_req, res) => {
+    res.vary("Cookie");
+    res.vary("User-Agent");
+    res
+      .set({
+        "Cache-Control": "public, max-age=300",
+        "X-Robots-Tag": "noindex",
+      })
+      .type("text/plain")
+      .send(aiDiscoveryIndex(origin));
+  });
+  router.get("/guides/:slug.md", (req, res) => {
+    const guide = findSolarGuide(req.params.slug);
+    res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+    if (!guide)
+      return res.status(404).type("text/plain").send("Guide not found.");
+    res
+      .set(
+        "Link",
+        `<${origin}/guides/${guide.slug}>; rel="canonical", <${origin}/llms.txt>; rel="describedby"`,
+      )
+      .type("text/markdown")
+      .send(guideMarkdown(guide, origin));
+  });
+  router.get("/network/feed.xml", async (_req, res) => {
+    res
+      .set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" })
+      .type("application/rss+xml")
+      .send(await publicNetworkFeed(origin));
+  });
   router.get("/robots.txt", (_req, res) => {
     // Rendering needs these public reads. Authorization, not robots.txt, protects
     // company workspaces. JSON responses carry X-Robots-Tag: noindex.
@@ -822,6 +931,9 @@ export function colabbSEO() {
       .send(
         [
           "User-agent: *",
+          "# Search and answer-engine retrieval use the same public routes.",
+          "# Training restrictions managed at the edge remain unchanged.",
+          "Content-Signal: ai-input=yes",
           "Allow: /",
           "Disallow: /api/",
           "Allow: /api/company-assets/",
@@ -841,6 +953,7 @@ export function colabbSEO() {
           "Disallow: /inbox",
           "Disallow: /actions",
           "Allow: /network$",
+          "Allow: /network/feed.xml$",
           "Disallow: /network/",
           "Allow: /network/posts$",
           "Allow: /network/posts/",
@@ -881,6 +994,7 @@ export function colabbSEO() {
       "/claim",
       "/jobs",
       "/services",
+      "/guides",
       "/help",
       ...Object.keys(helpTopics)
         .filter((k) => k !== "help")
@@ -895,6 +1009,11 @@ export function colabbSEO() {
         { path, modified: undefined as string | undefined },
       ]),
     );
+    for (const guide of solarGuides)
+      entries.set("/guides/" + guide.slug, {
+        path: "/guides/" + guide.slug,
+        modified: guide.modified,
+      });
     const publicJobs = await pool.query(
       `SELECT j.id,j.updated_at FROM jobs j JOIN companies c ON c.id=j.hiring_company_id WHERE j.visibility='open' AND j.status='open' AND (j.quote_deadline IS NULL OR j.quote_deadline>=now()) AND NOT c.is_demo AND c.profile_archived_at IS NULL AND j.title !~* '^(DEMO|TEST)\\M'`,
     );
@@ -938,11 +1057,18 @@ export function colabbSEO() {
       discoveryHtml: r.discoveryHtml,
     };
     const body = marketing[req.path] ? r.content : shell(r.content);
+    const guide = /^\/guides\/[^/]+$/.test(req.path)
+      ? findSolarGuide(req.path.split("/")[2])
+      : undefined;
+    const discoveryLinks = `<link rel="describedby" type="text/plain" href="${e(origin)}/llms.txt"/><link rel="alternate" type="application/rss+xml" title="Colabb public discussions" href="${e(origin)}/network/feed.xml"/>${guide ? `<link rel="alternate" type="text/markdown" title="Read as text" href="${e(origin)}/guides/${guide.slug}.md"/>` : ""}`;
     const html = (await template("index.html"))
       .replaceAll("__COLABB_BOOT_NONCE__", nonce)
       .replace(/<title>.*?<\/title>/s, "")
       .replace(/<meta\s+name="description"[^>]*>/s, "")
-      .replace("</head>", metadataHTML(r.metadata, nonce) + "</head>")
+      .replace(
+        "</head>",
+        metadataHTML(r.metadata, nonce) + discoveryLinks + "</head>",
+      )
       .replace(
         '<div id="root"></div>',
         `<div id="root">${body}</div><script id="colabb-public-page" type="application/json" nonce="${nonce}" data-path="${e(req.originalUrl)}">${json(payload)}</script>`,

@@ -64,6 +64,9 @@ export function PublicSEO() {
     const matchesInitial =
       previousPath.current === pathname + search &&
       initial?.path === pathname + search;
+    // Alternate representations follow client navigation, not the page that
+    // happened to be loaded first.
+    document.head.querySelector('link[rel="alternate"][type="text/markdown"]')?.remove();
     previousPath.current = pathname + search;
     if (!matchesInitial) {
       // Never leave a previous company's schema attached to an account/workspace.
@@ -74,6 +77,14 @@ export function PublicSEO() {
     }
     getPage(pathname + search, controller.signal)
       .then(({ metadata: m }) => {
+        if (/^\/guides\/[^/]+$/.test(pathname) && m.schema && m.ogType === "article") {
+          const alternate = document.createElement("link");
+          alternate.rel = "alternate";
+          alternate.type = "text/markdown";
+          alternate.title = "Read as text";
+          alternate.href = m.canonical + ".md";
+          document.head.append(alternate);
+        }
         document.head
           .querySelectorAll('script[type="application/ld+json"]')
           .forEach((s) => s.remove());

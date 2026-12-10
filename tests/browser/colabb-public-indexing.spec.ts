@@ -23,6 +23,57 @@ let publicPost = "",
   imageFile = "";
 const description =
   "Manufactures solar modules for commercial and utility projects. Published product information includes technology, origin and application details.";
+
+test("public RSS preserves anonymous permissions and immediately removes withdrawn posts", async ({
+  request,
+  page,
+  baseURL,
+}) => {
+  const response = await request.get("/network/feed.xml");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("application/rss+xml");
+  expect(response.headers()["cache-control"]).toBe("no-store");
+  const xml = await response.text();
+  expect(xml).toContain(`${baseURL}/network/posts/${publicPost}`);
+  const parsed = await page.evaluate((source) => {
+    const doc = new DOMParser().parseFromString(source, "application/xml");
+    return {
+      errors: doc.querySelectorAll("parsererror").length,
+      descriptions: [...doc.querySelectorAll("item description")].map(
+        (n) => n.textContent,
+      ),
+    };
+  }, xml);
+  expect(parsed.errors).toBe(0);
+  // Descriptions may be rendered as HTML by feed readers, so user text stays
+  // escaped after XML parsing, including literal markup in a post.
+  expect(
+    parsed.descriptions.some((text) =>
+      text?.includes("&lt;script&gt;untrusted content&lt;/script&gt;"),
+    ),
+  ).toBe(true);
+  for (const canary of [
+    "PRIVATE POST CANARY",
+    "REMOVED POST CANARY",
+    "DEMO POST CANARY",
+    "ARCHIVED COMMUNITY CANARY",
+    "EXACT ADDRESS PRIVATE CANARY",
+  ])
+    expect(xml).not.toContain(canary);
+  await db.query(
+    "UPDATE network_communities SET visibility='private' WHERE id=$1",
+    [community],
+  );
+  try {
+    const hidden = await (await request.get("/network/feed.xml")).text();
+    expect(hidden).not.toContain(publicPost);
+  } finally {
+    await db.query(
+      "UPDATE network_communities SET visibility='public' WHERE id=$1",
+      [community],
+    );
+  }
+});
 const schema = (html: string) =>
   JSON.parse(
     html.match(

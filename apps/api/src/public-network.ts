@@ -51,6 +51,28 @@ const publicPostsFrom = `FROM network_posts p JOIN companies co ON co.id=p.compa
  WHERE NOT co.is_demo AND co.profile_archived_at IS NULL AND network_can_read_post(p.id,NULL,false)
  AND (p.community_id IS NULL OR comm.archived_at IS NULL)`;
 const publicPosts = `SELECT p.id,p.title,p.body,p.created_at,p.updated_at,p.community_id,co.name AS company_name,co.username AS company_username,co.slug AS company_slug,comm.name AS community_name ${publicPostsFrom}`;
+
+// Feed readers get the same anonymous scope as public HTML. Never attach a
+// session or cache a feed across a later privacy/deletion change.
+export async function publicNetworkFeed(origin: string) {
+  const rows = (
+    await pool.query(
+      `${publicPosts} ORDER BY p.created_at DESC,p.id DESC LIMIT 50`,
+    )
+  ).rows;
+  const xml = (value: unknown) =>
+    e(
+      String(value ?? "").replace(
+        /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu,
+        "",
+      ),
+    );
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel><title>Colabb public discussions</title><link>${xml(origin)}/network/posts</link><description>Public company updates and solar industry discussions on Colabb.</description><language>en-US</language><atom:link href="${xml(origin)}/network/feed.xml" rel="self" type="application/rss+xml"/>
+${rows.map((post) => `<item><title>${xml(headline(post))}</title><link>${xml(origin + postPath(post.id))}</link><guid isPermaLink="true">${xml(origin + postPath(post.id))}</guid><pubDate>${new Date(post.created_at).toUTCString()}</pubDate><dc:creator>${xml(post.company_name)}</dc:creator><description>${xml(e(post.body || "Open the post to view the company’s media update."))}</description></item>`).join("\n")}
+</channel></rss>`;
+}
 const listEntity = (
   rows: any[],
   origin: string,

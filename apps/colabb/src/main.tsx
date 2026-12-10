@@ -880,6 +880,7 @@ function App() {
                 element={<ColabbCompanies />}
               />
               <Route path="/services/*" element={<ServiceDiscovery />} />
+              <Route path="/guides/*" element={<ServiceDiscovery />} />
               <Route path="/providers/types/*" element={<ServiceDiscovery />} />
               <Route path="/network/posts" element={<ServiceDiscovery />} />
               <Route path="/network/posts/page/:page" element={<ServiceDiscovery />} />

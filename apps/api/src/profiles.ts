@@ -29,6 +29,7 @@ const reserved = new Set([
   "brand",
   "jobs",
   "providers",
+  "guides",
   "hire",
   "find-work",
   "how-it-works",
