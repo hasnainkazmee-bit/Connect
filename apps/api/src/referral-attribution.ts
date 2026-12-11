@@ -28,6 +28,7 @@ export async function attributeSharedReferral(
   db: PoolClient,
   code: string,
   userId: string,
+  newAccount = false,
 ) {
   const user = (
     await db.query("SELECT id,name,email FROM users WHERE id=$1 FOR UPDATE", [
@@ -48,6 +49,11 @@ export async function attributeSharedReferral(
       "You already accepted another company’s invitation. Your original referral stays with that company.",
     );
   }
+  if (!newAccount)
+    throw new HttpError(
+      409,
+      "You already have a Colabb account. Referral invitations are for new members.",
+    );
   if (
     (
       await db.query("SELECT 1 FROM memberships WHERE user_id=$1 LIMIT 1", [

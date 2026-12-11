@@ -323,7 +323,7 @@ export function directoryRoutes() {
     if (query.length < 2) return res.json({ companies: [] });
     const companies = (
       await pool.query(
-        "SELECT id,name,username,slug,logo_url,logo_style,location,type,listing_status FROM companies WHERE NOT is_demo AND (name ILIKE '%'||$1||'%' OR ($3<>'' AND name_key LIKE '%'||$3||'%')) ORDER BY (lower(name)=lower($2)) DESC,name LIMIT 5",
+        "SELECT id,name,username,slug,logo_url,logo_style,location,type,listing_status FROM companies WHERE NOT is_demo AND profile_archived_at IS NULL AND (name ILIKE '%'||$1||'%' OR ($3<>'' AND name_key LIKE '%'||$3||'%')) ORDER BY (lower(name)=lower($2)) DESC,name LIMIT 5",
         [literal(query), query, normalizedName(query)],
       )
     ).rows;

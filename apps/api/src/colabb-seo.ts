@@ -666,7 +666,9 @@ export async function resolvePublicPage(
             ? "Sign in | Colabb"
             : parts[0] === "signup"
               ? "Create your account | Colabb"
-              : "Your account | Colabb";
+              : parts[0] === "invite-to-colabb"
+                ? "Get Verified | Colabb"
+                : "Your account | Colabb";
     r.content =
       parts[0] === "signup"
         ? '<section class="seo-page"><h1>Create your account</h1><p>Join Colabb to connect with companies and manage your work.</p><a href="/signin">Already have an account? Sign in</a></section>'

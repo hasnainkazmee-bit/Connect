@@ -382,16 +382,9 @@ test("company referrals stay separate from team invitations and unlock rewards o
     await t.test(
       "existing companies cannot claim new-company referral credit",
       async () => {
-        const invitation = await invite(member, X.user.email);
-        assert.equal(
-          (
-            await outsider(
-              `/referrals/invitation/${invitation.token}/accept`,
-              {},
-            )
-          ).status,
-          409,
-        );
+        const rejected = await member("/referrals", { firstName: "Existing", email: X.user.email });
+        assert.equal(rejected.status, 409);
+        assert.match(rejected.data.error, /already has a Colabb account/);
         const d = (await owner("/referrals")).data;
         assert.equal(d.referral_count, 10);
         assert.equal((await outsider("/referrals")).data.referral_count, 0);

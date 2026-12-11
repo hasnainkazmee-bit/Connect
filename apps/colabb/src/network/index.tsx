@@ -1,3 +1,4 @@
+import { GetVerifiedLink } from "../get-verified-link";
 import { companyPostRoute } from "../../../api/src/shared/content-paths";
 import { CompanyRecommendationsProvider } from "./recommendations";
 import {
@@ -490,6 +491,7 @@ export function NetworkPage() {
                 </button>
               ))}
             </nav>
+            {data.viewer.company && <GetVerifiedLink />}
             <div className="nw-side-section">
               <h3>
                 {session.user ? "Your communities" : "Explore communities"}
@@ -552,7 +554,6 @@ export function NetworkPage() {
                   {!!count && <small>{count}</small>}
                 </button>
               ))}
-              {data.viewer.company && <Link className="nw-side-link" to="/invite-to-colabb"><Users size={16}/><span>Invite to Colabb</span></Link>}
               {data.viewer.is_platform_admin && (
                 <button
                   className="nw-side-link"
@@ -584,6 +585,9 @@ export function NetworkPage() {
             tabIndex={-1}
             aria-label="Network content"
           >
+            {isFeed && data.viewer.company && (
+              <GetVerifiedLink className="get-verified-mobile" />
+            )}
             {main}
           </main>
           <aside className="nw-context">

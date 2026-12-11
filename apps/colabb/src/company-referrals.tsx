@@ -9,8 +9,6 @@ import {
   Send,
   Users,
   X,
-  Eye,
-  EyeOff,
   Copy,
   Link2,
 } from "lucide-react";
@@ -19,7 +17,7 @@ import { api, post } from "./api";
 import { FormError, useAction } from "./management";
 import { ReferralBadge } from "./referral-badge";
 import { ShareButton } from "./share-link";
-import type { Session } from "./types";
+import { ReferralSignup } from "./referral-signup";
 import "./brand/company-referrals.css";
 
 type Invitation = {
@@ -138,10 +136,10 @@ export function CompanyReferralsPage() {
       <header className="referrals-heading">
         <div>
           <span className="referrals-eyebrow">GROW YOUR COMPANY NETWORK</span>
-          <h1>Invite companies/people you’ve worked with to Colabb</h1>
+          <h1>Get Verified</h1>
           <p>
-            Bring your industry contacts together. Earn more visibility for{" "}
-            {company?.name} as their companies join.
+            Invite companies/people you’ve worked with to Colabb. Earn more
+            visibility for {company?.name} as their companies join.
           </p>
         </div>
         <Link to="/settings/team" className="referrals-team-link">
@@ -158,7 +156,7 @@ export function CompanyReferralsPage() {
               <Send size={21} />
             </span>
             <div>
-              <h2>Invite to Colabb</h2>
+              <h2>Invite a company</h2>
               <p>
                 From {session.user?.name} at {company?.name}.
               </p>
@@ -538,19 +536,16 @@ export function CompanyReferralsPage() {
 
 type SharedInvitation = {
   code: string;
+  company_id: string;
   company_name: string;
   username: string;
   inviter_name: string;
 };
 export function ColabbReferralLinkPage() {
   const { username, code } = useParams();
-  const { session, setSession, refresh, signIn } = useApp();
   const navigate = useNavigate();
   const [invite, setInvite] = useState<SharedInvitation | null>(null);
   const [error, setError] = useState("");
-  const [visible, setVisible] = useState(false);
-  const task = useAction();
-  const path = `/join-colabb/${username}/${code}`;
   useEffect(() => {
     let active = true;
     setInvite(null);
@@ -560,7 +555,9 @@ export function ColabbReferralLinkPage() {
         if (!active) return;
         setInvite(v);
         if (v.username !== username)
-          navigate(`/join-colabb/${v.username}/${code}`, { replace: true });
+          navigate("/join-colabb/" + v.username + "/" + code, {
+            replace: true,
+          });
       })
       .catch((e) => {
         if (active) setError(e.message);
@@ -569,184 +566,50 @@ export function ColabbReferralLinkPage() {
       active = false;
     };
   }, [code, username, navigate]);
-  const joined = (s: Session) => {
-    setSession(s);
-    refresh();
-    navigate("/join-company", { replace: true });
-  };
-  return (
-    <section className="colabb-invitation referrals-card">
-      {error ? (
-        <>
-          <h1>This invitation isn’t available.</h1>
-          <FormError error={error} />
-          <Link className="button primary" to="/signup">
-            Join Colabb <ArrowRight size={17} />
-          </Link>
-        </>
-      ) : !invite ? (
+  if (error) return <UnavailableInvitation error={error} />;
+  if (!invite)
+    return (
+      <section className="referral-signup referrals-card">
         <p role="status">Loading your invitation…</p>
-      ) : (
-        <>
-          <span className="referrals-eyebrow">
-            YOUR NEXT CONNECTION STARTS HERE
-          </span>
-          <h1>You’re invited to Colabb.</h1>
-          <p>
-            <strong>{invite.inviter_name}</strong> from{" "}
-            <strong>{invite.company_name}</strong> invited you to Colabb.
-          </p>
-          <div className="colabb-invitation-benefits">
-            <span>
-              <Check size={16} />
-              Show the industry what you do.
-            </span>
-            <span>
-              <Check size={16} />
-              Get hired, or hire other companies.
-            </span>
-            <span>
-              <Check size={16} />
-              Share projects and meet your next collaborator.
-            </span>
-          </div>
-          <p className="colabb-invitation-context">
-            Claim your company’s existing profile or create a new one. Your
-            company stays independent, with its own team.
-          </p>
-          <FormError error={task.error} />
-          {session.user ? (
-            <>
-              <p>
-                Continuing as <strong>{session.user.name}</strong>.
-              </p>
-              <button
-                className="button primary"
-                disabled={task.busy}
-                onClick={() =>
-                  void task.run(async () =>
-                    joined(await post(`/referral-links/${code}/accept`)),
-                  )
-                }
-              >
-                Continue to Colabb <ArrowRight size={17} />
-              </button>
-              {session.companies.length > 0 && (
-                <p className="referrals-note">
-                  Already on Colabb? <Link to="/network">Open your feed.</Link>{" "}
-                  Existing companies don’t count toward referral rewards.
-                </p>
-              )}
-            </>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const form = new FormData(e.currentTarget);
-                void task.run(async () =>
-                  joined(
-                    await post("/auth/register", {
-                      name: form.get("name"),
-                      email: form.get("email"),
-                      password: form.get("password"),
-                      accountType: "company",
-                      referralLinkCode: code,
-                    }),
-                  ),
-                );
-              }}
-            >
-              <label>
-                Your name
-                <input
-                  name="name"
-                  autoComplete="name"
-                  minLength={2}
-                  maxLength={100}
-                  required
-                />
-              </label>
-              <label>
-                Work email
-                <input
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  maxLength={254}
-                  required
-                />
-              </label>
-              <label>
-                Create password
-                <span className="referrals-password">
-                  <input
-                    name="password"
-                    type={visible ? "text" : "password"}
-                    autoComplete="new-password"
-                    minLength={12}
-                    maxLength={128}
-                    required
-                  />
-                  <button
-                    type="button"
-                    aria-label={visible ? "Hide password" : "Show password"}
-                    onClick={() => setVisible((v) => !v)}
-                  >
-                    {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </span>
-                <small>Use at least 12 characters.</small>
-              </label>
-              <button className="button primary" disabled={task.busy}>
-                {task.busy ? "Creating account…" : "Join Colabb"}
-                <ArrowRight size={17} />
-              </button>
-              <small>
-                By joining, you agree to our <Link to="/terms">Terms</Link> and{" "}
-                <Link to="/privacy">Privacy Policy</Link>.
-              </small>
-              <button
-                type="button"
-                className="referrals-text-button"
-                onClick={() => signIn(path)}
-              >
-                Already have an account? Sign in
-              </button>
-            </form>
-          )}
-          <p className="referrals-note">
-            {invite.inviter_name}’s referrals contribute to{" "}
-            {invite.company_name}’s shared rewards when a new company completes
-            onboarding.
-          </p>
-        </>
-      )}
-    </section>
+      </section>
+    );
+  return (
+    <ReferralSignup
+      invitation={invite}
+      source={{ kind: "link", key: code! }}
+      path={"/join-colabb/" + username + "/" + code}
+    />
   );
 }
 
 type Invite = {
+  company_id: string;
   first_name: string;
   name: string;
   inviter_name: string;
   email: string;
   account_exists: boolean;
-  emailMatches: boolean | null;
   accepted: boolean;
-  qualified_at?: string;
-  progress_reason: string;
 };
+function UnavailableInvitation({ error }: { error: string }) {
+  return (
+    <section className="referral-signup referrals-card">
+      <h1>This invitation isn’t available.</h1>
+      <FormError error={error} />
+      <Link className="button primary" to="/signup">
+        Join Colabb <ArrowRight size={17} />
+      </Link>
+    </section>
+  );
+}
 export function ColabbInvitationPage() {
   const { token } = useParams();
-  const navigate = useNavigate();
-  const { session, setSession, refresh, signIn } = useApp();
   const [invite, setInvite] = useState<Invite | null>(null);
   const [error, setError] = useState("");
   const [declined, setDeclined] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const task = useAction();
   useEffect(() => {
     let current = true;
+    setInvite(null);
     setError("");
     api<Invite>("/referrals/preview/" + token)
       .then((v) => {
@@ -758,205 +621,34 @@ export function ColabbInvitationPage() {
     return () => {
       current = false;
     };
-  }, [token, session.user?.id]);
-  function joined(s: Session) {
-    setSession(s);
-    refresh();
-    navigate(
-      s.activeCompanyId && s.user?.onboarding_completed_at
-        ? "/settings/profile/overview"
-        : "/join-company",
-      { replace: true },
+  }, [token]);
+  if (declined)
+    return (
+      <section className="referral-signup referrals-card">
+        <Check size={30} />
+        <h1>Invitation declined.</h1>
+        <p>
+          We won’t send further Colabb referral invitations to this address.
+        </p>
+        <Link to="/network">Explore Colabb</Link>
+      </section>
     );
-  }
-  return (
-    <section className="colabb-invitation referrals-card">
-      {declined ? (
-        <>
-          <Check size={30} />
-          <h1>Invitation declined.</h1>
-          <p>
-            We won’t send further Colabb referral invitations to this address.
-          </p>
-          <Link to="/network">Explore Colabb</Link>
-        </>
-      ) : error ? (
-        <>
-          <h1>This invitation isn’t available.</h1>
-          <FormError error={error} />
-          <Link className="button primary" to="/signup">
-            Join Colabb
-            <ArrowRight size={17} />
-          </Link>
-        </>
-      ) : !invite ? (
+  if (error) return <UnavailableInvitation error={error} />;
+  if (!invite)
+    return (
+      <section className="referral-signup referrals-card">
         <p role="status">Loading your invitation…</p>
-      ) : (
-        <>
-          <span className="referrals-eyebrow">
-            AN INVITATION TO YOUR INDUSTRY NETWORK
-          </span>
-          <h1>{invite.first_name}, you’re in good company.</h1>
-          <p>
-            <strong>{invite.inviter_name || "Your contact"}</strong> from{" "}
-            <strong>{invite.name}</strong> invited you to Colabb.
-          </p>
-          <div className="colabb-invitation-benefits">
-            <span>
-              <Check size={16} />
-              Show the industry what you do.
-            </span>
-            <span>
-              <Check size={16} />
-              Get hired, or hire other companies.
-            </span>
-            <span>
-              <Check size={16} />
-              Share projects and meet your next collaborator.
-            </span>
-          </div>
-          <p className="colabb-invitation-context">
-            Claim your company’s existing profile or create a new one. Your
-            company stays independent, with its own team.
-          </p>
-          <FormError error={task.error} />
-          {session.user ? (
-            invite.emailMatches ? (
-              <button
-                className="button primary"
-                disabled={task.busy}
-                onClick={() =>
-                  void task.run(async () =>
-                    joined(await post(`/referrals/invitation/${token}/accept`)),
-                  )
-                }
-              >
-                {invite.qualified_at
-                  ? "Open your company"
-                  : invite.accepted
-                    ? "Continue company setup"
-                    : "Accept invitation"}
-                <ArrowRight size={17} />
-              </button>
-            ) : (
-              <>
-                <p>
-                  This invitation is for <strong>{invite.email}</strong>. You’re
-                  signed in as {session.user.email}.
-                </p>
-                <button
-                  className="button primary"
-                  disabled={task.busy}
-                  onClick={() =>
-                    void task.run(async () => {
-                      await post("/auth/logout");
-                      setSession({
-                        user: null,
-                        companies: [],
-                        activeCompanyId: null,
-                      });
-                      signIn("/welcome/" + token);
-                    })
-                  }
-                >
-                  Switch account
-                </button>
-              </>
-            )
-          ) : invite.account_exists ? (
-            <button
-              className="button primary"
-              onClick={() => signIn("/welcome/" + token)}
-            >
-              Sign in to accept
-              <ArrowRight size={17} />
-            </button>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const data = new FormData(e.currentTarget);
-                void task.run(async () =>
-                  joined(
-                    await post(`/referrals/invitation/${token}/register`, {
-                      name: data.get("name"),
-                      password: data.get("password"),
-                    }),
-                  ),
-                );
-              }}
-            >
-              <label>
-                Your name
-                <input
-                  name="name"
-                  autoComplete="name"
-                  defaultValue={invite.first_name}
-                  minLength={2}
-                  maxLength={100}
-                  required
-                />
-              </label>
-              <label>
-                Email
-                <input
-                  value={invite.email}
-                  type="email"
-                  autoComplete="email"
-                  readOnly
-                />
-              </label>
-              <label>
-                Create password
-                <span className="referrals-password">
-                  <input
-                    name="password"
-                    type={visible ? "text" : "password"}
-                    autoComplete="new-password"
-                    minLength={12}
-                    maxLength={128}
-                    required
-                  />
-                  <button
-                    type="button"
-                    aria-label={visible ? "Hide password" : "Show password"}
-                    onClick={() => setVisible((v) => !v)}
-                  >
-                    {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </span>
-                <small>Use at least 12 characters.</small>
-              </label>
-              <button className="button primary" disabled={task.busy}>
-                {task.busy ? "Creating account…" : "Join Colabb"}
-                <ArrowRight size={17} />
-              </button>
-              <small>
-                By joining, you agree to our <Link to="/terms">Terms</Link> and{" "}
-                <Link to="/privacy">Privacy Policy</Link>.
-              </small>
-            </form>
-          )}
-          <p className="referrals-note">
-            {invite.name} receives referral credit when your company finishes
-            onboarding.
-          </p>
-          {!invite.accepted && (
-            <button
-              className="referrals-text-button"
-              disabled={task.busy}
-              onClick={() =>
-                void task.run(async () => {
-                  await post(`/referrals/invitation/${token}/decline`);
-                  setDeclined(true);
-                })
-              }
-            >
-              Decline invitation
-            </button>
-          )}
-        </>
-      )}
-    </section>
+      </section>
+    );
+  return (
+    <ReferralSignup
+      invitation={{ ...invite, company_name: invite.name }}
+      source={{ kind: "email", key: token! }}
+      path={"/welcome/" + token}
+      onDecline={async () => {
+        await post("/referrals/invitation/" + token + "/decline");
+        setDeclined(true);
+      }}
+    />
   );
 }

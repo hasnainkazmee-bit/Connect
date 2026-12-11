@@ -1,3 +1,4 @@
+import { GetVerifiedLink } from "./get-verified-link";
 import { isNetworkPage } from "../../api/src/shared/content-paths";
 import { ProfilePlaceholder, hasInitialProfile } from "./profile-placeholder";
 import { PublicSEO, ServiceDiscovery } from "./public-seo";
@@ -1353,7 +1354,7 @@ function AccountMenuContents({
         <UserRound />
         Your profile
       </Link>
-      {company && <Link to="/invite-to-colabb" onClick={closeMenu}><Users />Invite to Colabb</Link>}
+      {company && <GetVerifiedLink compact onClick={closeMenu} />}
       <Link to="/join-company" onClick={closeMenu}>
         <Users /> Find or join a company
       </Link>

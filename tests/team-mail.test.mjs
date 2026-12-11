@@ -58,6 +58,7 @@ test("invitation email is delivered over SMTP as text and HTML and revoked team 
     await import("../apps/api/dist/mail.js");
   const suffix = randomUUID();
   let company;
+  let registeredUser;
   try {
     // Only the test database is used. Defer earlier test fixtures so this test can
     // assert exactly which messages the real mail worker attempts to deliver.
@@ -112,7 +113,8 @@ test("invitation email is delivered over SMTP as text and HTML and revoked team 
     });
     const referralIds = [];
     await tx(async (connection) => {
-      for (const state of ["active", "withdrawn", "declined", "accepted"]) {
+      for (const state of ["active", "withdrawn", "declined", "accepted", "registered"]) {
+        if (state === "registered") registeredUser = (await connection.query("INSERT INTO users(name,email,password_hash) VALUES('Existing member',$1,'test-only-unusable-password') RETURNING id", [`${state}-${suffix}@example.test`])).rows[0].id;
         const referral = (
           await connection.query(
             "INSERT INTO company_referrals(company_id,email,first_name,token_hash,expires_at,revoked_at,declined_at,accepted_at) VALUES($1,$2,'Jamie',$3,now()+interval '1 day',CASE WHEN $4='withdrawn' THEN now() END,CASE WHEN $4='declined' THEN now() END,CASE WHEN $4='accepted' THEN now() END) RETURNING id",
@@ -175,6 +177,7 @@ test("invitation email is delivered over SMTP as text and HTML and revoked team 
       await db.query("DELETE FROM team_invites WHERE company_id=$1", [company]);
       await db.query("DELETE FROM companies WHERE id=$1", [company]);
     }
+    if (registeredUser) await db.query("DELETE FROM users WHERE id=$1", [registeredUser]);
     await db.end();
     await pool.end();
     for (const socket of sockets) socket.destroy();

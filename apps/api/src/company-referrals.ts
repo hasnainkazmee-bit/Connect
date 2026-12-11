@@ -16,6 +16,12 @@ import { sessionPayload } from "./accounts.js";
 import { accountEmail, queueAccountMail, flushMail } from "./mail.js";
 import { reconcileReferrals } from "./referral-progress.js";
 import {
+  referralCompanyChoice,
+  selectReferralCompany,
+  referralCompanySetup,
+  advanceReferralCompany,
+} from "./referral-onboarding.js";
+import {
   attributeSharedReferral,
   referralLink,
 } from "./referral-attribution.js";
@@ -101,8 +107,18 @@ async function privateInvitation(db: PoolClient, token: string) {
     );
   return r;
 }
-async function accept(db: PoolClient, r: any, userId: string) {
+async function accept(
+  db: PoolClient,
+  r: any,
+  userId: string,
+  newAccount = false,
+) {
   if (r.accepted_user_id === userId) return;
+  if (!newAccount)
+    throw new HttpError(
+      409,
+      "You already have a Colabb account. Referral invitations are for new members.",
+    );
   if (r.accepted_user_id)
     throw new HttpError(409, "This invitation has already been accepted.");
   await db.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
@@ -229,6 +245,43 @@ export function companyReferralRoutes() {
     ).rows[0];
     res.json({ referral: r || null });
   });
+  router.get("/referrals/company-setup", requireAuth, async (req, res) => {
+    const referral = (
+      await pool.query(
+        "SELECT company_id FROM company_referrals WHERE accepted_user_id=$1 AND revoked_at IS NULL AND declined_at IS NULL",
+        [req.auth!.userId],
+      )
+    ).rows[0];
+    res.json({
+      setup: await referralCompanySetup(pool, req.auth!.userId),
+      referringCompanyId: referral?.company_id || null,
+    });
+  });
+  router.post("/referrals/company-setup", requireAuth, async (req, res) => {
+    const body = z
+      .object({ company: referralCompanyChoice.optional() })
+      .parse(req.body);
+    const setup = await tx(async (db) => {
+      if (body.company)
+        await selectReferralCompany(db, req.auth!.userId, body.company);
+      const result = await advanceReferralCompany(db, req.auth!.userId);
+      if (result?.role)
+        await db.query(
+          "UPDATE sessions SET company_id=$1 WHERE token_hash=$2",
+          [result.company.id, req.auth!.tokenHash],
+        );
+      return result;
+    });
+    if (!setup) throw new HttpError(409, "Choose your company to continue.");
+    await reconcileReferrals(req.auth!.userId);
+    res.json({
+      ...(await sessionPayload(
+        req.auth!.userId,
+        setup.role ? setup.company.id : req.auth!.companyId,
+      )),
+      referralSetup: setup,
+    });
+  });
   router.post(
     "/referrals",
     requireVerified,
@@ -257,6 +310,14 @@ export function companyReferralRoutes() {
           throw new HttpError(
             400,
             "This person is already on your team. Invite someone from another company.",
+          );
+        if (
+          (await db.query("SELECT 1 FROM users WHERE email=$1", [b.email]))
+            .rowCount
+        )
+          throw new HttpError(
+            409,
+            "This person already has a Colabb account. Invite someone who hasn’t joined yet.",
           );
         if (
           (
@@ -324,6 +385,14 @@ export function companyReferralRoutes() {
           )
         ).rows[0];
         if (!r) throw new HttpError(404, "Invitation not found.");
+        if (
+          (await db.query("SELECT 1 FROM users WHERE email=$1", [r.email]))
+            .rowCount
+        )
+          throw new HttpError(
+            409,
+            "This person already has a Colabb account. They don’t need another invitation.",
+          );
         if (r.accepted_at || r.declined_at)
           throw new HttpError(
             409,
@@ -382,7 +451,7 @@ export function companyReferralRoutes() {
     const token = tokenInput.parse(req.params.token);
     const r = (
       await pool.query(
-        `SELECT r.first_name,r.email,r.accepted_user_id,r.qualified_at,r.progress_reason,r.inviter_name,c.name,c.slug,c.username,c.logo_url,c.logo_style,
+        `SELECT r.first_name,r.email,r.accepted_user_id,r.qualified_at,r.progress_reason,r.inviter_name,c.id AS company_id,c.name,c.slug,c.username,c.logo_url,c.logo_style,
       EXISTS(SELECT 1 FROM users u WHERE u.email=r.email) AS account_exists
       FROM company_referrals r JOIN companies c ON c.id=r.company_id
       WHERE r.token_hash=$1 AND r.expires_at>now() AND r.revoked_at IS NULL AND r.declined_at IS NULL AND c.profile_archived_at IS NULL`,
@@ -399,6 +468,7 @@ export function companyReferralRoutes() {
       ...visible,
       emailMatches: req.auth ? req.auth.email === r.email : null,
       accepted: !!accepted_user_id,
+      acceptedByCurrentUser: !!req.auth && accepted_user_id === req.auth.userId,
     });
   });
   router.post(
@@ -410,6 +480,7 @@ export function companyReferralRoutes() {
         .object({
           name: z.string().trim().min(2).max(100),
           password: z.string().min(12, "Use at least 12 characters.").max(128),
+          referralCompany: referralCompanyChoice.optional(),
         })
         .parse(req.body);
       if (req.auth)
@@ -418,7 +489,7 @@ export function companyReferralRoutes() {
           "You are already signed in. Continue with your invited account.",
         );
       const password = await hashPassword(b.password);
-      const userId = await tx(async (db) => {
+      const result = await tx(async (db) => {
         const r = await privateInvitation(db, token);
         await db.query(
           "SELECT pg_advisory_xact_lock(hashtextextended($1,51))",
@@ -439,15 +510,34 @@ export function companyReferralRoutes() {
             [b.name, r.email, password],
           )
         ).rows[0];
-        await accept(db, r, u.id);
+        await accept(db, r, u.id, true);
+        if (b.referralCompany)
+          await selectReferralCompany(db, u.id, b.referralCompany);
+        const referralSetup = b.referralCompany
+          ? await advanceReferralCompany(db, u.id)
+          : null;
         await db.query(
           "INSERT INTO auth_events(user_id,event) VALUES($1,'registered_with_company_referral')",
           [u.id],
         );
-        return u.id;
+        return {
+          userId: u.id,
+          companyId: referralSetup?.role ? referralSetup.company.id : null,
+          referralSetup,
+        };
       });
-      await createSession(res, userId, null, req.get("user-agent"));
-      res.status(201).json(await sessionPayload(userId, null));
+      await createSession(
+        res,
+        result.userId,
+        result.companyId,
+        req.get("user-agent"),
+      );
+      res
+        .status(201)
+        .json({
+          ...(await sessionPayload(result.userId, result.companyId)),
+          referralSetup: result.referralSetup,
+        });
     },
   );
   router.post(

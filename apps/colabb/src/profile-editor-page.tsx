@@ -1,3 +1,4 @@
+import { GetVerifiedLink } from "./get-verified-link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   Link,
@@ -212,7 +213,7 @@ export function CompanyProfileEditorPage() {
                 )}
               </NavLink>
             ))}
-            <NavLink to="/invite-to-colabb"><Users size={20}/><span>Invite to Colabb</span></NavLink>
+            <GetVerifiedLink compact />
           </nav>
           <div className="company-private-progress">
             <h3>Your profile</h3>

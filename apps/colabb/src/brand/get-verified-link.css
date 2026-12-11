@@ -1,0 +1,127 @@
+#root .get-verified-link {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 12px 10px;
+  margin: 16px 0 4px;
+  overflow: hidden;
+  border: 1px solid #d5e6fa;
+  border-radius: 10px;
+  background: #f1f7ff;
+  color: #173b63;
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+#root .get-verified-link:hover {
+  border-color: #85b8ef;
+  background: #e7f1ff;
+}
+#root .get-verified-link:focus-visible {
+  outline: 2px solid #137be6;
+  outline-offset: 3px;
+}
+.get-verified-link > span:nth-child(2) {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 750;
+}
+.get-verified-link small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  color: #56718d;
+  line-height: 1.45;
+}
+.get-verified-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  color: white;
+}
+.get-verified-mark svg {
+  fill: #137be6;
+  stroke: white;
+  width: 24px;
+  height: 24px;
+  animation: verified-invitation-nudge 10s ease-in-out 2s 3;
+}
+.get-verified-arrow {
+  flex: 0 0 15px;
+  color: #55799e;
+}
+#root .get-verified-link::after {
+  content: "";
+  pointer-events: none;
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    #ffffffc4 45%,
+    transparent 70%
+  );
+  transform: translateX(-110%);
+  animation: verified-invitation-sheen 10s ease-in-out 2s 3;
+}
+#root .get-verified-link.is-compact {
+  min-height: 42px;
+  padding: 9px 10px;
+  margin: 4px 0;
+}
+#root .get-verified-link.is-compact::after {
+  display: none;
+}
+#root .get-verified-link.is-compact .get-verified-mark svg {
+  animation: none;
+}
+.get-verified-mobile {
+  display: none !important;
+}
+@keyframes verified-invitation-nudge {
+  0%,
+  14%,
+  100% {
+    transform: scale(1);
+  }
+  7% {
+    transform: scale(1.09);
+  }
+}
+@keyframes verified-invitation-sheen {
+  0%,
+  82%,
+  100% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  15% {
+    transform: translateX(110%);
+    opacity: 0;
+  }
+}
+@media (max-width: 820px) {
+  #root .get-verified-mobile {
+    display: flex !important;
+    margin: 0 0 12px;
+    min-height: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .get-verified-link::after,
+  .get-verified-mark svg {
+    animation: none;
+  }
+}

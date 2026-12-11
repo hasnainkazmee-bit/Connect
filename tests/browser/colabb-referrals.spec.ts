@@ -47,7 +47,7 @@ for (const size of [
       await openReady(page, "/invite-to-colabb");
       await expect(
         page.getByRole("heading", {
-          name: "Invite companies/people you’ve worked with to Colabb",
+          name: "Get Verified",
         }),
       ).toBeVisible();
       await expect(page.getByText("3 more", { exact: true })).toBeVisible();
@@ -120,7 +120,7 @@ for (const size of [
       invite.on("pageerror", (e) => errors.push(e.message));
       await openReady(invite, "/welcome/" + token);
       await expect(
-        invite.getByRole("heading", { name: "Jamie, you’re in good company." }),
+        invite.getByRole("heading", { name: "What’s your company called?" }),
       ).toBeVisible();
       await expect(
         invite.getByText(
@@ -130,7 +130,7 @@ for (const size of [
       ).toBeVisible();
       await expect(
         invite.getByText(
-          "Claim your company’s existing profile or create a new one.",
+          "Find your profile to claim it, or create a new one.",
           { exact: false },
         ),
       ).toBeVisible();
@@ -149,22 +149,32 @@ for (const size of [
         fullPage: true,
       });
       await invite
+        .getByRole("searchbox", { name: "Company name" })
+        .fill("Jamie Solar " + tag);
+      await invite
+        .getByRole("button", {
+          name: "Create “Jamie Solar " + tag + "”",
+          exact: true,
+        })
+        .click();
+      await expect(
+        invite.getByRole("heading", { name: "Create your account." }),
+      ).toBeVisible();
+      await invite
         .getByLabel("Your name", { exact: true })
         .fill("Jamie Taylor");
       await invite
         .getByLabel("Create password", { exact: false })
         .fill("My new company password 2026!");
       await invite
-        .getByRole("button", { name: "Join Colabb", exact: true })
+        .getByRole("button", { name: "Create account & continue", exact: true })
         .click();
-      await expect(invite).toHaveURL(/\/join-company$/);
-      await expect(
-        invite.getByRole("heading", { name: "Find your team." }),
-      ).toBeVisible();
+      await expect(invite).toHaveURL(/\/settings\/profile\/overview$/);
       const session = await (await guest.request.get("/api/session")).json();
       users.push(session.user.id);
-      expect(session.companies).toHaveLength(0);
-      expect(session.activeCompanyId).toBeNull();
+      expect(session.companies).toHaveLength(1);
+      expect(session.activeCompanyId).toBeTruthy();
+      companies.push(session.activeCompanyId);
       expect(session.user.email_verified_at).toBeTruthy();
       await page.reload();
       await expect(page.getByText("Setting up", { exact: true })).toBeVisible();
@@ -184,6 +194,21 @@ for (const size of [
       await expect(
         page.locator(".company-profile-title .referral-badge"),
       ).toHaveAttribute("aria-label", /Community verified: helped 3/);
+      const existingCompany = (
+        await db.query(
+          "INSERT INTO companies(name,slug,listing_status,location) VALUES($1,$2,'unclaimed','Cleveland, OH') RETURNING id,name",
+          ["Shared Solar " + tag, "shared-solar-" + tag],
+        )
+      ).rows[0];
+      companies.push(existingCompany.id);
+      await db.query(
+        "INSERT INTO company_claim_domains(company_id,domain,source_url) VALUES($1,$2,$3)",
+        [
+          existingCompany.id,
+          "shared-" + tag + ".example.test",
+          "https://shared-" + tag + ".example.test",
+        ],
+      );
       const sharedPage = await sharedGuest.newPage();
       sharedPage.on("pageerror", (e) => errors.push(e.message));
       await openReady(sharedPage, shareUrl);
@@ -201,6 +226,18 @@ for (const size of [
         fullPage: true,
       });
       await sharedPage
+        .getByRole("searchbox", { name: "Company name" })
+        .fill(existingCompany.name);
+      await sharedPage
+        .getByRole("button", {
+          name: new RegExp(existingCompany.name + ".*Claim"),
+        })
+        .click();
+      await sharedPage.screenshot({
+        path: "test-results/referrals-account-" + size.width + ".png",
+        fullPage: true,
+      });
+      await sharedPage
         .getByLabel("Your name", { exact: true })
         .fill("Sam Shared");
       await sharedPage
@@ -210,9 +247,15 @@ for (const size of [
         .getByLabel("Create password", { exact: false })
         .fill("My shared signup password 2026!");
       await sharedPage
-        .getByRole("button", { name: "Join Colabb", exact: true })
+        .getByRole("button", { name: "Create account & continue", exact: true })
         .click();
-      await expect(sharedPage).toHaveURL(/\/join-company$/);
+      await expect(
+        sharedPage.getByRole("heading", { name: "Confirm your email." }),
+      ).toBeVisible();
+      await sharedPage.reload();
+      await expect(
+        sharedPage.getByRole("heading", { name: "Confirm your email." }),
+      ).toBeVisible();
       const sharedSession = await (
         await sharedGuest.request.get("/api/session")
       ).json();
@@ -227,6 +270,71 @@ for (const size of [
           )
         ).rows[0],
       ).toEqual({ source: "link", invited_by: account.user.id });
+      await sharedPage
+        .getByRole("button", { name: "Send verification code", exact: true })
+        .click();
+      await expect(
+        sharedPage.getByRole("button", {
+          name: "Verify & open profile",
+          exact: true,
+        }),
+      ).toBeEnabled();
+      const verificationMail = (
+        await db.query(
+          "SELECT payload_encrypted FROM email_outbox WHERE recipient=$1 AND referral_id IS NULL ORDER BY created_at DESC LIMIT 1",
+          [sharedSession.user.email],
+        )
+      ).rows[0];
+      const verificationBytes = Buffer.from(
+        verificationMail.payload_encrypted,
+        "base64",
+      );
+      const verificationCipher = createDecipheriv(
+        "aes-256-gcm",
+        createHash("sha256").update(process.env.AUTH_TOKEN_SECRET!).digest(),
+        verificationBytes.subarray(0, 12),
+      );
+      verificationCipher.setAuthTag(verificationBytes.subarray(12, 28));
+      const verificationCode = Buffer.concat([
+        verificationCipher.update(verificationBytes.subarray(28)),
+        verificationCipher.final(),
+      ])
+        .toString()
+        .match(/\b\d{6}\b/)![0];
+      await sharedPage
+        .getByLabel("Verification code", { exact: true })
+        .fill(verificationCode);
+      await sharedPage
+        .getByRole("button", { name: "Verify & open profile", exact: true })
+        .click();
+      await expect(sharedPage).toHaveURL(/\/settings\/profile\/overview$/);
+      const claimed = await (
+        await sharedGuest.request.get("/api/session")
+      ).json();
+      expect(claimed.activeCompanyId).toBe(existingCompany.id);
+      expect(claimed.companies[0].role).toBe("owner");
+      await openReady(sharedPage, shareUrl);
+      await expect(sharedPage).toHaveURL(/\/settings\/profile\/overview$/);
+      await openReady(page, "/network");
+      const visibleEntry = page
+        .getByRole("link", {
+          name: "Get Verified Invite 3 companies. Earn your tick.",
+        })
+        .filter({ visible: true });
+      await expect(visibleEntry).toHaveCount(1);
+      await expect(visibleEntry).toBeInViewport();
+      await page.screenshot({
+        path: "test-results/referrals-entry-" + size.width + ".png",
+        fullPage: true,
+      });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      expect(
+        await visibleEntry
+          .locator("svg")
+          .first()
+          .evaluate((node) => getComputedStyle(node).animationName),
+      ).toBe("none");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
       await db.query(
         "UPDATE companies SET referral_count=10,referral_tier='platinum',referral_visibility_until=now()+interval '90 days' WHERE id=$1",
         [account.activeCompanyId],

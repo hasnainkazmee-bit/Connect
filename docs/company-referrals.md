@@ -1,15 +1,23 @@
-# Invite to Colabb
+# Get Verified
 
 Company referrals invite a separate business into Colabb. They never add a recipient to the inviting company's team. Existing team invitations remain at `/settings/team` and `/invite/:token`.
 
 ## Invitation and attribution
 
-- `/invite-to-colabb` is a shared company dashboard. Every verified teammate can invite a contact by first name and email. Invitations identify both the person and the company, for example “Hasnain Kazmee from Sunhub invited you to Colabb.”
+- **Get Verified** at `/invite-to-colabb` is a shared company dashboard. Every verified teammate can invite a new contact by first name and email. Existing Colabb accounts cannot be invited, reminded, or newly attributed to a referral. Invitations identify both the person and the company, for example “Hasnain Kazmee from Sunhub invited you to Colabb.”
 - Each teammate can copy or share a reusable `/join-colabb/:username/:code` link. It credits that teammate's contribution to the company's collective goal. Links stop working when their sender leaves the company or the company is archived. Username changes retain the link's attribution and redirect to the current username.
 - Addressed email invitations use a separate, hashed, 30-day capability at `/welcome/:token`. Accepting this private email link verifies the addressed mailbox. Public share links use the ordinary registration and email verification flow; they do not verify a mailbox or grant any membership.
 - The first accepted referral wins. The dashboard shows invitation delivery, acceptance, completed companies and the teammate responsible. Completed companies link to their public profiles. An accepted referral has 90 days to finish onboarding.
 - Invitation mail uses the configured SMTP sender address, with the inviting person's name and company in its display name. The address is not replaced with an unverified domain. Outbox payloads are encrypted and cleared after delivery, cancellation or expiry. Delivery retries and failed delivery status use the existing mail worker.
 - Limits: 50 new invitations per company/day, 10 per sender/hour, up to 3 inviting companies per recipient/30 days; resend after 24 hours, maximum 3 sends per invitation. Declining suppresses subsequent referral invitation emails. Explicitly joining through a public link does not remove email suppression.
+
+## Company-first signup
+
+Both email and shared links open a company search first. An unclaimed profile offers **Claim**; a managed profile offers **Request to join**; a missing company offers **Create**. Selecting a company is followed by account creation and automatic sign-in. Company selection and referral attribution are committed with account creation, so a failed or duplicate selection does not leave an extra account or company. Selection survives refresh and sign-in.
+
+An addressed email invitation already proves access to that mailbox. A public sharing link requires the ordinary six-digit email check. A sourced matching work domain can claim an existing listing automatically; other claims require review. Existing managed teams still require an administrator’s approval. The user goes directly to the selected company’s profile editor once authorized. Refreshing or repeating the final step cannot create another company or claim.
+
+Get Verified appears above communities in the feed sidebar and above the feed on mobile. A restrained three-cycle icon pulse and sheen draw attention; both stop for reduced-motion preferences. Account and profile menus use the same blue-tick entry.
 
 ## Completed company
 
@@ -32,6 +40,6 @@ The report counts visible recommendation-card events, distinct people viewing th
 
 ## Operations and validation
 
-Migrations `060_company_referrals.sql` and `061_referral_sharing.sql` are additive. Deployment must run migrations before starting the new API and jobs service. Rollback may leave these additive records intact.
+Migrations `060_company_referrals.sql`, `061_referral_sharing.sql`, and `062_referral_company_selection.sql` are additive. Deployment must run migrations before starting the new API and jobs service. Rollback may leave these additive records intact.
 
-Tests: `tests/company-referrals.test.mjs`, `tests/referral-eligibility.test.mjs`, `tests/team-mail.test.mjs`, `tests/browser/colabb-referrals.spec.ts`, and the jobs-service recommendation unit tests. They cover 3/10 milestones, share-link verification, company/team separation, claims, duplicates, concurrent reconciliation, SMTP cancellation, phone/desktop rendering, analytics access, and directory priority/expiry.
+Tests: `tests/company-referrals.test.mjs`, `tests/referral-eligibility.test.mjs`, `tests/referral-signup.test.mjs`, `tests/team-mail.test.mjs`, `tests/browser/colabb-referrals.spec.ts`, and the jobs-service recommendation unit tests. They cover 3/10 milestones, company-first signup and resume, share-link verification, existing-member exclusions, company/team separation, claims, duplicates, concurrent reconciliation, SMTP cancellation, phone/desktop rendering, reduced motion, analytics access, and directory priority/expiry.

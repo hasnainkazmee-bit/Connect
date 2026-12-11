@@ -22,6 +22,11 @@ import { claimUsername, ensureUsername, usernameSchema } from "./profiles.js";
 import { preventDuplicateCompany } from "./directory.js";
 import { reconcileReferrals } from "./referral-progress.js";
 import { attributeSharedReferral } from "./referral-attribution.js";
+import {
+  referralCompanyChoice,
+  selectReferralCompany,
+  advanceReferralCompany,
+} from "./referral-onboarding.js";
 import { companyTypeSchema } from "./company-types.js";
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
@@ -32,7 +37,7 @@ const verifiedRequired = () =>
 export async function sessionPayload(userId: string, companyId: string | null) {
   const user = (
     await pool.query(
-      'SELECT id,name,email,(SELECT \'/api/member-photos/\'||a.id FROM member_photos a WHERE a.user_id=users.id) AS avatar_url,account_type,email_verified_at,onboarding_completed_at,(password_hash NOT LIKE \'external:%\') AS "hasPassword",EXISTS(SELECT 1 FROM external_identities e WHERE e.user_id=users.id AND e.issuer=$2) AS "sunhubLinked" FROM users WHERE id=$1',
+      "SELECT id,name,email,(SELECT '/api/member-photos/'||a.id FROM member_photos a WHERE a.user_id=users.id) AS avatar_url,account_type,email_verified_at,onboarding_completed_at,(password_hash NOT LIKE 'external:%') AS \"hasPassword\",EXISTS(SELECT 1 FROM external_identities e WHERE e.user_id=users.id AND e.issuer=$2) AS \"sunhubLinked\" FROM users WHERE id=$1",
       [userId, (process.env.SUNHUB_SSO_ISSUER || "").replace(/\/$/, "")],
     )
   ).rows[0];
@@ -153,9 +158,21 @@ export function accountRoutes() {
         accountType: z.enum(["company", "individual"]).default("company"),
         companyName: z.string().trim().min(2).max(120).optional(),
         type: companyTypeSchema.optional(),
-        referralLinkCode: z.string().regex(/^[a-f0-9]{24}$/).optional(),
+        referralLinkCode: z
+          .string()
+          .regex(/^[a-f0-9]{24}$/)
+          .optional(),
+        referralCompany: referralCompanyChoice.optional(),
       })
       .parse(req.body);
+    if (
+      b.referralCompany &&
+      (!b.referralLinkCode || b.companyName || b.accountType !== "company")
+    )
+      throw new HttpError(
+        400,
+        "Choose a company through your referral invitation.",
+      );
     await limit(`register:${b.email}`, 5);
     const hashed = await hashPassword(b.password);
     const result = await tx(async (db) => {
@@ -167,7 +184,8 @@ export function accountRoutes() {
           [b.name, b.email, hashed, b.accountType],
         )
       ).rows[0];
-      if (b.referralLinkCode) await attributeSharedReferral(db, b.referralLinkCode, user.id);
+      if (b.referralLinkCode)
+        await attributeSharedReferral(db, b.referralLinkCode, user.id, true);
       let companyId = null;
       if (b.companyName && b.accountType === "company") {
         const slug =
@@ -186,11 +204,17 @@ export function accountRoutes() {
           [user.id, companyId],
         );
       }
+      let referralSetup = null;
+      if (b.referralCompany) {
+        await selectReferralCompany(db, user.id, b.referralCompany);
+        referralSetup = await advanceReferralCompany(db, user.id);
+        if (referralSetup?.role) companyId = referralSetup.company.id;
+      }
       const challengeId = verifiedRequired()
         ? await challenge(db, user.id, b.email, "verify")
         : null;
       await event(db, user.id, "registered");
-      return { userId: user.id, companyId, challengeId };
+      return { userId: user.id, companyId, challengeId, referralSetup };
     });
     await createSession(
       res,
@@ -202,6 +226,7 @@ export function accountRoutes() {
     res.status(201).json({
       ...(await sessionPayload(result.userId, result.companyId)),
       challengeId: result.challengeId,
+      referralSetup: result.referralSetup,
     });
   });
   router.post("/auth/login", async (req, res) => {
@@ -511,7 +536,11 @@ export function accountRoutes() {
       }
       // Colabb's feed preference belongs to the user in their active company.
       // Keep onboarding selections connected to the same follow graph as Network.
-      if (req.auth!.companyId && req.auth!.accountType === "company" && req.auth!.emailVerified) {
+      if (
+        req.auth!.companyId &&
+        req.auth!.accountType === "company" &&
+        req.auth!.emailVerified
+      ) {
         for (const id of [...new Set(b.followIds)]) {
           const added = await db.query(
             `INSERT INTO network_follows(user_id,company_id,followed_company_id)
@@ -522,10 +551,11 @@ export function accountRoutes() {
              ON CONFLICT DO NOTHING RETURNING followed_company_id`,
             [req.auth!.userId, req.auth!.companyId, id],
           );
-          if (added.rowCount) await db.query(
-            "INSERT INTO network_recommendation_events(user_id,id,company_id,kind,company_ids) VALUES($1,gen_random_uuid(),$2,'follow',ARRAY[$3::uuid])",
-            [req.auth!.userId, req.auth!.companyId, id],
-          );
+          if (added.rowCount)
+            await db.query(
+              "INSERT INTO network_recommendation_events(user_id,id,company_id,kind,company_ids) VALUES($1,gen_random_uuid(),$2,'follow',ARRAY[$3::uuid])",
+              [req.auth!.userId, req.auth!.companyId, id],
+            );
         }
       }
       if (b.browse)
