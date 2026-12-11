@@ -65,6 +65,12 @@ export async function spacesSignalHttp(
   req: IncomingMessage,
   res: ServerResponse,
 ) {
+  // Validation carries the short-lived room token, never cross-site cookies.
+  // Only the exact configured Colabb origins may read the validation response.
+  if (req.headers.origin && allowedAppOrigins.has(req.headers.origin)) {
+    res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+    res.setHeader("Vary", "Origin");
+  }
   try {
     const target = await authorize(req);
     const upstream = http.request(

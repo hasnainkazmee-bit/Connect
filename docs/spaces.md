@@ -20,8 +20,9 @@ An independent `colabb-spaces` Compose project runs LiveKit v1.14.0 on the exist
 - TCP 7881 and UDP 7882 carry encrypted WebRTC media directly to the server.
 - LiveKit signaling/API 7880 is never published to the Internet. Host port 17880 binds to loopback only for operations.
 - Browser signaling uses the existing HTTPS address at `/api/spaces-rtc/rtc` (or `/rtc/v1`). The Colabb application validates the signed token AND current company membership, session, room, and admission before proxying. It never proxies LiveKit administrative endpoints.
-- `LIVEKIT_INTERNAL_URL=http://colabb-spaces:7880`; `LIVEKIT_PUBLIC_URL=/api/spaces-rtc`.
-- Existing HTTPS routing stays unchanged. Its upstream proxies must pass WebSocket upgrades.
+- `LIVEKIT_INTERNAL_URL=http://colabb-spaces:7880`. The pilot uses `LIVEKIT_PUBLIC_URL=https://connect.sunhubapp.com/api/spaces-rtc`, through the existing Sunhub edge that already passes WebSockets. Every application page, sign-in and room API stays on `colabb.sunhub.com`; no DNS or AWS/Nginx change is needed.
+- Signaling validates the exact allowed browser origin, short-lived room token and live membership admission. Its HTTP validation permits only those exact origins and does not use cross-site session cookies. The CSP permits the configured signaling origin only if it is one of the configured app origins.
+- `/api/spaces-rtc` remains a same-origin option when all upstream proxies support WebSocket upgrades. The public AWS/Nginx hop was observed dropping upgrades on December 12, 2026; do not switch back without an authenticated public audio check.
 - Pilot limits: 4 simultaneous rooms, 50 participants/room, 8 on stage. These are product limits, not vendor capacity claims.
 
 Direct media uses UDP and TCP fallback. Restricted networks that allow only TLS port 443 will need a separately provisioned TURN/TLS endpoint; do not claim universal connectivity until that path is deployed and tested.

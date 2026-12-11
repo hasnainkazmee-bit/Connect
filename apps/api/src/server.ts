@@ -98,6 +98,17 @@ app.use((req, res, next) => {
     .filter(origin => /^https?:/.test(origin))
     .map(origin => origin.replace(/^http/, "ws"))
     .join(" ");
+  // LiveKit may use the existing legacy edge for signaling when the app's
+  // front proxy cannot upgrade WebSockets. Its HTTP validation stays confined
+  // to a configured app origin; this does not enable general cross-origin APIs.
+  const spaceSignalUrl = new URL(
+    process.env.LIVEKIT_PUBLIC_URL || "/api/spaces-rtc",
+    origin,
+  );
+  spaceSignalUrl.protocol = spaceSignalUrl.protocol.replace(/^ws/, "http");
+  const spaceHttpOrigin = allowedAppOrigins.has(spaceSignalUrl.origin)
+    ? spaceSignalUrl.origin
+    : "";
   res.set({
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": /^\/(invite|welcome)\//.test(req.path)
@@ -106,7 +117,7 @@ app.use((req, res, next) => {
     "X-Frame-Options": jobFilePreview ? "SAMEORIGIN" : "DENY",
     "Content-Security-Policy": jobFilePreview
       ? "default-src 'none'; frame-ancestors 'self'; base-uri 'none'"
-      : `default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ${spaceSockets}; frame-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`,
+      : `default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ${spaceSockets} ${spaceHttpOrigin}; frame-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`,
   });
   next();
 });

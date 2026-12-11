@@ -10,6 +10,7 @@ const env = {
   PORT: "4101",
   API_BIND_ADDRESS: "127.0.0.1",
   APP_ORIGIN: "http://localhost:4101",
+  APP_LEGACY_ORIGIN: "http://127.0.0.1:4101",
   API_TEST_URL: "http://localhost:4101",
   NODE_ENV: "test",
   CONNECT_WEB_UI: "colabb",
@@ -28,7 +29,8 @@ const env = {
     process.env.SPACES_TEST_LIVEKIT_URL || "http://127.0.0.1:7890",
   LIVEKIT_API_KEY: "spaces-isolated-tests",
   LIVEKIT_API_SECRET: "isolated-test-secret-never-use-in-production-2026",
-  LIVEKIT_PUBLIC_URL: "/api/spaces-rtc",
+  // Exercise a distinct signaling origin as used by the production pilot.
+  LIVEKIT_PUBLIC_URL: "http://127.0.0.1:4101/api/spaces-rtc",
   JOBS_SERVICE_URL: "http://127.0.0.1:4208",
   JOBS_BIND: "127.0.0.1:4208",
   JOBS_UPLOAD_DIR: ".research/spaces-pilot/uploads",

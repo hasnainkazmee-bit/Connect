@@ -119,13 +119,21 @@ test("private Spaces enforce company membership, host roles and revoked admissio
     assert.equal(claims.video.canPublishData, false);
     assert.equal(claims.video.roomAdmin, undefined);
     assert.ok(claims.exp - claims.nbf <= 60);
-    const validate = () =>
+    const validate = (origin) =>
       fetch(
         base +
           "/api/spaces-rtc/rtc/validate?access_token=" +
           encodeURIComponent(join.body.token),
+        { headers: origin ? { Origin: origin } : {} },
       );
     assert.equal((await validate()).status, 200);
+    const crossOrigin = await validate(base);
+    assert.equal(crossOrigin.status, 200);
+    assert.equal(crossOrigin.headers.get("access-control-allow-origin"), base);
+    assert.equal(crossOrigin.headers.get("access-control-allow-credentials"), null);
+    const untrustedOrigin = await validate("https://untrusted.example");
+    assert.equal(untrustedOrigin.status, 403);
+    assert.equal(untrustedOrigin.headers.get("access-control-allow-origin"), null);
     assert.equal(
       (await call(listener, `/spaces/${spaceId}/hand`, { raised: true }))
         .status,
@@ -172,11 +180,13 @@ test("private Spaces enforce company membership, host roles and revoked admissio
       ).status,
       200,
     );
+    const removedValidation = await validate(base);
     assert.equal(
-      (await validate()).status,
+      removedValidation.status,
       403,
       "a removed participant cannot reuse an unexpired token",
     );
+    assert.equal(removedValidation.headers.get("access-control-allow-origin"), base);
     assert.equal(
       (await call(listener, `/spaces/${spaceId}/join`, {})).status,
       403,
