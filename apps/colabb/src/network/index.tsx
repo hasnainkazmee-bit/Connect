@@ -1,4 +1,5 @@
 import { GetVerifiedLink } from "../get-verified-link";
+import { useSpaces } from "../spaces/context";
 import { companyPostRoute } from "../../../api/src/shared/content-paths";
 import { CompanyRecommendationsProvider } from "./recommendations";
 import {
@@ -20,6 +21,7 @@ import {
 } from "react-router-dom";
 import {
   ArrowRight,
+  AudioLines,
   Bell,
   Bookmark,
   Building2,
@@ -69,6 +71,12 @@ import "./social-first.css";
 const RfpDirectory = lazy(() =>
   import("../rfp").then((module) => ({ default: module.RfpDirectory })),
 );
+const SpacesPage = lazy(() =>
+  import("../spaces/page").then((m) => ({ default: m.SpacesPage })),
+);
+const SpacesFeedStrip = lazy(() =>
+  import("../spaces/page").then((m) => ({ default: m.SpacesFeedStrip })),
+);
 const RfpBuilder = lazy(() =>
   import("../rfp").then((module) => ({ default: module.RfpBuilder })),
 );
@@ -77,6 +85,7 @@ const RfpDetail = lazy(() =>
 );
 
 export function NetworkPage() {
+  const spaces = useSpaces();
   const { session, signIn } = useApp(),
     location = useLocation(),
     navigate = useNavigate(),
@@ -295,6 +304,12 @@ export function NetworkPage() {
         </Routes>
       </Suspense>
     );
+  else if (parts[0] === "spaces")
+    main = (
+      <Suspense fallback={<NetworkState loading />}>
+        <SpacesPage id={parts[1]} />
+      </Suspense>
+    );
   else if (parts[0] === "files") main = <NetworkFileViewer id={parts[1]} />;
   else if (parts[0] === "compose")
     main = (
@@ -308,7 +323,12 @@ export function NetworkPage() {
         onBack={back}
         onPublished={(post) => {
           refresh();
-          go(post.project_id ? `/${post.company.username || post.company.slug}/projects/${post.project_id}` : postPath(post.id, post.company), true);
+          go(
+            post.project_id
+              ? `/${post.company.username || post.company.slug}/projects/${post.project_id}`
+              : postPath(post.id, post.company),
+            true,
+          );
         }}
         onDraftChanged={sidebarRefresh}
         onFile={onFile}
@@ -451,6 +471,15 @@ export function NetworkPage() {
           {!!count && <small>{count}</small>}
         </button>
       ))}
+      {spaces.enabled && (
+        <button
+          aria-current={parts[0] === "spaces" ? "page" : undefined}
+          onClick={() => go("/spaces")}
+        >
+          <AudioLines size={16} />
+          Spaces
+        </button>
+      )}
     </nav>
   );
   return (
@@ -460,7 +489,7 @@ export function NetworkPage() {
     >
       <div className="nw-root">
         <div
-          className={`nw-workspace nw-approved-shell ${isFeed ? "nw-feed-workspace" : ""} ${rfpArea ? "nw-rfp-workspace" : ""}`}
+          className={`nw-workspace nw-approved-shell ${isFeed ? "nw-feed-workspace" : ""} ${rfpArea ? "nw-rfp-workspace" : ""} ${parts[0] === "spaces" ? "nw-spaces-workspace" : ""}`}
         >
           <aside className="nw-sidebar nw-panel">
             {data.viewer.company && (
@@ -490,6 +519,16 @@ export function NetworkPage() {
                   <span>{label}</span>
                 </button>
               ))}
+              {spaces.enabled && (
+                <button
+                  className="nw-side-link"
+                  aria-current={parts[0] === "spaces" ? "page" : undefined}
+                  onClick={() => go("/spaces")}
+                >
+                  <AudioLines size={18} />
+                  <span>Spaces</span>
+                </button>
+              )}
             </nav>
             {data.viewer.company && <GetVerifiedLink />}
             <div className="nw-side-section">
@@ -587,6 +626,11 @@ export function NetworkPage() {
           >
             {isFeed && data.viewer.company && (
               <GetVerifiedLink className="get-verified-mobile" />
+            )}
+            {isFeed && path === "/" && spaces.enabled && (
+              <Suspense fallback={null}>
+                <SpacesFeedStrip />
+              </Suspense>
             )}
             {main}
           </main>
@@ -743,12 +787,9 @@ function CompanyPosts({
     [busy, setBusy] = useState(false);
   useEffect(() => {
     const c = new AbortController();
-    api<{ company: NetworkCompany }>(
-      `/companies/${encodeURIComponent(id)}`,
-      {
-        signal: c.signal,
-      },
-    )
+    api<{ company: NetworkCompany }>(`/companies/${encodeURIComponent(id)}`, {
+      signal: c.signal,
+    })
       .then((r) => {
         setCompany(r.company);
         onCompany(r.company);

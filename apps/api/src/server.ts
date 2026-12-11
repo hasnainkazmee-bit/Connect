@@ -15,6 +15,8 @@ import {
   refreshGoogleBusinessRatings,
 } from "./google-business.js";
 import { companyReferralRoutes } from "./company-referrals.js";
+import { spaceRoutes, reconcileSpaces } from "./spaces.js";
+import { spacesSignalHttp, attachSpacesSignaling } from "./spaces-signaling.js";
 import { reconcileReferrals } from "./referral-progress.js";
 import { teamOnboardingRoutes } from "./team-onboarding.js";
 import { employeeInvitationRoutes } from "./employee-invitations.js";
@@ -181,6 +183,7 @@ app.use("/api/jobs", (req, res) => {
   });
   req.pipe(request);
 });
+app.get(/^\/api\/spaces-rtc\//, spacesSignalHttp);
 app.use(express.json({ limit: "1mb" }));
 app.use("/api", session);
 const authLimit = rateLimit({
@@ -1065,6 +1068,7 @@ app.get("/api/events", requireCompany, (req, res) => {
 app.use("/api", employeeInvitationRoutes());
 app.use("/api", teamOnboardingRoutes());
 app.use("/api", companyReferralRoutes());
+app.use("/api/spaces", spaceRoutes());
 app.get("/api/team", requireCompany, async (req, res) => {
   res.json(
     (
@@ -1162,6 +1166,11 @@ app.use(
 const server = app.listen(Number(process.env.PORT || 4100), "0.0.0.0", () =>
   console.log(`Sunhub API: http://localhost:${process.env.PORT || 4100}`),
 );
+const closeSpacesSignaling = attachSpacesSignaling(server);
+const spacesTimer = setInterval(() => {
+  void reconcileSpaces().catch(() => console.error("Spaces audio reconciliation failed."));
+}, 5000);
+spacesTimer.unref();
 const mailTimer = setInterval(() => {
   void flushMail().catch(() => {});
   void cleanStorage().catch(() => {});
@@ -1228,6 +1237,8 @@ const stop = () => {
   closeNotificationStreams();
   for (const responses of listeners.values())
     for (const res of responses) res.end();
+  clearInterval(spacesTimer);
+  closeSpacesSignaling();
   server.close(() => {
     void pool.end().then(() => process.exit(0));
   });

@@ -5,6 +5,27 @@ on:
 permissions:
   contents: read
 jobs:
+  spaces-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chrome
+      - run: docker compose -f tests/fixtures/spaces-compose.yaml up -d --wait
+      - run: node tools/check-spaces.mjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: spaces-browser-failure
+          path: test-results/
+          retention-days: 7
+      - if: always()
+        run: docker compose -f tests/fixtures/spaces-compose.yaml down -v
   web-api:
     runs-on: ubuntu-latest
     services:

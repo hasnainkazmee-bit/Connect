@@ -49,6 +49,7 @@ export function PostVideo({
   );
 
   async function play() {
+    if (document.documentElement.dataset.spaceAudio === "on") return;
     const element = video.current;
     if (!element?.getAttribute("src")) return;
     const attempt = ++playAttempt.current;
@@ -87,6 +88,7 @@ export function PostVideo({
     ).connection?.saveData;
     if (
       visible.current &&
+      document.documentElement.dataset.spaceAudio !== "on" &&
       !document.hidden &&
       !manuallyPaused.current &&
       (manuallyStarted.current ||
@@ -114,6 +116,7 @@ export function PostVideo({
     if (element) observer.observe(element);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     document.addEventListener("visibilitychange", syncPlayback);
+    window.addEventListener("colabb:space-audio", syncPlayback);
     motion.addEventListener("change", syncPlayback);
     const changed = () =>
       setFullscreen(document.fullscreenElement === frame.current);
@@ -121,6 +124,7 @@ export function PostVideo({
     return () => {
       observer.disconnect();
       document.removeEventListener("visibilitychange", syncPlayback);
+      window.removeEventListener("colabb:space-audio", syncPlayback);
       motion.removeEventListener("change", syncPlayback);
       document.removeEventListener("fullscreenchange", changed);
       element?.pause();

@@ -1,0 +1,20 @@
+# Copy to livekit.yaml on the server, chmod 600, and substitute strong secrets.
+# Never commit livekit.yaml. Signaling is private: Colabb authorizes every join.
+port: 7880
+bind_addresses: ["0.0.0.0"]
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  node_ip: 40.160.24.71
+keys:
+  REPLACE_KEY: REPLACE_WITH_RANDOM_64_CHARACTER_SECRET
+room:
+  auto_create: false
+  max_participants: 50
+  empty_timeout: 600
+  departure_timeout: 120
+logging:
+  level: info
+  pion_level: error
+  json: true

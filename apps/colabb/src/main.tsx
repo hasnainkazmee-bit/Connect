@@ -1,4 +1,5 @@
 import { GetVerifiedLink } from "./get-verified-link";
+import { SpacesProvider } from "./spaces/context";
 import { isNetworkPage } from "../../api/src/shared/content-paths";
 import { ProfilePlaceholder, hasInitialProfile } from "./profile-placeholder";
 import { PublicSEO, ServiceDiscovery } from "./public-seo";
@@ -769,6 +770,7 @@ function App() {
         createCompany: () => setModal(<NewCompany />),
       }}
     >
+      <SpacesProvider>
       {!desktopHost && (
         <>
           <header className="jobs-site-header social-app-header">
@@ -1207,6 +1209,7 @@ function App() {
           </button>
         </div>
       )}
+      </SpacesProvider>
     </AppContext.Provider>
   );
   return (

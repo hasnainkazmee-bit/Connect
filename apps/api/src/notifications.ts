@@ -8,6 +8,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { pool, tx, HttpError } from "./db.js";
 import { requireAuth, requireVerified, hashToken } from "./auth.js";
 import { subscribeNotificationChanges } from "./notification-stream.js";
+import { pilotCompanyIds } from "./spaces-policy.js";
 
 const defaults = {
   messages: true,
@@ -51,6 +52,7 @@ export const visibleNotification = `n.expires_at>now()
  AND (n.actor_company_id IS NULL OR n.company_id IS NULL OR NOT EXISTS(SELECT 1 FROM blocks b WHERE
  (b.blocker_id=n.actor_company_id AND b.blocked_id=n.company_id) OR (b.blocker_id=n.company_id AND b.blocked_id=n.actor_company_id)))
  AND CASE n.source_kind
+ WHEN 'space' THEN ${pilotCompanyIds().length ? `EXISTS(SELECT 1 FROM spaces s JOIN companies c ON c.id=s.company_id WHERE s.id=n.source_id AND s.status='live' AND c.profile_archived_at IS NULL AND s.company_id IN (${pilotCompanyIds().map(id => `'${id}'::uuid`).join(',')}) AND n.company_id IN (${pilotCompanyIds().map(id => `'${id}'::uuid`).join(',')}))` : 'false'}
  WHEN 'invite' THEN EXISTS(SELECT 1 FROM team_invites i JOIN users u ON u.id=n.user_id WHERE i.id=n.source_id AND i.email=u.email AND u.email_verified_at IS NOT NULL AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now())
  WHEN 'team_join_request' THEN EXISTS(SELECT 1 FROM team_join_requests r WHERE r.id=n.source_id AND r.company_id=n.company_id AND r.status='pending')
  WHEN 'team_join_result' THEN EXISTS(SELECT 1 FROM team_join_requests r WHERE r.id=n.source_id AND r.user_id=n.user_id)

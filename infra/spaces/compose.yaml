@@ -1,0 +1,28 @@
+name: colabb-spaces
+services:
+  livekit:
+    image: livekit/livekit-server:v1.14.0
+    restart: unless-stopped
+    user: "1001:1001"
+    command: ["--config", "/run/secrets/livekit.yaml"]
+    volumes:
+      - ./livekit.yaml:/run/secrets/livekit.yaml:ro
+    ports:
+      - "127.0.0.1:17880:7880"
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    networks:
+      colabb:
+        aliases: [colabb-spaces]
+    cpus: 2
+    mem_limit: 1g
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+networks:
+  colabb:
+    external: true
+    name: connect-production_private
