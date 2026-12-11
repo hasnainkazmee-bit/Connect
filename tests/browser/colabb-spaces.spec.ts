@@ -89,13 +89,11 @@ for (const size of [
       await expect(host).toHaveURL(/\/network\/spaces\/[a-f0-9-]+/);
       spaceId = host.url().split("/").at(-1)!;
       await expect(
-        host.getByRole("button", { name: "Turn microphone on", exact: true }),
+        host.getByRole("button", { name: "Unmute microphone", exact: true }),
       ).toBeVisible({ timeout: 45000 });
-      await expect(
-        host.getByRole("button", { name: "Turn microphone on", exact: true }),
-      ).toHaveAttribute("aria-pressed", "false");
+      await expect(host.locator(".sp-speaking-status")).toHaveText("Mic off");
       await host
-        .getByRole("button", { name: "Turn microphone on", exact: true })
+        .getByRole("button", { name: "Unmute microphone", exact: true })
         .click();
       await expect(
         host.getByRole("button", { name: "Mute microphone", exact: true }),
@@ -105,8 +103,20 @@ for (const size of [
         .getByRole("button", { name: "Listen in", exact: true })
         .click();
       await expect(
-        listener.getByRole("button", { name: "Request mic", exact: true }),
+        listener.getByRole("button", { name: "Request to speak", exact: true }),
       ).toBeVisible({ timeout: 45000 });
+      if (size.width < 700) {
+        const control = listener.getByRole("button", {
+          name: "Request to speak",
+          exact: true,
+        });
+        await expect(control).toBeInViewport();
+        // The request control remains usable while reading questions lower down.
+        await listener.locator("#sp-room-panel").scrollIntoViewIfNeeded();
+        const box = await control.boundingBox();
+        expect(box!.y + box!.height).toBeLessThan(size.height - 64);
+        await expect(control).toBeInViewport();
+      }
       await expect
         .poll(() => listener.locator(".sp-audio-elements audio").count(), {
           timeout: 20000,
@@ -123,7 +133,19 @@ for (const size of [
         )
         .toBeGreaterThan(0);
       await listener
-        .getByRole("button", { name: "Request mic", exact: true })
+        .getByRole("button", { name: "Request to speak", exact: true })
+        .click();
+      await expect(listener.locator(".sp-speaking-status")).toHaveText(
+        "Request sent",
+      );
+      await listener
+        .getByRole("button", { name: "Cancel request to speak", exact: true })
+        .click();
+      await expect(
+        listener.getByRole("button", { name: "Request to speak", exact: true }),
+      ).toBeVisible();
+      await listener
+        .getByRole("button", { name: "Request to speak", exact: true })
         .click();
       await expect(
         host.getByRole("button", { name: /1 person wants to speak/ }),
@@ -131,21 +153,70 @@ for (const size of [
       await host
         .getByRole("button", { name: /1 person wants to speak/ })
         .click();
-      await host.getByRole("button", { name: "Invite", exact: true }).click();
+      await host.screenshot({
+        path: `.research/spaces-pilot/requests-${size.width}.png`,
+        fullPage: true,
+      });
+      await host
+        .getByRole("button", {
+          name: "Invite Jamie Chen to speak",
+          exact: true,
+        })
+        .click();
       await expect(
-        listener.getByRole("button", { name: "Join stage", exact: true }),
+        host.getByRole("button", {
+          name: "Invitation sent to Jamie Chen",
+          exact: true,
+        }),
+      ).toBeDisabled();
+      await expect(
+        listener.getByRole("button", {
+          name: "Accept invitation to speak",
+          exact: true,
+        }),
       ).toBeVisible({ timeout: 12000 });
+      await expect(
+        listener.getByRole("button", { name: "Request to speak", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        listener.getByRole("button", {
+          name: "Accept invitation to speak",
+          exact: true,
+        }),
+      ).toBeInViewport();
+      await listener.screenshot({
+        path: `.research/spaces-pilot/invitation-${size.width}.png`,
+        fullPage: true,
+      });
       await listener
-        .getByRole("button", { name: "Join stage", exact: true })
+        .getByRole("button", {
+          name: "Accept invitation to speak",
+          exact: true,
+        })
         .click();
       await expect(
         listener.getByRole("button", {
-          name: "Turn microphone on",
+          name: "Unmute microphone",
           exact: true,
         }),
       ).toBeVisible();
+      await expect(listener.locator(".sp-speaking-status")).toHaveText(
+        "Mic off",
+      );
       await listener
-        .getByRole("button", { name: "Turn microphone on", exact: true })
+        .getByRole("button", { name: "Unmute microphone", exact: true })
+        .click();
+      await expect(listener.locator(".sp-speaking-status")).toHaveText(
+        "Mic live",
+      );
+      await listener
+        .getByRole("button", { name: "Mute microphone", exact: true })
+        .click();
+      await expect(listener.locator(".sp-speaking-status")).toHaveText(
+        "Mic off",
+      );
+      await listener
+        .getByRole("button", { name: "Unmute microphone", exact: true })
         .click();
       await expect
         .poll(() => host.locator(".sp-audio-elements audio").count(), {
@@ -184,16 +255,56 @@ for (const size of [
       await expect(
         host.getByRole("complementary", { name: "Live Space player" }),
       ).toBeVisible();
+      const mini = host.getByRole("complementary", {
+        name: "Live Space player",
+      });
+      await mini
+        .getByRole("button", { name: "Mute microphone", exact: true })
+        .click();
+      await expect(mini.getByText("MIC OFF", { exact: true })).toBeVisible();
+      await mini
+        .getByRole("button", { name: "Unmute microphone", exact: true })
+        .click();
+      await expect(mini.getByText("MIC LIVE", { exact: true })).toBeVisible();
       await host
         .getByRole("link", { name: "Expand Space", exact: true })
         .click();
-      await host.getByRole("button", { name: "Manage", exact: true }).click();
+      await host.getByRole("button", { name: "People", exact: true }).click();
+      await host.getByLabel("Manage Jamie Chen").click();
+      await host
+        .getByRole("button", { name: "Move to audience", exact: true })
+        .click();
+      await expect(
+        listener.getByRole("button", { name: "Request to speak", exact: true }),
+      ).toBeVisible({ timeout: 12000 });
+      // Hosts can invite a listener directly, without waiting for a raised hand.
+      await host
+        .getByRole("button", {
+          name: "Invite Jamie Chen to speak",
+          exact: true,
+        })
+        .click();
+      await expect(
+        listener.getByRole("button", {
+          name: "Accept invitation to speak",
+          exact: true,
+        }),
+      ).toBeVisible({ timeout: 12000 });
+      await listener
+        .getByRole("button", {
+          name: "Accept invitation to speak",
+          exact: true,
+        })
+        .click();
+      await expect(listener.locator(".sp-speaking-status")).toHaveText(
+        "Mic off",
+      );
       await host.getByLabel("Manage Jamie Chen").click();
       await host
         .getByRole("button", { name: "Remove from Space", exact: true })
         .click();
       await expect(
-        listener.getByRole("button", { name: "Request mic", exact: true }),
+        listener.getByRole("button", { name: "Request to speak", exact: true }),
       ).toHaveCount(0, { timeout: 12000 });
       expect(
         (

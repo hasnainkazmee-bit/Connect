@@ -597,6 +597,19 @@
   color: #73818a;
   padding: 4px;
 }
+.sp-audience button.sp-audience-invite {
+  color: #192e39;
+  font-weight: 650;
+  padding: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  border: 1px solid #dce1e4;
+  border-radius: 8px;
+}
+.sp-audience button.sp-audience-invite:hover {
+  background: #f5f6f7;
+}
 .sp-listener-faces {
   display: flex;
   flex-wrap: wrap;
@@ -633,22 +646,47 @@
   align-items: center;
   gap: 10px;
   background: #fff8f2;
-  padding: 15px 18px;
+  padding: 12px;
+  border-radius: 10px;
+  flex-basis: 100%;
 }
 .sp-mic-invite > div {
   flex: 1;
   display: grid;
   gap: 4px;
+  min-width: 0;
 }
 .sp-mic-invite strong {
   font-size: 12px;
 }
 .sp-mic-invite small {
-  font-size: 10px;
-  color: #73818a;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #596c77;
+}
+.sp-mic-invite > svg,
+.sp-mic-invite > button {
+  flex-shrink: 0;
+}
+.sp-mic-invite .sp-accept-invite {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.sp-invite-symbol {
+  display: inline-flex;
+  position: relative;
+  padding-right: 5px;
+}
+.sp-invite-symbol > svg:last-child {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  stroke-width: 2.5;
 }
 .sp-controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
   padding: 16px 20px;
@@ -659,25 +697,90 @@
   z-index: 2;
   min-height: 80px;
 }
-.sp-mic-button {
+.sp-speaking-control {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.sp-speaking-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #647681;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.sp-speaking-status.is-live {
+  color: #b74d00;
+  font-weight: 650;
+}
+.sp-mic-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.sp-mic-button,
+.sp-mini .sp-mic-button {
   display: flex;
   gap: 8px;
   align-items: center;
   border: 1px solid #dce1e4;
-  background: #f5f6f7;
-  color: #516671;
-  padding: 11px 15px;
-  min-height: 46px;
-  border-radius: 10px;
+  background: #fff;
+  color: #192e39;
+  padding: 0;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  justify-content: center;
+  border-radius: 14px;
 }
-.sp-mic-button.is-on {
-  background: #192e39;
+.sp-mic-button.is-on,
+.sp-mini .sp-mic-button.is-on {
+  background: #ff6b00;
   color: white;
-  border-color: #192e39;
+  border-color: #ff6b00;
 }
-.sp-mic-button > span {
-  font-size: 12px;
-  font-weight: 650;
+.sp-mic-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.sp-mini .sp-mic-button.is-compact {
+  min-height: 40px;
+  height: 40px;
+  width: 40px;
+  padding: 0;
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+.sp-request-button {
+  position: relative;
+  height: 48px;
+  width: 48px;
+  border: 1px solid #dce1e4;
+  border-radius: 14px;
+}
+.sp-request-button.is-requested,
+.sp-invite-person.is-requested {
+  background: #fff4ea;
+  color: #b74d00;
+  border-color: #ffc599;
+}
+.sp-control-check {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  background: #fff4ea;
+  border-radius: 50%;
+  stroke-width: 3;
+}
+.sp-controls button:focus-visible,
+.sp-person-row button:focus-visible,
+.sp-audience button:focus-visible,
+.sp-mic-invite button:focus-visible,
+.sp-mini button:focus-visible {
+  outline: 2px solid #ff6b00;
+  outline-offset: 3px;
 }
 .sp-leave {
   border: 0;
@@ -688,12 +791,15 @@
   align-items: center;
   margin-left: auto;
   padding: 10px;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  border-radius: 12px;
   font-size: 12px;
 }
-.sp-raised {
-  color: #b95307;
-  border-color: #f5d9c4;
-  background: #fff8f1;
+.sp-leave:hover {
+  color: #b54231;
+  background: #fff4f1;
 }
 .sp-host-footer {
   padding: 0 20px 14px;
@@ -881,38 +987,55 @@
   color: #73818a;
 }
 .sp-person-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #eef0f2;
   position: relative;
 }
-.sp-person-row > div {
+.sp-person-info {
   min-width: 0;
-  flex: 1;
   display: grid;
   gap: 3px;
 }
 .sp-person-row strong {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .sp-person-row small {
   font-size: 10px;
   line-height: 1.3;
   color: #73818a;
 }
-.sp-person-row > .sp-button {
-  padding: 8px;
-  min-height: 32px;
-  font-size: 10px;
+.sp-person-actions {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
-.sp-person-row > .sp-icon {
-  padding: 2px;
-  min-width: 24px;
+.sp-person-actions .sp-icon {
+  padding: 7px;
+  min-height: 40px;
+  min-width: 36px;
+}
+.sp-person-actions .sp-invite-person {
+  border-color: #dce1e4;
+}
+.sp-person-actions .sp-invite-person:disabled {
+  color: #647681;
+  background: #f5f6f7;
+  border-color: #e5e8ea;
+  cursor: default;
 }
 .sp-person-menu {
   position: relative;
+  grid-row: 1;
+  grid-column: 4;
 }
 .sp-person-menu summary {
   list-style: none;
@@ -920,7 +1043,7 @@
   place-items: center;
   cursor: pointer;
   width: 30px;
-  height: 32px;
+  height: 36px;
 }
 .sp-person-menu summary::-webkit-details-marker {
   display: none;
@@ -1159,6 +1282,21 @@
   .sp-room-page {
     padding: 12px 12px 90px;
   }
+  .sp-room-page.has-live-controls {
+    padding-bottom: 220px;
+  }
+  .has-live-controls .sp-controls {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    z-index: 91;
+    padding: 12px 14px;
+    border: 1px solid #dce2e5;
+    border-radius: 16px;
+    box-shadow: 0 6px 24px #192e3918;
+    gap: 10px;
+  }
   .sp-room-grid {
     gap: 16px;
   }
@@ -1197,6 +1335,9 @@
   .sp-controls {
     padding: 14px 16px;
     gap: 8px;
+  }
+  .sp-mic-invite {
+    padding: 10px;
   }
   .sp-controls > .sp-button {
     font-size: 12px;

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AudioLines,
@@ -13,7 +13,6 @@ import {
   LogOut,
   MessageCircle,
   Mic,
-  MicOff,
   MoreHorizontal,
   Pin,
   Plus,
@@ -26,6 +25,7 @@ import {
 import { useApp } from "../context";
 import { api, post } from "../api";
 import { useSpaces } from "./context";
+import { MicrophoneButton } from "./microphone-button";
 import type {
   SpaceDetail,
   SpacePerson,
@@ -444,6 +444,112 @@ export function SpacesPage({ id }: { id?: string }) {
     </section>
   );
 }
+const hasSpeakerInvite = (person: SpaceParticipant | null) =>
+  !!person?.invited_at &&
+  Date.now() - new Date(person.invited_at).getTime() < 120000;
+
+function RoomPerson({
+  person: p,
+  manageable,
+  isHost,
+  busy,
+  requested,
+  onAction,
+}: {
+  person: SpaceParticipant;
+  manageable: boolean;
+  isHost: boolean;
+  busy: boolean;
+  requested: boolean;
+  onAction: (command: string) => void;
+}) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const invited = hasSpeakerInvite(p);
+  function choose(command: string) {
+    if (menu.current) menu.current.open = false;
+    onAction(command);
+  }
+  return (
+    <div className={`sp-person-row${requested ? " is-requesting" : ""}`}>
+      <SpaceAvatar small person={p.person} />
+      <div className="sp-person-info">
+        <strong>{p.person.name}</strong>
+        <small>
+          {p.company_name} · {p.role === "cohost" ? "Co-host" : p.role}
+        </small>
+      </div>
+      {manageable && (
+        <>
+          <details className="sp-person-menu" ref={menu}>
+            <summary aria-label={`Manage ${p.person.name}`}>
+              <MoreHorizontal size={19} />
+            </summary>
+            <div>
+              {p.role !== "listener" && (
+                <>
+                  <button disabled={busy} onClick={() => choose("mute")}>
+                    Mute microphone
+                  </button>
+                  <button disabled={busy} onClick={() => choose("audience")}>
+                    Move to audience
+                  </button>
+                  {isHost && p.role === "speaker" && (
+                    <button disabled={busy} onClick={() => choose("cohost")}>
+                      Make co-host
+                    </button>
+                  )}
+                </>
+              )}
+              <button
+                disabled={busy}
+                className="sp-danger"
+                onClick={() => choose("remove")}
+              >
+                Remove from Space
+              </button>
+            </div>
+          </details>
+          {p.role === "listener" && (
+            <div className="sp-person-actions">
+              <button
+                className={`sp-icon sp-invite-person${requested ? " is-requested" : ""}`}
+                disabled={busy || invited}
+                aria-label={
+                  invited
+                    ? `Invitation sent to ${p.person.name}`
+                    : `Invite ${p.person.name} to speak`
+                }
+                title={invited ? "Invitation sent" : "Invite to speak"}
+                onClick={() => onAction("invite")}
+              >
+                {invited ? (
+                  <Check size={19} />
+                ) : (
+                  <span className="sp-invite-symbol">
+                    <Mic size={19} />
+                    <Plus size={11} />
+                  </span>
+                )}
+              </button>
+              {requested && (
+                <button
+                  className="sp-icon"
+                  disabled={busy}
+                  title="Dismiss request"
+                  aria-label={`Dismiss request from ${p.person.name}`}
+                  onClick={() => onAction("dismiss")}
+                >
+                  <X size={17} />
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
   const audio = useSpaces(),
     { session } = useApp(),
@@ -459,6 +565,13 @@ function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
     [ending, setEnding] = useState(false);
   const joined = audio.current?.id === id;
   const s = joined ? audio.current : data;
+  function openPeople() {
+    setPanel("people");
+    if (window.matchMedia("(max-width: 980px)").matches)
+      document
+        .getElementById("sp-room-panel")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   async function refresh() {
     const d = await api<SpaceDetail>("/spaces/" + id);
     setData(d);
@@ -524,7 +637,8 @@ function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
     people = s.people.filter((p) => !p.left_at && !p.banned_at),
     stage = people.filter((p) => p.role !== "listener"),
     audience = people.filter((p) => p.role === "listener"),
-    requests = audience.filter((p) => p.hand_raised_at),
+    requests = audience.filter((p) => p.hand_raised_at && !hasSpeakerInvite(p)),
+    invited = hasSpeakerInvite(me),
     onStage = joined && me && me.role !== "listener";
   const hostOnStage = stage.some((p) => p.user_id === s.created_by);
   const host = {
@@ -537,7 +651,9 @@ function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
     await action("/participants/" + p.user_id, { action: command });
   }
   return (
-    <section className="sp-room-page">
+    <section
+      className={`sp-room-page${joined && s.status === "live" ? " has-live-controls" : ""}`}
+    >
       <div className="sp-room-top">
         <Link className="sp-back" to="/network/spaces">
           <ArrowLeft size={17} />
@@ -622,8 +738,34 @@ function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
                 <Headphones size={16} />
                 {audience.length} listening
               </span>
-              <button onClick={() => setPanel("people")}>
-                See everyone <ChevronDown size={15} />
+              <button
+                onClick={openPeople}
+                className={
+                  s.can_manage && s.status === "live"
+                    ? "sp-audience-invite"
+                    : ""
+                }
+                aria-label={
+                  s.can_manage && s.status === "live"
+                    ? "Invite to speak"
+                    : "See everyone"
+                }
+                title={
+                  s.can_manage && s.status === "live"
+                    ? "Invite to speak"
+                    : "See everyone"
+                }
+              >
+                {s.can_manage && s.status === "live" ? (
+                  <span className="sp-invite-symbol">
+                    <Mic size={19} />
+                    <Plus size={11} />
+                  </span>
+                ) : (
+                  <>
+                    See everyone <ChevronDown size={15} />
+                  </>
+                )}
               </button>
             </div>
             {audience.length > 0 && (
@@ -645,31 +787,12 @@ function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
             )}
           </div>
           {s.can_manage && requests.length > 0 && (
-            <button
-              className="sp-request-notice"
-              onClick={() => setPanel("people")}
-            >
+            <button className="sp-request-notice" onClick={openPeople}>
               <Hand size={17} />
               {requests.length}{" "}
               {requests.length === 1 ? "person wants" : "people want"} to speak{" "}
               <ArrowUpRight size={17} />
             </button>
-          )}
-          {joined && me?.invited_at && me.role === "listener" && (
-            <div className="sp-mic-invite">
-              <Mic size={18} />
-              <div>
-                <strong>You’re invited to speak.</strong>
-                <small>Your microphone starts off.</small>
-              </div>
-              <button
-                disabled={busy}
-                className="sp-button sp-primary sp-small"
-                onClick={() => void action("/accept-mic")}
-              >
-                Join stage
-              </button>
-            </div>
           )}
           {(error ||
             audio.error ||
@@ -679,6 +802,26 @@ function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
             </p>
           )}
           <footer className="sp-controls">
+            {joined && invited && me?.role === "listener" && (
+              <div className="sp-mic-invite" role="status">
+                <Mic size={18} />
+                <div>
+                  <strong>You’re invited to speak.</strong>
+                  <small>
+                    Join with your mic off. Unmute when you’re ready.
+                  </small>
+                </div>
+                <button
+                  disabled={busy}
+                  className="sp-button sp-primary sp-accept-invite"
+                  onClick={() => void action("/accept-mic")}
+                  aria-label="Accept invitation to speak"
+                  title="Accept invitation to speak"
+                >
+                  <Check size={20} />
+                </button>
+              </div>
+            )}
             {s.status === "scheduled" ? (
               <>
                 {s.is_host ? (
@@ -723,30 +866,59 @@ function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
                 </button>
               ) : (
                 <>
-                  {onStage ? (
-                    <button
-                      className={`sp-mic-button${!audio.muted ? " is-on" : ""}`}
-                      onClick={() => void audio.toggleMic()}
-                      aria-label={
-                        audio.muted ? "Turn microphone on" : "Mute microphone"
-                      }
-                      aria-pressed={!audio.muted}
+                  <div className="sp-speaking-control">
+                    <span
+                      className={`sp-speaking-status${onStage && !audio.muted ? " is-live" : ""}`}
+                      role="status"
                     >
-                      {audio.muted ? <MicOff size={22} /> : <Mic size={22} />}
-                      <span>{audio.muted ? "Mic off" : "Mic on"}</span>
-                    </button>
-                  ) : (
-                    <button
-                      className={`sp-button${me?.hand_raised_at ? " sp-raised" : ""}`}
-                      disabled={busy}
-                      onClick={() =>
-                        void action("/hand", { raised: !me?.hand_raised_at })
-                      }
-                    >
-                      <Hand size={19} />
-                      {me?.hand_raised_at ? "Hand raised" : "Request mic"}
-                    </button>
-                  )}
+                      {onStage ? (
+                        <>
+                          <span className="sp-mic-status-dot" />
+                          {audio.muted ? "Mic off" : "Mic live"}
+                        </>
+                      ) : me?.hand_raised_at && !invited ? (
+                        <>
+                          <Check size={13} />
+                          Request sent
+                        </>
+                      ) : (
+                        <>
+                          <Headphones size={13} />
+                          Listening
+                        </>
+                      )}
+                    </span>
+                    {onStage ? (
+                      <MicrophoneButton
+                        muted={audio.muted}
+                        busy={audio.micBusy}
+                        onToggle={() => void audio.toggleMic()}
+                      />
+                    ) : !invited ? (
+                      <button
+                        className={`sp-icon sp-request-button${me?.hand_raised_at ? " is-requested" : ""}`}
+                        disabled={busy}
+                        onClick={() =>
+                          void action("/hand", { raised: !me?.hand_raised_at })
+                        }
+                        aria-label={
+                          me?.hand_raised_at
+                            ? "Cancel request to speak"
+                            : "Request to speak"
+                        }
+                        title={
+                          me?.hand_raised_at
+                            ? "Cancel request to speak"
+                            : "Request to speak"
+                        }
+                      >
+                        <Hand size={22} />
+                        {me?.hand_raised_at && (
+                          <Check size={11} className="sp-control-check" />
+                        )}
+                      </button>
+                    ) : null}
+                  </div>
                   {audio.audioBlocked && (
                     <button
                       className="sp-button"
@@ -772,9 +944,10 @@ function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
                   <button
                     className="sp-leave"
                     onClick={() => void audio.leave()}
+                    aria-label="Leave Space"
+                    title="Leave Space"
                   >
-                    <LogOut size={18} />
-                    <span>Leave</span>
+                    <LogOut size={21} />
                   </button>
                 </>
               )
@@ -832,7 +1005,10 @@ function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
               onClick={() => setPanel("people")}
             >
               <Users size={17} />
-              {s.can_manage ? "Manage" : "People"}
+              People
+              {s.can_manage && requests.length > 0 && (
+                <span>{requests.length}</span>
+              )}
             </button>
           </div>
           {panel === "questions" ? (
@@ -930,93 +1106,37 @@ function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
                 <>
                   <h3>Requests to speak</h3>
                   {requests.map((p) => (
-                    <div className="sp-person-row" key={"request-" + p.user_id}>
-                      <SpaceAvatar small person={p.person} />
-                      <div>
-                        <strong>{p.person.name}</strong>
-                        <small>{p.company_name}</small>
-                      </div>
-                      <button
-                        className="sp-button sp-small"
-                        disabled={busy}
-                        onClick={() => void moderate(p, "invite")}
-                      >
-                        {p.invited_at ? "Invite again" : "Invite"}
-                      </button>
-                      <button
-                        className="sp-icon"
-                        aria-label={`Dismiss request from ${p.person.name}`}
-                        disabled={busy}
-                        onClick={() => void moderate(p, "dismiss")}
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
+                    <RoomPerson
+                      key={p.user_id}
+                      person={p}
+                      manageable
+                      isHost={s.is_host}
+                      busy={busy}
+                      requested
+                      onAction={(command) => void moderate(p, command)}
+                    />
                   ))}
                 </>
               )}
               <h3>In the room · {people.length}</h3>
-              {people.map((p) => (
-                <div className="sp-person-row" key={p.user_id}>
-                  <SpaceAvatar small person={p.person} />
-                  <div>
-                    <strong>{p.person.name}</strong>
-                    <small>
-                      {p.company_name} ·{" "}
-                      {p.role === "cohost" ? "Co-host" : p.role}
-                    </small>
-                  </div>
-                  {s.can_manage &&
-                    p.user_id !== s.created_by &&
-                    p.user_id !== session.user?.id && (
-                      <details className="sp-person-menu">
-                        <summary aria-label={`Manage ${p.person.name}`}>
-                          <MoreHorizontal size={19} />
-                        </summary>
-                        <div>
-                          {p.role === "listener" ? (
-                            <button
-                              disabled={busy}
-                              onClick={() => void moderate(p, "invite")}
-                            >
-                              Invite to speak
-                            </button>
-                          ) : (
-                            <>
-                              <button
-                                disabled={busy}
-                                onClick={() => void moderate(p, "mute")}
-                              >
-                                Mute microphone
-                              </button>
-                              <button
-                                disabled={busy}
-                                onClick={() => void moderate(p, "audience")}
-                              >
-                                Move to audience
-                              </button>
-                              {s.is_host && p.role === "speaker" && (
-                                <button
-                                  disabled={busy}
-                                  onClick={() => void moderate(p, "cohost")}
-                                >
-                                  Make co-host
-                                </button>
-                              )}
-                            </>
-                          )}
-                          <button
-                            disabled={busy}
-                            className="sp-danger"
-                            onClick={() => void moderate(p, "remove")}
-                          >
-                            Remove from Space
-                          </button>
-                        </div>
-                      </details>
-                    )}
-                </div>
-              ))}
+              {people
+                .filter((p) => !s.can_manage || !requests.includes(p))
+                .map((p) => (
+                  <RoomPerson
+                    key={p.user_id}
+                    person={p}
+                    manageable={
+                      s.status === "live" &&
+                      s.can_manage &&
+                      p.user_id !== s.created_by &&
+                      p.user_id !== session.user?.id
+                    }
+                    isHost={s.is_host}
+                    busy={busy}
+                    requested={false}
+                    onAction={(command) => void moderate(p, command)}
+                  />
+                ))}
               {s.can_manage && (
                 <div className="sp-pin-tools">
                   <button

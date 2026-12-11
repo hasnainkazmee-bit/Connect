@@ -9,8 +9,6 @@ import {
 import { Link, useLocation } from "react-router-dom";
 import {
   AudioLines,
-  Mic,
-  MicOff,
   ArrowUpRight,
   LogOut,
   Volume2,
@@ -25,6 +23,7 @@ import type {
 import { useApp } from "../context";
 import { api, post } from "../api";
 import type { SpaceDetail } from "./types";
+import { MicrophoneButton } from "./microphone-button";
 import "./spaces.css";
 
 type Context = {
@@ -34,6 +33,7 @@ type Context = {
   connecting: boolean;
   error: string;
   muted: boolean;
+  micBusy: boolean;
   audioBlocked: boolean;
   speaking: string[];
   join: (id: string) => Promise<void>;
@@ -53,11 +53,13 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
     [connecting, setConnecting] = useState(false),
     [error, setError] = useState(""),
     [muted, setMuted] = useState(true),
+    [micBusy, setMicBusy] = useState(false),
     [audioBlocked, setAudioBlocked] = useState(false),
     [speaking, setSpeaking] = useState<string[]>([]);
   const room = useRef<Room | null>(null),
     connection = useRef<{ id: string; admission_id: string } | null>(null),
     audio = useRef<HTMLDivElement>(null),
+    micOperation = useRef<Room | null>(null),
     generation = useRef(0);
   const setAudioActive = (active: boolean) => {
     if (active) document.documentElement.dataset.spaceAudio = "on";
@@ -75,6 +77,8 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
     setCurrent(null);
     setSpeaking([]);
     setMuted(true);
+    micOperation.current = null;
+    setMicBusy(false);
     setConnecting(false);
     setAudioBlocked(false);
     setAudioActive(false);
@@ -212,17 +216,27 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
     }
   }
   async function toggleMic() {
-    if (!room.current) return;
+    const activeRoom = room.current;
+    if (!activeRoom || micOperation.current) return;
+    micOperation.current = activeRoom;
+    setMicBusy(true);
     setError("");
     try {
-      await room.current.localParticipant.setMicrophoneEnabled(
-        !room.current.localParticipant.isMicrophoneEnabled,
+      await activeRoom.localParticipant.setMicrophoneEnabled(
+        !activeRoom.localParticipant.isMicrophoneEnabled,
       );
-      setMuted(!room.current.localParticipant.isMicrophoneEnabled);
+      if (room.current === activeRoom)
+        setMuted(!activeRoom.localParticipant.isMicrophoneEnabled);
     } catch {
-      setError(
-        "Microphone unavailable. Allow microphone access in your browser and try again.",
-      );
+      if (room.current === activeRoom)
+        setError(
+          "Microphone unavailable. Allow microphone access in your browser and try again.",
+        );
+    } finally {
+      if (micOperation.current === activeRoom) {
+        micOperation.current = null;
+        setMicBusy(false);
+      }
     }
   }
   async function enableAudio() {
@@ -294,6 +308,7 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
         connecting,
         error,
         muted,
+        micBusy,
         audioBlocked,
         speaking,
         join,
@@ -318,7 +333,15 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
             to={current ? `/network/spaces/${current.id}` : "/network/spaces"}
             className="sp-mini-topic"
           >
-            <small>{connecting ? "CONNECTING" : "LISTENING LIVE"}</small>
+            <small>
+              {connecting
+                ? "CONNECTING"
+                : current?.me?.role !== "listener"
+                  ? muted
+                    ? "MIC OFF"
+                    : "MIC LIVE"
+                  : "LISTENING"}
+            </small>
             <strong>{current?.title || "Opening your Space"}</strong>
           </Link>
           {audioBlocked ? (
@@ -329,13 +352,12 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
               <Volume2 size={20} />
             </button>
           ) : current?.me && current.me.role !== "listener" ? (
-            <button
-              onClick={() => void toggleMic()}
-              aria-label={muted ? "Turn microphone on" : "Mute microphone"}
-              aria-pressed={!muted}
-            >
-              {muted ? <MicOff size={20} /> : <Mic size={20} />}
-            </button>
+            <MicrophoneButton
+              compact
+              muted={muted}
+              busy={micBusy}
+              onToggle={() => void toggleMic()}
+            />
           ) : null}
           <Link
             to={current ? `/network/spaces/${current.id}` : "/network/spaces"}
