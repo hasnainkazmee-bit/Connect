@@ -1152,10 +1152,26 @@ test("Portrait video fills the card, overlays actions and restores sound only in
         const navigation = await page
           .getByRole("navigation", { name: "Mobile navigation" })
           .boundingBox();
-        const controls = await card.locator(".nw-video-toolbar").boundingBox();
-        expect(controls!.y + controls!.height).toBeLessThanOrEqual(
-          navigation!.y,
+        // Assert the actual hit targets, not the toolbar's unused bottom edge:
+        // scroll positions round to pixels while media heights can be fractional.
+        const controls = card.locator(
+          '.nw-video-toolbar button, .nw-video-toolbar input[type="range"]',
         );
+        await expect(controls).toHaveCount(3);
+        for (const control of await controls.all()) {
+          const box = await control.boundingBox();
+          expect(box!.y + box!.height).toBeLessThanOrEqual(navigation!.y);
+          expect(
+            await control.evaluate((element) => {
+              const rect = element.getBoundingClientRect();
+              const target = document.elementFromPoint(
+                rect.x + rect.width / 2,
+                rect.y + rect.height / 2,
+              );
+              return target === element || element.contains(target);
+            }),
+          ).toBe(true);
+        }
       }
       await page.screenshot({
         path: test.info().outputPath(`portrait-video-${width}.png`),
