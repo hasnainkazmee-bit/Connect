@@ -30,6 +30,7 @@ export type Company = {
   title?: string;
   listing_status?: "unclaimed" | "managed";
   on_colabb?: boolean;
+  referral_tier?: "none" | "verified" | "platinum";
   audiences?: string[];
   phone?: string;
   source_url?: string;

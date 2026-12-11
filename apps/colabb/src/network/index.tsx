@@ -552,6 +552,7 @@ export function NetworkPage() {
                   {!!count && <small>{count}</small>}
                 </button>
               ))}
+              {data.viewer.company && <Link className="nw-side-link" to="/invite-to-colabb"><Users size={16}/><span>Invite to Colabb</span></Link>}
               {data.viewer.is_platform_admin && (
                 <button
                   className="nw-side-link"

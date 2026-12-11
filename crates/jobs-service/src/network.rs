@@ -139,7 +139,7 @@ impl Search {
 }
 fn company_sql(alias: &str) -> String {
     format!(
-        "jsonb_build_object('id',{alias}.id,'name',{alias}.name,'slug',COALESCE({alias}.username,{alias}.slug),'logo_url',{alias}.logo_url,'tagline',{alias}.tagline,'location',{alias}.location,'is_demo',{alias}.is_demo)"
+        "jsonb_build_object('id',{alias}.id,'name',{alias}.name,'slug',COALESCE({alias}.username,{alias}.slug),'logo_url',{alias}.logo_url,'tagline',{alias}.tagline,'location',{alias}.location,'is_demo',{alias}.is_demo,'referral_tier',{alias}.referral_tier)"
     )
 }
 fn post_path(post: &Value) -> String {

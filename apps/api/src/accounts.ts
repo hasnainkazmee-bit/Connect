@@ -20,6 +20,8 @@ import {
 import { codeHash, queueCode, flushMail } from "./mail.js";
 import { claimUsername, ensureUsername, usernameSchema } from "./profiles.js";
 import { preventDuplicateCompany } from "./directory.js";
+import { reconcileReferrals } from "./referral-progress.js";
+import { attributeSharedReferral } from "./referral-attribution.js";
 import { companyTypeSchema } from "./company-types.js";
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
@@ -151,6 +153,7 @@ export function accountRoutes() {
         accountType: z.enum(["company", "individual"]).default("company"),
         companyName: z.string().trim().min(2).max(120).optional(),
         type: companyTypeSchema.optional(),
+        referralLinkCode: z.string().regex(/^[a-f0-9]{24}$/).optional(),
       })
       .parse(req.body);
     await limit(`register:${b.email}`, 5);
@@ -164,6 +167,7 @@ export function accountRoutes() {
           [b.name, b.email, hashed, b.accountType],
         )
       ).rows[0];
+      if (b.referralLinkCode) await attributeSharedReferral(db, b.referralLinkCode, user.id);
       let companyId = null;
       if (b.companyName && b.accountType === "company") {
         const slug =
@@ -534,6 +538,7 @@ export function accountRoutes() {
         [req.auth!.userId],
       );
     });
+    await reconcileReferrals(req.auth!.userId);
     res.json(await sessionPayload(req.auth!.userId, req.auth!.companyId));
   });
   router.post("/session/individual", requireAuth, async (req, res) => {

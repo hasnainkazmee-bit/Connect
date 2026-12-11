@@ -1,3 +1,4 @@
+import { ReferralBadge } from "../referral-badge";
 import { OnColabbMark } from "../on-colabb-mark";
 import { flushSync } from "react-dom";
 import { useEffect, useState, type FormEvent } from "react";
@@ -499,7 +500,7 @@ function CompanyCard({
             <Logo company={c} />
           </Link>
           <div>
-            <h2><Link to={href}>{c.name}</Link></h2>
+            <h2><Link to={href}>{c.name}</Link><ReferralBadge tier={c.referral_tier} compact/></h2>
             {c.location && <p><Icon name="location" size={15} />{c.location}</p>}
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { companyContentPath } from "../../api/src/shared/content-paths";
 import { ProfilePlaceholder } from "./profile-placeholder";
 import { OnColabbMark } from "./on-colabb-mark";
+import { ReferralBadge } from "./referral-badge";
 import { CertificationBadge, isCompanyCertification, isNabcepPersonnel, NabcepPersonnelBadge } from "./certification-badge";
 import { CompanyReviews } from "./reviews";
 import { CompanyEvents } from "./company-events";
@@ -409,7 +410,7 @@ export function ProviderProfilePage() {
           </div>
           <div className="company-profile-title">
             <div>
-              <h1>{c.name}</h1>
+              <h1>{c.name}</h1><ReferralBadge tier={c.referral_tier}/>
               {c.on_colabb && (
                 <Link to="/help/trust" className="company-membership-badge">
                   <OnColabbMark size={17} />

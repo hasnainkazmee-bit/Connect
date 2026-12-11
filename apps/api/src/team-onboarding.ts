@@ -1,3 +1,4 @@
+import { personalDomains } from "./shared/personal-email-domains.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
@@ -22,35 +23,7 @@ const origin = () =>
 const flush = () => {
   void flushMail().catch(() => {});
 };
-const personalDomains = new Set([
-  "gmail.com",
-  "googlemail.com",
-  "yahoo.com",
-  "yahoo.co.uk",
-  "ymail.com",
-  "hotmail.com",
-  "hotmail.co.uk",
-  "outlook.com",
-  "live.com",
-  "msn.com",
-  "icloud.com",
-  "me.com",
-  "mac.com",
-  "aol.com",
-  "proton.me",
-  "protonmail.com",
-  "pm.me",
-  "mail.com",
-  "gmx.com",
-  "gmx.de",
-  "yandex.com",
-  "qq.com",
-  "163.com",
-  "126.com",
-  "zoho.com",
-  "fastmail.com",
-  "hey.com",
-]);
+
 const fields =
   "c.id,c.name,c.username,c.slug,c.logo_url,c.logo_style,c.location,c.type,c.listing_status";
 const activeInvite =

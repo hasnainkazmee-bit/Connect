@@ -1,3 +1,4 @@
+import { ReferralBadge } from "../referral-badge";
 import {
   createContext,
   useContext,
@@ -245,7 +246,7 @@ export function CompanySuggestions({
             <CompanyLogo company={company} size={34} />
           </Link>
           <Link to={companyPath(company)} className="nw-suggestion-copy">
-            <strong>{company.name}</strong>
+            <strong>{company.name}<ReferralBadge tier={company.referral_tier} compact/></strong>
             <small>{company.recommendation_reason || company.location}</small>
           </Link>
           {state && <Follow company={company} state={state} />}
@@ -376,7 +377,7 @@ function RecommendationCard({
         }
       >
         <CompanyLogo company={company} size={44} />
-        <strong>{company.name}</strong>
+        <strong>{company.name}<ReferralBadge tier={company.referral_tier} compact/></strong>
       </Link>
       <p className="nw-recommend-reason">{detail}</p>
       <Follow company={company} state={state} fromFeed />

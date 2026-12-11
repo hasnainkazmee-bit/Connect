@@ -249,7 +249,7 @@ fn company_json() -> &'static str {
     "json_build_object('id',c.id,'name',c.name,'slug',c.slug,'username',c.username,\
      'logo_url',c.logo_url,'logo_style',c.logo_style,'location',c.location,'type',c.type,\
      'tagline',c.tagline,'description',c.description,'services',c.services,'service_areas',c.service_areas,
-     'is_demo',c.is_demo,'listing_status',c.listing_status,'on_colabb',(c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id)))"
+     'referral_tier',c.referral_tier,'is_demo',c.is_demo,'listing_status',c.listing_status,'on_colabb',(c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id)))"
 }
 
 #[derive(Deserialize)]
@@ -331,7 +331,9 @@ async fn list_providers(
            AND (cardinality($8::text[])=0 OR EXISTS(SELECT 1 FROM company_credentials cc WHERE cc.company_id=c.id AND cc.category IN ('certification','qualification') AND (cc.valid_until IS NULL OR cc.valid_until>=CURRENT_DATE) AND (lower(cc.catalog_key)=ANY($8::text[]) OR lower(trim(cc.title))=ANY($8::text[]) OR ('title:'||md5(lower(trim(cc.title)))||':'||cc.scope)=ANY($8::text[]))))
          ORDER BY pin.position ASC NULLS LAST,
            (c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id)) DESC,
-           completeness.score DESC,c.name,c.id
+           completeness.score DESC,
+           EXISTS(SELECT 1 FROM company_referral_awards a WHERE a.company_id=c.id AND a.tier='platinum' AND a.visibility_until>now()) DESC,
+           c.name,c.id
          LIMIT 24 OFFSET $5"
     ).bind(sample).bind(&q).bind(&trade)
      .bind(&location).bind((page-1)*24).bind(&kind).bind(&participation).bind(&credentials).bind(&product).fetch_all(&app.db).await?;

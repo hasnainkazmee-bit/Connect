@@ -39,7 +39,7 @@ function open(value: string) {
     cipher.final(),
   ]).toString("utf8");
 }
-type Message = { text: string; html?: string };
+type Message = { text: string; html?: string; senderName?: string };
 const escapeHtml = (value: string) =>
   value.replace(
     /[&<>"']/g,
@@ -56,8 +56,9 @@ export function accountEmail(
   note = "",
 ): Message {
   return {
+    senderName: "Colabb",
     text: `${heading}\n\n${description}\n\n${label}: ${url}\n\n${note}\n\nColabb · A Sunhub company`,
-    html: `<html><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;color:#192f3b"><table role="presentation" width="100%"><tr><td style="padding:40px 20px"><table role="presentation" style="max-width:520px;margin:auto;background:white;border:1px solid #dce2e6;border-radius:16px" width="100%"><tr><td style="padding:32px"><img src="${escapeHtml((process.env.APP_ORIGIN || "https://colabb.sunhub.com").replace(/\/$/, "") + "/brand/marks/lockup-ink.png")}" alt="Colabb" width="132" style="display:block;width:132px;height:auto;border:0"/><h1 style="font-size:25px;line-height:1.3;margin:28px 0 14px">${escapeHtml(heading)}</h1><p style="font-size:16px;line-height:1.6">${escapeHtml(description)}</p><p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;padding:15px 22px;border-radius:8px;background:#ff6b00;color:#192f3b;font-weight:700;text-decoration:none">${escapeHtml(label)}</a></p><p style="font-size:13px;line-height:1.6;color:#526570">${escapeHtml(note)}</p><p style="font-size:12px;color:#526570;margin-top:30px">Colabb · A Sunhub company</p></td></tr></table></td></tr></table></body></html>`,
+    html: `<html><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;color:#192f3b"><table role="presentation" width="100%"><tr><td style="padding:40px 20px"><table role="presentation" style="max-width:520px;margin:auto;background:white;border:1px solid #dce2e6;border-radius:16px" width="100%"><tr><td style="padding:32px"><img src="${escapeHtml((process.env.APP_ORIGIN || "https://colabb.sunhub.com").replace(/\/$/, "") + "/brand/marks/lockup-ink.png")}" alt="Colabb" width="132" style="display:block;width:132px;height:auto;border:0"/><h1 style="font-size:25px;line-height:1.3;margin:28px 0 14px">${escapeHtml(heading)}</h1><p style="font-size:16px;line-height:1.6">${escapeHtml(description)}</p><p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;padding:15px 22px;border-radius:8px;background:#ff6b00;color:#ffffff;font-weight:700;text-decoration:none">${escapeHtml(label)}</a></p><p style="font-size:13px;line-height:1.6;color:#526570">${escapeHtml(note)}</p><p style="font-size:12px;color:#526570;margin-top:30px">Colabb · A Sunhub company</p></td></tr></table></td></tr></table></body></html>`,
   };
 }
 export async function queueAccountMail(
@@ -118,7 +119,7 @@ export async function flushMail() {
     // Short row locks prevent two API workers from delivering the same queued message.
     await tx(async (db) => {
       const { rows } = await db.query(
-        "SELECT o.* FROM email_outbox o WHERE sent_at IS NULL AND payload_encrypted IS NOT NULL AND expires_at>now() AND available_at<=now() AND attempts<6 AND (team_invite_id IS NULL OR EXISTS(SELECT 1 FROM team_invites i JOIN companies c ON c.id=i.company_id WHERE i.id=o.team_invite_id AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now() AND c.profile_archived_at IS NULL)) AND (o.rfp_id IS NULL OR (EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id LEFT JOIN notification_preferences pref ON pref.user_id=u.id WHERE m.user_id=o.recipient_user_id AND m.company_id=o.recipient_company_id AND m.role IN ('owner','admin') AND u.email=o.recipient AND u.email_verified_at IS NOT NULL AND COALESCE(pref.rfp_email,true)) AND rfp_can_read(o.rfp_id,o.recipient_company_id) AND (o.event_key NOT LIKE 'rfp-deadline:%' OR EXISTS(SELECT 1 FROM rfps r WHERE r.id=o.rfp_id AND r.status='open' AND o.event_key='rfp-deadline:'||r.id::text||':'||(r.brief->>'deadline') AND r.brief->>'deadline'>=CURRENT_DATE::text AND NOT EXISTS(SELECT 1 FROM rfp_proposals p WHERE p.rfp_id=r.id AND p.company_id=o.recipient_company_id AND p.submitted IS NOT NULL))))) ORDER BY created_at LIMIT 5 FOR UPDATE OF o SKIP LOCKED",
+        "SELECT o.* FROM email_outbox o WHERE sent_at IS NULL AND payload_encrypted IS NOT NULL AND expires_at>now() AND available_at<=now() AND attempts<6 AND (team_invite_id IS NULL OR EXISTS(SELECT 1 FROM team_invites i JOIN companies c ON c.id=i.company_id WHERE i.id=o.team_invite_id AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now() AND c.profile_archived_at IS NULL)) AND (o.referral_id IS NULL OR EXISTS(SELECT 1 FROM company_referrals r JOIN companies c ON c.id=r.company_id WHERE r.id=o.referral_id AND r.accepted_at IS NULL AND r.revoked_at IS NULL AND r.declined_at IS NULL AND r.expires_at>now() AND c.profile_archived_at IS NULL)) AND (o.rfp_id IS NULL OR (EXISTS(SELECT 1 FROM memberships m JOIN users u ON u.id=m.user_id LEFT JOIN notification_preferences pref ON pref.user_id=u.id WHERE m.user_id=o.recipient_user_id AND m.company_id=o.recipient_company_id AND m.role IN ('owner','admin') AND u.email=o.recipient AND u.email_verified_at IS NOT NULL AND COALESCE(pref.rfp_email,true)) AND rfp_can_read(o.rfp_id,o.recipient_company_id) AND (o.event_key NOT LIKE 'rfp-deadline:%' OR EXISTS(SELECT 1 FROM rfps r WHERE r.id=o.rfp_id AND r.status='open' AND o.event_key='rfp-deadline:'||r.id::text||':'||(r.brief->>'deadline') AND r.brief->>'deadline'>=CURRENT_DATE::text AND NOT EXISTS(SELECT 1 FROM rfp_proposals p WHERE p.rfp_id=r.id AND p.company_id=o.recipient_company_id AND p.submitted IS NOT NULL))))) ORDER BY created_at LIMIT 5 FOR UPDATE OF o SKIP LOCKED",
       );
       for (const row of rows) {
         try {
@@ -129,11 +130,23 @@ export async function flushMail() {
             const parsed = JSON.parse(payload);
             if (typeof parsed.text === "string") message = parsed;
           } catch {}
+          const configuredFrom =
+            process.env.MAIL_FROM || "Colabb <hello@connect.local>";
+          const senderAddress =
+            /<([^<>]+)>/.exec(configuredFrom)?.[1] || configuredFrom;
           await transport.sendMail({
-            from: process.env.MAIL_FROM || "Colabb <hello@connect.local>",
+            from: message.senderName
+              ? {
+                  name: message.senderName
+                    .replace(/[\r\n]/g, " ")
+                    .slice(0, 180),
+                  address: senderAddress,
+                }
+              : configuredFrom,
             to: row.recipient,
             subject: row.subject,
-            ...message,
+            text: message.text,
+            html: message.html,
           });
           await db.query(
             "UPDATE email_outbox SET sent_at=now(),payload_encrypted=NULL WHERE id=$1",
@@ -148,7 +161,7 @@ export async function flushMail() {
       }
     });
     await pool.query(
-      "UPDATE email_outbox o SET payload_encrypted=NULL WHERE payload_encrypted IS NOT NULL AND (expires_at<=now() OR (team_invite_id IS NOT NULL AND EXISTS(SELECT 1 FROM team_invites i WHERE i.id=o.team_invite_id AND (i.revoked_at IS NOT NULL OR i.accepted_at IS NOT NULL OR i.expires_at<=now()))))",
+      "UPDATE email_outbox o SET payload_encrypted=NULL WHERE payload_encrypted IS NOT NULL AND (expires_at<=now() OR (referral_id IS NOT NULL AND EXISTS(SELECT 1 FROM company_referrals r WHERE r.id=o.referral_id AND (r.accepted_at IS NOT NULL OR r.revoked_at IS NOT NULL OR r.declined_at IS NOT NULL OR r.expires_at<=now()))) OR (team_invite_id IS NOT NULL AND EXISTS(SELECT 1 FROM team_invites i WHERE i.id=o.team_invite_id AND (i.revoked_at IS NOT NULL OR i.accepted_at IS NOT NULL OR i.expires_at<=now()))))",
     );
   } finally {
     transport.close();

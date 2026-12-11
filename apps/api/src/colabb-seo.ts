@@ -82,6 +82,9 @@ const privateRoots = new Set([
   "messages",
   "requests",
   "invite",
+  "welcome",
+  "invite-to-colabb",
+  "join-colabb",
   "join",
   "join-company",
   "inbox",
@@ -219,10 +222,12 @@ export async function resolvePublicPage(
     const person = await publicMemberProfile(parts[1]);
     if (!person) return missing();
     r.metadata.title = person.name + " | Colabb";
-    r.metadata.description = person.bio ? plain(person.bio, 160) : "View this member’s public profile on Colabb.";
+    r.metadata.description = person.bio
+      ? plain(person.bio, 160)
+      : "View this member’s public profile on Colabb.";
     // Profiles are shareable, but never automatically enrolled in search indexing.
     r.metadata.robots = "noindex,follow";
-    r.content = `<article class="seo-page"><h1>${e(person.name)}</h1>${person.avatar_url ? `<img src="${e(person.avatar_url)}" alt="" width="80" height="80"/>` : ""}${person.companies.map(c => `<p>${c.title ? e(c.title) + " at " : ""}<a href="/${e(c.username || c.slug)}">${e(c.name)}</a></p>`).join("")}${person.bio ? `<section><h2>About</h2><p class="seo-preserve">${e(person.bio)}</p></section>` : ""}${person.linkedin_url ? `<a href="${e(person.linkedin_url)}" rel="nofollow noopener">LinkedIn profile</a>` : ""}</article>`;
+    r.content = `<article class="seo-page"><h1>${e(person.name)}</h1>${person.avatar_url ? `<img src="${e(person.avatar_url)}" alt="" width="80" height="80"/>` : ""}${person.companies.map((c) => `<p>${c.title ? e(c.title) + " at " : ""}<a href="/${e(c.username || c.slug)}">${e(c.name)}</a></p>`).join("")}${person.bio ? `<section><h2>About</h2><p class="seo-preserve">${e(person.bio)}</p></section>` : ""}${person.linkedin_url ? `<a href="${e(person.linkedin_url)}" rel="nofollow noopener">LinkedIn profile</a>` : ""}</article>`;
     return r;
   }
   if (
@@ -618,6 +623,36 @@ export async function resolvePublicPage(
     return r;
   }
   if (
+    parts[0] === "join-colabb" &&
+    parts.length === 3 &&
+    /^[a-f0-9]{24}$/.test(parts[2])
+  ) {
+    const invite = (
+      await pool.query(
+        `SELECT u.name AS inviter,c.name AS company,COALESCE(c.username,c.slug) AS username
+      FROM company_referral_links l JOIN users u ON u.id=l.invited_by JOIN companies c ON c.id=l.company_id
+      JOIN memberships m ON m.company_id=l.company_id AND m.user_id=l.invited_by
+      WHERE l.code=$1 AND c.listing_status='managed' AND NOT c.is_demo AND c.profile_archived_at IS NULL`,
+        [parts[2]],
+      )
+    ).rows[0];
+    if (invite) {
+      if (parts[1] !== invite.username) {
+        r.status = 302;
+        r.redirect = `/join-colabb/${invite.username}/${parts[2]}`;
+        return r;
+      }
+      r.metadata.title = `${invite.inviter} from ${invite.company} invited you to Colabb`;
+      r.metadata.description =
+        "Show your work, get hired and find companies for your next project. Join the working network for solar.";
+      r.content = `<section class="seo-page"><h1>${e(r.metadata.title)}</h1><p>${e(r.metadata.description)}</p></section>`;
+      return r;
+    }
+    r.status = 404;
+    r.metadata.title = "Invitation unavailable | Colabb";
+    return r;
+  }
+  if (
     privateRoots.has(parts[0]) ||
     parts[0] === "network" ||
     parts[0] === "posts"
@@ -987,6 +1022,7 @@ export function colabbSEO() {
           "Allow: /api/rfps?",
           "Allow: /api/rfps/",
           "Disallow: /invite",
+          "Disallow: /welcome/",
           "Disallow: /join",
           "Disallow: /_interface/",
           "Sitemap: " + origin + "/sitemap.xml",

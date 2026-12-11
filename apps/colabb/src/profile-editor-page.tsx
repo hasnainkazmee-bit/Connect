@@ -212,6 +212,7 @@ export function CompanyProfileEditorPage() {
                 )}
               </NavLink>
             ))}
+            <NavLink to="/invite-to-colabb"><Users size={20}/><span>Invite to Colabb</span></NavLink>
           </nav>
           <div className="company-private-progress">
             <h3>Your profile</h3>

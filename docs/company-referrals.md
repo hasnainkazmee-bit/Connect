@@ -1,0 +1,37 @@
+# Invite to Colabb
+
+Company referrals invite a separate business into Colabb. They never add a recipient to the inviting company's team. Existing team invitations remain at `/settings/team` and `/invite/:token`.
+
+## Invitation and attribution
+
+- `/invite-to-colabb` is a shared company dashboard. Every verified teammate can invite a contact by first name and email. Invitations identify both the person and the company, for example “Hasnain Kazmee from Sunhub invited you to Colabb.”
+- Each teammate can copy or share a reusable `/join-colabb/:username/:code` link. It credits that teammate's contribution to the company's collective goal. Links stop working when their sender leaves the company or the company is archived. Username changes retain the link's attribution and redirect to the current username.
+- Addressed email invitations use a separate, hashed, 30-day capability at `/welcome/:token`. Accepting this private email link verifies the addressed mailbox. Public share links use the ordinary registration and email verification flow; they do not verify a mailbox or grant any membership.
+- The first accepted referral wins. The dashboard shows invitation delivery, acceptance, completed companies and the teammate responsible. Completed companies link to their public profiles. An accepted referral has 90 days to finish onboarding.
+- Invitation mail uses the configured SMTP sender address, with the inviting person's name and company in its display name. The address is not replaced with an unverified domain. Outbox payloads are encrypted and cleared after delivery, cancellation or expiry. Delivery retries and failed delivery status use the existing mail worker.
+- Limits: 50 new invitations per company/day, 10 per sender/hour, up to 3 inviting companies per recipient/30 days; resend after 24 hours, maximum 3 sends per invitation. Declining suppresses subsequent referral invitation emails. Explicitly joining through a public link does not remove email suppression.
+
+## Completed company
+
+A conversion requires a verified user who completed onboarding and owns or administers a separate, newly managed company. Claiming an existing unclaimed directory profile is eligible. The company needs a website, company type, overview, services, service area and location. A verified work email must match the website domain, or the company must have an approved ownership claim. Personal email domains are not business ownership proof.
+
+Self referrals, existing managed companies, duplicate businesses/domains, and companies sharing members with the referring company do not count. The conversion worker checks pending referrals every 30 seconds and runs immediately after onboarding and profile changes. Unique constraints and serialized conversion transactions prevent duplicate credit or repeated milestone awards.
+
+## Earned benefits
+
+| Completed companies | Recognition | Implemented benefit |
+| --- | --- | --- |
+| 3 | Permanent blue **Community verified** tick | 30 days of extra priority in relevant company recommendations. |
+| 10 | Permanent metallic **Platinum Company** tick | 90 days of recommendation priority with twice the blue tier's ranking increment; directory priority among equally complete profiles; a permanent 30-day performance report. |
+
+Badges appear on company profiles, directory cards, recommended companies and company post authors. Their accessible descriptions explain that they recognize completed referrals rather than verifying trade licenses or certifications.
+
+Recommendation boosts are 0.04/0.08 and only apply above the existing content-relevance threshold. Existing location grouping, blocks, follows and exposure limits remain in effect. Directory priority is a tie-break after current directory pins, managed status and profile completeness; it does not bypass filters or completeness. Both ranking benefits read active award dates. Award dates never restart when the dashboard loads or a company earns more referrals. The badge and Platinum report remain after visibility expires. There is no promise of a fixed impression count or guaranteed work.
+
+The report counts visible recommendation-card events, distinct people viewing those cards, and current company/individual followers who followed in the last 30 days. Followers are measured across Colabb; the report does not claim they were all caused by the referral boost.
+
+## Operations and validation
+
+Migrations `060_company_referrals.sql` and `061_referral_sharing.sql` are additive. Deployment must run migrations before starting the new API and jobs service. Rollback may leave these additive records intact.
+
+Tests: `tests/company-referrals.test.mjs`, `tests/referral-eligibility.test.mjs`, `tests/team-mail.test.mjs`, `tests/browser/colabb-referrals.spec.ts`, and the jobs-service recommendation unit tests. They cover 3/10 milestones, share-link verification, company/team separation, claims, duplicates, concurrent reconciliation, SMTP cancellation, phone/desktop rendering, analytics access, and directory priority/expiry.

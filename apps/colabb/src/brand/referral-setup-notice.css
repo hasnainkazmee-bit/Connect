@@ -1,0 +1,18 @@
+.referral-setup-notice {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 9px 16px;
+  background: #fff7f0;
+  border-bottom: 1px solid #f0e4d9;
+  font-size: 11px;
+  color: #526570;
+  line-height: 1.5;
+}
+.referral-setup-notice a {
+  color: #172c38;
+  font-weight: 700;
+  white-space: nowrap;
+}

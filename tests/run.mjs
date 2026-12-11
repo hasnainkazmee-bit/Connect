@@ -130,6 +130,9 @@ try {
     "tests/public-network.test.mjs",
     "tests/team-invitations.test.mjs",
     "tests/team-onboarding.test.mjs",
+    "tests/company-referrals.test.mjs",
+    "tests/referral-eligibility.test.mjs",
+    "tests/team-mail.test.mjs",
     "tests/session-persistence.test.mjs",
     "tests/sunhub-sso.test.mjs",
     "tests/publishing-profiles.test.mjs",
@@ -153,6 +156,7 @@ try {
       "tests/rfp-workflow.test.mjs",
       "tests/team-invitations.test.mjs",
       "tests/team-onboarding.test.mjs",
+      "tests/company-referrals.test.mjs",
     ].includes(suite)
       ? "true"
       : "false";

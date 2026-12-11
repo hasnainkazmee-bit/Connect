@@ -11,6 +11,7 @@ export type NetworkCompany = {
   is_demo?: boolean;
   listing_status?: "managed" | "unclaimed";
   on_colabb?: boolean;
+  referral_tier?: "none" | "verified" | "platinum";
   type?: string;
   services?: string[];
   recommendation_reason?: string;

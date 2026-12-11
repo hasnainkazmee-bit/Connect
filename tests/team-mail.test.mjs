@@ -8,7 +8,7 @@ const database = new URL(process.env.DATABASE_URL);
 assert.match(database.pathname, /_test$/);
 assert.ok(["localhost", "127.0.0.1"].includes(database.hostname));
 
-test("invitation email is delivered over SMTP as text and HTML and revoked links are not sent", async () => {
+test("invitation email is delivered over SMTP as text and HTML and revoked team and company referral links are not sent", async () => {
   const messages = [];
   const sockets = new Set();
   const smtp = createServer((socket) => {
@@ -110,9 +110,47 @@ test("invitation email is delivered over SMTP as text and HTML and revoked links
         revoked,
       );
     });
+    const referralIds = [];
+    await tx(async (connection) => {
+      for (const state of ["active", "withdrawn", "declined", "accepted"]) {
+        const referral = (
+          await connection.query(
+            "INSERT INTO company_referrals(company_id,email,first_name,token_hash,expires_at,revoked_at,declined_at,accepted_at) VALUES($1,$2,'Jamie',$3,now()+interval '1 day',CASE WHEN $4='withdrawn' THEN now() END,CASE WHEN $4='declined' THEN now() END,CASE WHEN $4='accepted' THEN now() END) RETURNING id",
+            [company, `${state}-${suffix}@example.test`, randomUUID(), state],
+          )
+        ).rows[0].id;
+        referralIds.push(referral);
+        const outbox = await queueAccountMail(
+          connection,
+          `${state}-${suffix}@example.test`,
+          "Alex from Solar Team invited you to Colabb",
+          accountEmail(
+            "Alex from Solar Team invited you to Colabb.",
+            "Join with your own independent company.",
+            "https://colabb.sunhub.com/welcome/test-only",
+            "Join Colabb",
+          ),
+          new Date(Date.now() + 86400000),
+        );
+        await connection.query(
+          "UPDATE email_outbox SET referral_id=$2 WHERE id=$1",
+          [outbox, referral],
+        );
+      }
+    });
     await flushMail();
-    assert.equal(messages.length, 1);
+    assert.equal(messages.length, 2);
+    assert.ok(messages.some((m) => m.includes("Alex from Solar Team")));
+    const referralMail = (
+      await db.query(
+        "SELECT sent_at,payload_encrypted FROM email_outbox WHERE referral_id=ANY($1::uuid[])",
+        [referralIds],
+      )
+    ).rows;
+    assert.equal(referralMail.filter((m) => m.sent_at).length, 1);
+    assert.ok(referralMail.every((m) => m.payload_encrypted === null));
     assert.match(messages[0], /multipart\/alternative/);
+    assert.match(messages[0], /From: Colabb <test@colabb.example.test>/);
     assert.match(messages[0], /text\/plain/);
     assert.match(messages[0], /text\/html/);
     assert.match(messages[0], /Alex invited you/);

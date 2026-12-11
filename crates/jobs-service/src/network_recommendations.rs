@@ -29,6 +29,19 @@ struct Model {
 }
 static MODELS: OnceLock<Mutex<HashMap<bool, Arc<Model>>>> = OnceLock::new();
 
+// A modest boost for an earned, unexpired reward. Relevance remains the gate;
+// blocks, follows, location grouping and exposure limits still apply unchanged.
+fn referral_visibility_boost(tier: Option<&str>, relevance: f64) -> f64 {
+    if relevance < 0.06 {
+        return 0.;
+    }
+    match tier {
+        Some("platinum") => 0.08,
+        Some("verified") => 0.04,
+        _ => 0.,
+    }
+}
+
 fn tokens(text: &str) -> Vec<String> {
     text.to_lowercase()
         .split(|c: char| !c.is_alphanumeric())
@@ -546,7 +559,7 @@ async fn discovery_history(app: &App, c: &Context) -> Result<DiscoveryHistory> {
     Ok(history)
 }
 async fn model(app: &App, demo: bool) -> Result<Arc<Model>> {
-    let signature: String = sqlx::query_scalar("SELECT count(*)::text||':'||COALESCE(max(created_at)::text,'') FROM companies WHERE is_demo=$1").bind(demo).fetch_one(&app.db).await?;
+    let signature: String = sqlx::query_scalar("SELECT count(*)::text||':'||COALESCE(max(created_at)::text,'')||':'||COALESCE(sum(referral_count),0)::text FROM companies WHERE is_demo=$1").bind(demo).fetch_one(&app.db).await?;
     let mut cache = MODELS.get_or_init(Default::default).lock().await;
     if let Some(m) = cache
         .get(&demo)
@@ -554,7 +567,7 @@ async fn model(app: &App, demo: bool) -> Result<Arc<Model>> {
     {
         return Ok(m.clone());
     }
-    let rows: Vec<String> = sqlx::query_scalar("SELECT jsonb_build_object('id',c.id,'name',c.name,'slug',COALESCE(c.username,c.slug),'logo_url',c.logo_url,'tagline',c.tagline,'description',left(c.description,1600),'type',c.type,'services',c.services,'service_areas',c.service_areas,'location',c.location,'listing_status',c.listing_status,'on_colabb',c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id),'quality',COALESCE(d.score,0),'coverage',COALESCE((SELECT jsonb_agg(jsonb_build_object('label',a.label,'country',a.country_code,'kind',a.kind,'state',a.state_code,'states',a.included_state_codes)) FROM provider_coverage_areas a WHERE a.company_id=c.id AND EXISTS(SELECT 1 FROM provider_current_offerings o WHERE o.company_id=c.id)),'[]'::jsonb),'offerings',COALESCE((SELECT string_agg(o.title||' '||o.category_id,' ') FROM provider_current_offerings o WHERE o.company_id=c.id),''))::text FROM companies c LEFT JOIN provider_directory_completeness d ON d.company_id=c.id WHERE c.is_demo=$1 AND c.profile_archived_at IS NULL ORDER BY c.id").bind(demo).fetch_all(&app.db).await?;
+    let rows: Vec<String> = sqlx::query_scalar("SELECT jsonb_build_object('id',c.id,'name',c.name,'slug',COALESCE(c.username,c.slug),'logo_url',c.logo_url,'tagline',c.tagline,'description',left(c.description,1600),'type',c.type,'services',c.services,'service_areas',c.service_areas,'location',c.location,'listing_status',c.listing_status,'on_colabb',c.listing_status='managed' AND EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id),'referral_tier',c.referral_tier,'quality',COALESCE(d.score,0),'coverage',COALESCE((SELECT jsonb_agg(jsonb_build_object('label',a.label,'country',a.country_code,'kind',a.kind,'state',a.state_code,'states',a.included_state_codes)) FROM provider_coverage_areas a WHERE a.company_id=c.id AND EXISTS(SELECT 1 FROM provider_current_offerings o WHERE o.company_id=c.id)),'[]'::jsonb),'offerings',COALESCE((SELECT string_agg(o.title||' '||o.category_id,' ') FROM provider_current_offerings o WHERE o.company_id=c.id),''))::text FROM companies c LEFT JOIN provider_directory_completeness d ON d.company_id=c.id WHERE c.is_demo=$1 AND c.profile_archived_at IS NULL ORDER BY c.id").bind(demo).fetch_all(&app.db).await?;
     let companies = json_rows(rows)?;
     let texts: Vec<_> = companies.iter().map(profile_text).collect();
     let mut idf = Vector::new();
@@ -596,6 +609,8 @@ pub(super) async fn suggestions(app: &App, c: &Context, limit: usize) -> Result<
         .chain(c.actor.company.clone())
         .collect();
     let projects: Vec<String> = sqlx::query_scalar("SELECT detail FROM (SELECT title||' '||trade||' '||left(description,1200) AS detail,updated_at FROM jobs WHERE hiring_company_id=$1::uuid AND status='open' UNION ALL SELECT COALESCE(brief->>'title','')||' '||COALESCE(brief->>'projectType','')||' '||COALESCE(brief->>'description','')||' '||COALESCE(brief->>'scope',''),updated_at FROM rfps WHERE company_id=$1::uuid AND status='open') p ORDER BY updated_at DESC LIMIT 10").bind(c.actor.company.as_deref()).fetch_all(&app.db).await?;
+    let active_rewards: Vec<(String,String)> = sqlx::query_as("SELECT DISTINCT ON (a.company_id) a.company_id::text,a.tier FROM company_referral_awards a JOIN companies co ON co.id=a.company_id WHERE a.visibility_until>now() AND co.profile_archived_at IS NULL AND co.is_demo=$1 ORDER BY a.company_id,(a.tier='platinum') DESC").bind(c.is_demo).fetch_all(&app.db).await?;
+    let active_rewards: HashMap<_, _> = active_rewards.into_iter().collect();
     let own_v = vector(&profile_text(&own), &m.idf);
     let partner_v = vector(partner_text(role(&own)), &m.idf);
     let project_v = vector(&projects.join(" "), &m.idf);
@@ -654,7 +669,17 @@ pub(super) async fn suggestions(app: &App, c: &Context, limit: usize) -> Result<
                 + 0.18 * followed
                 + 0.34 * business
                 + area
-                + 0.08 * quality;
+                + 0.08 * quality
+                + referral_visibility_boost(
+                    active_rewards
+                        .get(co["id"].as_str().unwrap_or(""))
+                        .map(String::as_str),
+                    similar
+                        .max(partner)
+                        .max(project)
+                        .max(followed)
+                        .max(business),
+                );
             // Hash-map dot products can differ by floating-point noise. Treat
             // effectively equal profiles as ties so refreshes don't reorder them.
             let score = (score * 1_000_000.).round() / 1_000_000.;
@@ -812,6 +837,19 @@ pub(super) async fn feedback(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn referral_rewards_require_relevance_and_an_active_award() {
+        assert_eq!(super::referral_visibility_boost(None, 0.8), 0.);
+        assert_eq!(super::referral_visibility_boost(Some("platinum"), 0.01), 0.);
+        assert_eq!(
+            super::referral_visibility_boost(Some("verified"), 0.2),
+            0.04
+        );
+        assert_eq!(
+            super::referral_visibility_boost(Some("platinum"), 0.2),
+            0.08
+        );
+    }
     use super::*;
     fn candidate(company: Value, score: f64) -> Candidate {
         Candidate {

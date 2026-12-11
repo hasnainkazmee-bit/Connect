@@ -1,3 +1,4 @@
+import { reconcileReferrals } from "./referral-progress.js";
 import { workSettingsInput, workLabels } from "./profile-records.js";
 import { Router } from "express";
 import { z } from "zod";
@@ -69,6 +70,9 @@ const reserved = new Set([
   "directory",
   "company",
   "invite",
+  "welcome",
+  "invite-to-colabb",
+  "join-colabb",
   "join",
   "join-company",
   "requests",
@@ -408,6 +412,7 @@ export function profileRoutes() {
         );
       }
     });
+    await reconcileReferrals(req.auth!.userId);
     res.json({ ok: true });
   });
   router.get("/usernames/:username", async (req, res) => {

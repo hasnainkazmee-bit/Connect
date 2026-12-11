@@ -5,6 +5,7 @@ import { RouteErrorBoundary } from "./route-error";
 import "./brand/foundation.css";
 import "./brand/colabb.css";
 import "./brand/settings.css";
+import { ReferralSetupNotice } from "./referral-setup-notice";
 import "./brand/notices.css";
 import "./brand/social-workspace.css";
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
@@ -180,6 +181,9 @@ import { HomeIcon } from "./brand/home-icon";
 const FindWork = React.lazy(() =>
   import("./brand/find-work").then((m) => ({ default: m.FindWork })),
 );
+const CompanyReferralsPage = React.lazy(() => import("./company-referrals").then(m => ({default:m.CompanyReferralsPage})));
+const ColabbInvitationPage = React.lazy(() => import("./company-referrals").then(m => ({default:m.ColabbInvitationPage})));
+const ColabbReferralLinkPage = React.lazy(() => import("./company-referrals").then(m => ({default:m.ColabbReferralLinkPage})));
 const ColabbCompanies = React.lazy(() =>
   import("./brand/companies").then((m) => ({ default: m.ColabbCompanies })),
 );
@@ -432,7 +436,7 @@ function App() {
   };
   const incompleteAccount =
     session.user &&
-    !/^\/(claim|join-company)(?:\/|$)/.test(location.pathname) &&
+    !/^\/(claim|join-company|welcome|join-colabb)(?:\/|$)/.test(location.pathname) &&
     ((session.verificationRequired !== false &&
       !session.user.email_verified_at) ||
       (!session.user.onboarding_completed_at &&
@@ -819,9 +823,9 @@ function App() {
               </div>
             </div>
           </header>
-          <nav className="social-mobile-nav" aria-label="Mobile navigation">
+          {!/^\/(welcome|join-colabb)\//.test(location.pathname) && <nav className="social-mobile-nav" aria-label="Mobile navigation">
             {navigationLinks}
-          </nav>
+          </nav>}
         </>
       )}
       <main
@@ -839,6 +843,7 @@ function App() {
       >
         <PublicSEO />
         <ErrorBox message={startupError} />
+        <ReferralSetupNotice />
         <div
           className="app-route-container"
           hidden={
@@ -1053,6 +1058,9 @@ function App() {
               />
               <Route path="/join/:username" element={<JoinCompanyPage />} />
               <Route path="/invite/:token" element={<TeamInvitePage />} />
+              <Route path="/welcome/:token" element={<ColabbInvitationPage />} />
+              <Route path="/join-colabb/:username/:code" element={<ColabbReferralLinkPage />} />
+              <Route path="/invite-to-colabb" element={<Protected><CompanyReferralsPage /></Protected>} />
               <Route path="/join-company" element={<CompanySetupPage />} />
               <Route path="/settings/team" element={<TeamSettingsPage />} />
               <Route path="/:username" element={<ProviderProfilePage />} />
@@ -1175,7 +1183,8 @@ function App() {
         location.pathname !== "/jobs/inbox" &&
         location.pathname !== "/inbox/companies" &&
         !isNetworkPage(location.pathname) &&
-        !/^\/(invite|join)\//.test(location.pathname) &&
+        !/^\/(invite|join|welcome|join-colabb)\//.test(location.pathname) &&
+        location.pathname !== "/invite-to-colabb" &&
         location.pathname !== "/join-company" &&
         !/^\/jobs\/[^/]+\/edit$/.test(location.pathname) &&
         !["/hire", "/find-work", "/how-it-works", "/our-story"].includes(
@@ -1344,6 +1353,7 @@ function AccountMenuContents({
         <UserRound />
         Your profile
       </Link>
+      {company && <Link to="/invite-to-colabb" onClick={closeMenu}><Users />Invite to Colabb</Link>}
       <Link to="/join-company" onClick={closeMenu}>
         <Users /> Find or join a company
       </Link>

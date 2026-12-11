@@ -14,6 +14,8 @@ import {
   googleBusinessRoutes,
   refreshGoogleBusinessRatings,
 } from "./google-business.js";
+import { companyReferralRoutes } from "./company-referrals.js";
+import { reconcileReferrals } from "./referral-progress.js";
 import { teamOnboardingRoutes } from "./team-onboarding.js";
 import { employeeInvitationRoutes } from "./employee-invitations.js";
 import { androidRelease } from "./mobile-release.js";
@@ -92,7 +94,7 @@ app.use((req, res, next) => {
         req.query.inline === "1"));
   res.set({
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": req.path.startsWith("/invite/")
+    "Referrer-Policy": /^\/(invite|welcome)\//.test(req.path)
       ? "no-referrer"
       : "strict-origin-when-cross-origin",
     "X-Frame-Options": jobFilePreview ? "SAMEORIGIN" : "DENY",
@@ -1062,6 +1064,7 @@ app.get("/api/events", requireCompany, (req, res) => {
 });
 app.use("/api", employeeInvitationRoutes());
 app.use("/api", teamOnboardingRoutes());
+app.use("/api", companyReferralRoutes());
 app.get("/api/team", requireCompany, async (req, res) => {
   res.json(
     (
@@ -1164,6 +1167,8 @@ const mailTimer = setInterval(() => {
   void cleanStorage().catch(() => {});
 }, 5000);
 mailTimer.unref();
+const referralTimer=setInterval(()=>{void reconcileReferrals().catch(()=>console.error("Company referral progress check failed."));},30000);
+referralTimer.unref();
 const rfpReminderTimer=setInterval(()=>{if(process.env.NODE_ENV!=="test")void queueRfpReminders().catch(()=>console.error("RFP reminder cycle failed."));},300000);
 rfpReminderTimer.unref();
 let deliveringPush = false;
@@ -1215,6 +1220,7 @@ const cleanupTimer = setInterval(() => {
 cleanupTimer.unref();
 const stop = () => {
   clearInterval(mailTimer);
+  clearInterval(referralTimer);
   clearInterval(rfpReminderTimer);
   clearInterval(pushTimer);
   clearInterval(googleRatingTimer);

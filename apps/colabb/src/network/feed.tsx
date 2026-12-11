@@ -1,3 +1,4 @@
+import { ReferralBadge } from "../referral-badge";
 import { WorkCarousel } from "../company-work";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -244,7 +245,7 @@ export function NetworkPostCard({
       </Link>
       <div>
         <Link className="nw-author" to={companyPath(post.company)}>
-          {post.company.name}
+          {post.company.name}<ReferralBadge tier={post.company.referral_tier} compact/>
         </Link>
         <p>
           <MemberName person={post.author} />
