@@ -3,7 +3,10 @@ body.nw-enabled:not(:has(.app-route-container[hidden])) {
   overflow: hidden;
 }
 body.nw-enabled:not(:has(.app-route-container[hidden])) .app-main {
-  height: calc(100dvh - var(--nw-header-height, 88px));
+  height: calc(
+    100dvh - var(--nw-header-height, 88px) -
+      var(--social-bottom-nav-height, 0px)
+  );
   min-height: 0;
   overflow: hidden;
   padding: 0;
