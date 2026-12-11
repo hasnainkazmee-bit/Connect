@@ -139,6 +139,7 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
       });
       room.current = next;
       const connected = next;
+      let established = false;
       const attach = (
         track: RemoteTrack,
         _pub: RemoteTrackPublication,
@@ -169,7 +170,7 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
         setMuted(!connected.localParticipant.isMicrophoneEnabled),
       );
       next.on(sdk.RoomEvent.Disconnected, () => {
-        if (room.current === connected) {
+        if (established && room.current === connected) {
           void leave();
           setError("Audio disconnected. Open the Space to reconnect.");
         }
@@ -197,6 +198,7 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
       await post(`/spaces/${id}/ready`, { admission_id: ticket.admission_id });
       await next.startAudio().catch(() => setAudioBlocked(true));
       await refresh();
+      established = true;
     } catch (e) {
       if (turn === generation.current) {
         await leave();

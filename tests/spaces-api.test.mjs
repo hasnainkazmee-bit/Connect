@@ -103,6 +103,13 @@ test("private Spaces enforce company membership, host roles and revoked admissio
       [listener.id, spaceId],
     );
     assert.equal(notification.rowCount, 1);
+    const alerts = await call(listener, "/notifications?scope=colabb");
+    assert.equal(alerts.status, 200);
+    assert.ok(
+      alerts.body.notifications.some(
+        (n) => n.url === `/network/spaces/${spaceId}`,
+      ),
+    );
     const join = await call(listener, `/spaces/${spaceId}/join`, {});
     assert.equal(join.status, 200);
     const claims = JSON.parse(
@@ -184,6 +191,12 @@ test("private Spaces enforce company membership, host roles and revoked admissio
     );
     const hostJoin = await call(host, `/spaces/${spaceId}/join`, {});
     assert.equal((await call(host, `/spaces/${spaceId}/end`, {})).status, 200);
+    assert.equal(
+      (
+        await call(listener, "/notifications?scope=colabb")
+      ).body.notifications.some((n) => n.url === `/network/spaces/${spaceId}`),
+      false,
+    );
     assert.equal(
       (
         await fetch(

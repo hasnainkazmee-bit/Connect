@@ -5,6 +5,7 @@ import { pilotIds } from "../tests/spaces-fixtures.mjs";
 const env = {
   ...process.env,
   DATABASE_URL:
+    process.env.SPACES_TEST_DATABASE_URL ||
     "postgres://spaces_test:spaces_isolated_test@127.0.0.1:5439/colabb_spaces_test",
   PORT: "4101",
   API_BIND_ADDRESS: "127.0.0.1",
@@ -23,7 +24,8 @@ const env = {
   STORAGE_BACKEND: "local",
   SPACES_ENABLED: "true",
   SPACES_PILOT_COMPANY_IDS: pilotIds.join(","),
-  LIVEKIT_INTERNAL_URL: "http://127.0.0.1:7890",
+  LIVEKIT_INTERNAL_URL:
+    process.env.SPACES_TEST_LIVEKIT_URL || "http://127.0.0.1:7890",
   LIVEKIT_API_KEY: "spaces-isolated-tests",
   LIVEKIT_API_SECRET: "isolated-test-secret-never-use-in-production-2026",
   LIVEKIT_PUBLIC_URL: "/api/spaces-rtc",
@@ -31,6 +33,8 @@ const env = {
   JOBS_BIND: "127.0.0.1:4208",
   JOBS_UPLOAD_DIR: ".research/spaces-pilot/uploads",
 };
+if (!/^[a-z0-9_]+_test$/.test(new URL(env.DATABASE_URL).pathname.slice(1)))
+  throw Error("Spaces checks require an isolated database ending in _test.");
 const run = (cmd, args) =>
   new Promise((resolve, reject) => {
     const p = spawn(cmd, args, { env, stdio: "inherit" });
@@ -45,7 +49,11 @@ if (!process.env.SPACES_TEST_JOBS_BINARY)
 const children = [];
 try {
   children.push(
-    spawn(process.env.SPACES_TEST_JOBS_BINARY || "./target/debug/connect-jobs", [], { env, stdio: "inherit" }),
+    spawn(
+      process.env.SPACES_TEST_JOBS_BINARY || "./target/debug/connect-jobs",
+      [],
+      { env, stdio: "inherit" },
+    ),
   );
   children.push(
     spawn(process.execPath, ["apps/api/dist/server.js"], {

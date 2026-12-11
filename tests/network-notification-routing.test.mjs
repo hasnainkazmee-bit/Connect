@@ -61,6 +61,7 @@ test("Network notification destinations retain exact post/community and reject u
     `/sunhub/posts/${id}`,
     `/yellowlite-inc/posts/${id}`,
     `/network/rfps/${id}`,
+    `/network/spaces/${id}`,
     `/network/communities/${id}`,
     `/network/companies/${id}`,
     "/network/notifications",
@@ -79,6 +80,8 @@ test("Network notification destinations retain exact post/community and reject u
     "/sunhub/posts/not-a-uuid",
     `/sunhub/posts/${id}/delete`,
     "/network/rfps/not-a-uuid",
+    "/network/spaces/not-a-uuid",
+    `/network/spaces/${id}/participants`,
     "/network/settings/delete-all",
   ]) {
     assert.equal(app.exports.notificationDestination(route), null, route);

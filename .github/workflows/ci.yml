@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   spaces-pilot:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -15,9 +15,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chrome
+      - run: cargo build --locked -p connect-jobs
       - run: docker compose -f tests/fixtures/spaces-compose.yaml up -d --wait
-      - run: node tools/check-spaces.mjs
+      - name: Check two-browser audio on the isolated test network
+        run: |
+          docker run --rm --network colabb-spaces-tests_default --shm-size 512m \
+            -e SPACES_TEST_JOBS_BINARY=/app/target/debug/connect-jobs \
+            -e SPACES_TEST_DATABASE_URL=postgres://spaces_test:spaces_isolated_test@postgres:5432/colabb_spaces_test \
+            -e SPACES_TEST_LIVEKIT_URL=http://livekit:7880 \
+            -e SPACES_TEST_BROWSER_CHANNEL=chromium \
+            -v "$PWD:/app" -w /app mcr.microsoft.com/playwright:v1.64.1-noble \
+            node tools/check-spaces.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -9,6 +9,7 @@ import {
 } from "../spaces-fixtures.mjs";
 import { openReady } from "./network-fixtures";
 test.use({
+  channel: process.env.SPACES_TEST_BROWSER_CHANNEL || "chrome",
   launchOptions: {
     args: [
       "--use-fake-device-for-media-stream",
@@ -168,6 +169,9 @@ for (const size of [
         () => document.documentElement.scrollWidth > window.innerWidth + 1,
       );
       expect(overflow).toBe(false);
+      await host.locator(".nw-main").evaluate((el) => {
+        el.scrollTop = 0;
+      });
       await host.screenshot({
         path: `.research/spaces-pilot/room-${size.width}.png`,
         fullPage: true,

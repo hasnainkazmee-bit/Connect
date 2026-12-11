@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { PoolClient } from "pg";
@@ -55,7 +56,7 @@ async function lockedSpace(db: DB, spaceId: string) {
   ]);
   const s = (
     await db.query(
-      "SELECT * FROM spaces WHERE id=$1 AND company_id=ANY($2::uuid[])",
+      "SELECT s.* FROM spaces s JOIN companies c ON c.id=s.company_id WHERE s.id=$1 AND s.company_id=ANY($2::uuid[]) AND c.profile_archived_at IS NULL AND NOT c.is_demo AND c.listing_status='managed'",
       [spaceId, pilotCompanyIds()],
     )
   ).rows[0];
@@ -157,7 +158,7 @@ export async function spaceDetail(spaceId: string, auth: Auth) {
     u.name AS host_name,member_public_identity(u.id,c.id) AS host,
     EXISTS(SELECT 1 FROM space_reminders r WHERE r.space_id=s.id AND r.user_id=$2) AS reminded
     FROM spaces s JOIN companies c ON c.id=s.company_id JOIN users u ON u.id=s.created_by
-    WHERE s.id=$1 AND s.company_id=ANY($3::uuid[]) AND c.profile_archived_at IS NULL`,
+    WHERE s.id=$1 AND s.company_id=ANY($3::uuid[]) AND c.profile_archived_at IS NULL AND NOT c.is_demo AND c.listing_status='managed'`,
       [spaceId, auth.userId, pilotCompanyIds()],
     )
   ).rows[0];
@@ -210,7 +211,7 @@ export function spaceRoutes() {
       (SELECT count(*)::int FROM space_participants p WHERE p.space_id=s.id AND p.left_at IS NULL AND p.banned_at IS NULL AND p.last_seen_at>now()-interval '60 seconds') AS participant_count,
       EXISTS(SELECT 1 FROM space_reminders r WHERE r.space_id=s.id AND r.user_id=$2) AS reminded
       FROM spaces s JOIN companies c ON c.id=s.company_id JOIN users u ON u.id=s.created_by
-      WHERE s.company_id=ANY($1::uuid[]) AND c.profile_archived_at IS NULL AND s.status IN ('live','scheduled')
+      WHERE s.company_id=ANY($1::uuid[]) AND c.profile_archived_at IS NULL AND NOT c.is_demo AND c.listing_status='managed' AND s.status IN ('live','scheduled')
       ORDER BY (s.status='live') DESC,s.starts_at LIMIT 50`,
       [pilotCompanyIds(), req.auth!.userId],
     );
@@ -382,25 +383,35 @@ export function spaceRoutes() {
     });
     res.json({ ok: true });
   });
-  r.post("/:id/heartbeat", async (req, res) => {
-    const admission = z
-      .object({ admission_id: z.string().uuid() })
-      .parse(req.body).admission_id;
-    const changed = await pool.query(
-      `UPDATE space_participants p SET last_seen_at=now() FROM spaces s
+  r.post(
+    "/:id/heartbeat",
+    rateLimit({
+      windowMs: 60000,
+      limit: 12,
+      keyGenerator: (req) => req.auth!.userId,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+    }),
+    async (req, res) => {
+      const admission = z
+        .object({ admission_id: z.string().uuid() })
+        .parse(req.body).admission_id;
+      const changed = await pool.query(
+        `UPDATE space_participants p SET last_seen_at=now() FROM spaces s
       WHERE s.id=p.space_id AND p.space_id=$1 AND p.user_id=$2 AND p.admission_id=$3 AND p.session_hash=$4
       AND s.status='live' AND p.left_at IS NULL AND p.banned_at IS NULL RETURNING p.role`,
-      [
-        id.parse(req.params.id),
-        req.auth!.userId,
-        admission,
-        req.auth!.tokenHash,
-      ],
-    );
-    if (!changed.rowCount)
-      throw new HttpError(403, "Your connection to this Space has ended.");
-    res.json({ ok: true, role: changed.rows[0].role });
-  });
+        [
+          id.parse(req.params.id),
+          req.auth!.userId,
+          admission,
+          req.auth!.tokenHash,
+        ],
+      );
+      if (!changed.rowCount)
+        throw new HttpError(403, "Your connection to this Space has ended.");
+      res.json({ ok: true, role: changed.rows[0].role });
+    },
+  );
   r.post("/:id/leave", async (req, res) => {
     const admission = z
       .object({ admission_id: z.string().uuid() })
@@ -455,7 +466,7 @@ export function spaceRoutes() {
       if (
         (
           await db.query(
-            "SELECT 1 FROM space_participants WHERE space_id=$1 AND role IN ('host','cohost','speaker') AND left_at IS NULL AND banned_at IS NULL",
+            "SELECT 1 FROM space_participants WHERE space_id=$1 AND role IN ('host','cohost','speaker') AND left_at IS NULL AND banned_at IS NULL AND last_seen_at>now()-interval '60 seconds'",
             [s.id],
           )
         ).rowCount! >= SPACE_MAX_SPEAKERS
@@ -674,6 +685,12 @@ export async function reconcileSpaces() {
         continue;
       }
       const people = await spacesMedia().listParticipants(s.room_name);
+      await pool.query(
+        `UPDATE space_participants SET left_at=now(),hand_raised_at=NULL,invited_at=NULL
+         WHERE space_id=$1 AND left_at IS NULL AND last_seen_at<now()-interval '60 seconds'
+         AND NOT (user_id=ANY($2::uuid[]))`,
+        [s.id, people.map((p) => p.identity)],
+      );
       for (const person of people) {
         let admission = "";
         try {

@@ -4,8 +4,6 @@ rtc:
   tcp_port: 7841
   udp_port: 7842
   use_external_ip: false
-  node_ip: 127.0.0.1
-  enable_loopback_candidate: true
 keys:
   spaces-isolated-tests: isolated-test-secret-never-use-in-production-2026
 room:
