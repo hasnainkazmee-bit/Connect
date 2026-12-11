@@ -4,8 +4,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 58px;
-  padding: 12px 10px;
+  min-height: 46px;
+  padding: 10px;
   margin: 16px 0 4px;
   overflow: hidden;
   border: 1px solid #d5e6fa;
@@ -32,14 +32,6 @@
   font-size: 13px;
   line-height: 1.35;
   font-weight: 750;
-}
-.get-verified-link small {
-  display: block;
-  margin-top: 4px;
-  font-size: 10px;
-  font-weight: 500;
-  color: #56718d;
-  line-height: 1.45;
 }
 .get-verified-mark {
   display: grid;

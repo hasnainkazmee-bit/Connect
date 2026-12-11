@@ -20,10 +20,7 @@ export function GetVerifiedLink({
       <span className="get-verified-mark" aria-hidden="true">
         <BadgeCheck size={22} />
       </span>
-      <span>
-        Get Verified
-        {!compact && <small>Invite 3 companies. Earn your tick.</small>}
-      </span>
+      <span>Get verified</span>
       {!compact && (
         <ArrowUpRight
           className="get-verified-arrow"

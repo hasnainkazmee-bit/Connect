@@ -11,6 +11,7 @@ import {
   X,
   Copy,
   Link2,
+  BadgeCheck,
 } from "lucide-react";
 import { useApp } from "./context";
 import { api, post } from "./api";
@@ -18,6 +19,8 @@ import { FormError, useAction } from "./management";
 import { ReferralBadge } from "./referral-badge";
 import { ShareButton } from "./share-link";
 import { ReferralSignup } from "./referral-signup";
+import { ReferralCompanySuggestion } from "./referral-company-suggestion";
+import type { Company } from "./types";
 import "./brand/company-referrals.css";
 
 type Invitation = {
@@ -34,6 +37,7 @@ type Invitation = {
   invited_by_name: string;
   joined_company_name?: string;
   joined_company_slug?: string;
+  suggested_company_name?: string;
 };
 type Dashboard = {
   referral_tier: string;
@@ -69,6 +73,7 @@ export function CompanyReferralsPage() {
   const [version, setVersion] = useState(0);
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
+  const [suggestedCompany, setSuggestedCompany] = useState("");
   const [success, setSuccess] = useState("");
   const [filter, setFilter] = useState("all");
   const [shareLink, setShareLink] = useState("");
@@ -98,6 +103,7 @@ export function CompanyReferralsPage() {
     setSuccess("");
     setError("");
     setEmail("");
+    setSuggestedCompany("");
     setFirstName("");
   }, [company?.id]);
   useEffect(() => {
@@ -135,11 +141,13 @@ export function CompanyReferralsPage() {
     <section className="referrals-page">
       <header className="referrals-heading">
         <div>
-          <span className="referrals-eyebrow">GROW YOUR COMPANY NETWORK</span>
-          <h1>Get Verified</h1>
+          <span className="referrals-eyebrow">
+            <BadgeCheck size={17} /> BETTER CONNECTED
+          </span>
+          <h1>Get verified</h1>
           <p>
-            Invite companies/people you’ve worked with to Colabb. Earn more
-            visibility for {company?.name} as their companies join.
+            Invite companies and people you’ve worked with to Colabb. Build your
+            network. Earn more visibility for {company?.name}.
           </p>
         </div>
         <Link to="/settings/team" className="referrals-team-link">
@@ -156,7 +164,7 @@ export function CompanyReferralsPage() {
               <Send size={21} />
             </span>
             <div>
-              <h2>Invite a company</h2>
+              <h2>Start with someone you know.</h2>
               <p>
                 From {session.user?.name} at {company?.name}.
               </p>
@@ -168,9 +176,17 @@ export function CompanyReferralsPage() {
               setSuccess("");
               const recipient = email;
               void task.run(async () => {
-                await post("/referrals", { firstName, email });
+                await post("/referrals", {
+                  firstName,
+                  email,
+                  suggestedCompanyId:
+                    suggestedCompany && suggestedCompany !== "none"
+                      ? suggestedCompany
+                      : null,
+                });
                 setFirstName("");
                 setEmail("");
+                setSuggestedCompany("");
                 setSuccess(`Invitation queued for ${recipient}.`);
                 setVersion((v) => v + 1);
               });
@@ -186,6 +202,7 @@ export function CompanyReferralsPage() {
                   autoComplete="off"
                   required
                   maxLength={80}
+                  disabled={task.busy}
                 />
               </label>
               <label>
@@ -193,14 +210,25 @@ export function CompanyReferralsPage() {
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setSuggestedCompany("");
+                  }}
                   placeholder="alex@company.com"
                   autoComplete="off"
                   required
                   maxLength={254}
+                  disabled={task.busy}
                 />
               </label>
             </div>
+            <ReferralCompanySuggestion
+              key={company?.id}
+              email={email}
+              value={suggestedCompany}
+              onChange={setSuggestedCompany}
+              disabled={task.busy}
+            />
             <FormError error={task.error} />
             {success && (
               <p className="referrals-success" role="status">
@@ -218,7 +246,7 @@ export function CompanyReferralsPage() {
           </form>
           <div className="referrals-share">
             <label htmlFor="referral-share-link">
-              <Link2 size={15} /> Your link for socials and messages
+              <Link2 size={15} /> Or share your personal link
             </label>
             <input
               id="referral-share-link"
@@ -261,28 +289,34 @@ export function CompanyReferralsPage() {
             <FormError error={shareError} />
           </div>
           <p className="referrals-note">
-            Your whole team contributes to the same goal. Invite contacts who
-            would welcome an introduction to Colabb.
+            Your invitations come from you and {company?.name}.
           </p>
         </section>
         <section className="referrals-card referrals-progress">
           <div className="referrals-progress-top">
-            <span>Your company’s progress</span>
+            <span>{company?.name}’s progress</span>
             {data?.referral_tier !== "none" && (
               <ReferralBadge tier={data?.referral_tier} />
             )}
           </div>
-          {data?.contribution && (
-            <p className="referrals-contribution">
-              You’ve brought in <strong>{data.contribution.onboarded}</strong>{" "}
-              of {count} companies. Every teammate’s referrals count toward the
-              same goal.
-            </p>
-          )}
+          <div className="referrals-next-badge">
+            <small>
+              {count >= 10 ? "MILESTONE UNLOCKED" : "NEXT MILESTONE"}
+            </small>
+            <ReferralBadge tier={target === 3 ? "verified" : "platinum"} />
+          </div>
           <div className="referrals-count">
             <strong>{count}</strong>
-            <span>companies onboarded</span>
+            <span>
+              <b>/ {Math.max(target, count)}</b> companies onboarded
+            </span>
           </div>
+          {data?.contribution && (
+            <p className="referrals-contribution">
+              <Users size={15} /> One goal for your whole team. You’ve brought
+              in {data.contribution.onboarded}.
+            </p>
+          )}
           <div
             className="referrals-meter"
             role="progressbar"
@@ -327,9 +361,9 @@ export function CompanyReferralsPage() {
         <section className="referrals-reward">
           <span className="referrals-reward-goal">3 COMPANIES</span>
           <ReferralBadge tier="verified" />
-          <h2>A blue tick. A stronger presence.</h2>
+          <h2>A blue tick. More visibility.</h2>
           <ul>
-            <li>A lasting blue tick on your company profile and cards.</li>
+            <li>A permanent blue tick on your profile and company cards.</li>
             <li>
               30 days of extra visibility in relevant company recommendations.
             </li>
@@ -339,7 +373,7 @@ export function CompanyReferralsPage() {
         <section className="referrals-reward referrals-reward--platinum">
           <span className="referrals-reward-goal">10 COMPANIES</span>
           <ReferralBadge tier="platinum" />
-          <h2>More reach for your company.</h2>
+          <h2>Go further with Platinum.</h2>
           <ul>
             <li>A lasting Platinum Company badge on your profile and cards.</li>
             <li>
@@ -386,7 +420,12 @@ export function CompanyReferralsPage() {
       )}
       <section className="referrals-card referrals-activity">
         <div className="referrals-activity-heading">
-          <h2>Your team’s invitations</h2>
+          <h2>
+            Your team’s invitations
+            {data && (
+              <span className="referrals-total">{data.items.length}</span>
+            )}
+          </h2>
           <div className="referrals-filters" aria-label="Filter invitations">
             {[
               ["all", "All"],
@@ -443,6 +482,9 @@ export function CompanyReferralsPage() {
                     )}
                   </strong>
                   <span>{i.email}</span>
+                  {!i.joined_company_name && i.suggested_company_name && (
+                    <span>{i.suggested_company_name}</span>
+                  )}
                   <small>
                     {i.source === "link" ? "Shared link from" : "Invited by"}{" "}
                     {i.invited_by_name || "your team"} · {date(i.created_at)}
@@ -590,6 +632,7 @@ type Invite = {
   email: string;
   account_exists: boolean;
   accepted: boolean;
+  suggested_company?: Company | null;
 };
 function UnavailableInvitation({ error }: { error: string }) {
   return (

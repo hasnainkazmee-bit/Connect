@@ -25,6 +25,10 @@ import {
   attributeSharedReferral,
   referralLink,
 } from "./referral-attribution.js";
+import {
+  referralDomain,
+  referralCompanySuggestions,
+} from "./referral-company-suggestions.js";
 
 const tokenInput = z.string().regex(/^[a-f0-9]{64}$/);
 const idInput = z.string().uuid();
@@ -190,6 +194,7 @@ export function companyReferralRoutes() {
         ),
         pool.query(
           `SELECT r.id,r.first_name,r.email,r.created_at,r.expires_at,r.last_sent_at,r.send_count,r.revoked_at,r.declined_at,r.accepted_at,r.qualified_at,r.source,
+        suggested.name AS suggested_company_name,
         c.id AS joined_company_id,c.name AS joined_company_name,COALESCE(c.username,c.slug) AS joined_company_slug,COALESCE(NULLIF(r.inviter_name,''),u.name) AS invited_by_name,
         CASE WHEN r.qualified_at IS NOT NULL THEN 'onboarded' WHEN r.declined_at IS NOT NULL THEN 'declined' WHEN r.revoked_at IS NOT NULL THEN 'withdrawn'
           WHEN r.accepted_at<now()-interval '90 days' THEN 'expired' WHEN r.accepted_at IS NOT NULL THEN 'joined'
@@ -197,6 +202,7 @@ export function companyReferralRoutes() {
         CASE WHEN mail.sent_at IS NOT NULL THEN 'sent' WHEN mail.attempts>=6 THEN 'failed' WHEN mail.payload_encrypted IS NULL THEN 'cancelled' ELSE 'queued' END AS delivery
         FROM company_referrals r LEFT JOIN users u ON u.id=r.invited_by
         LEFT JOIN companies c ON c.id=r.joined_company_id AND c.profile_archived_at IS NULL
+        LEFT JOIN companies suggested ON suggested.id=r.suggested_company_id AND suggested.profile_archived_at IS NULL AND NOT suggested.is_demo
         LEFT JOIN LATERAL (SELECT sent_at,attempts,payload_encrypted FROM email_outbox WHERE referral_id=r.id ORDER BY created_at DESC LIMIT 1) mail ON true
         WHERE r.company_id=$1 ORDER BY r.created_at DESC LIMIT 250`,
           [companyId],
@@ -231,6 +237,22 @@ export function companyReferralRoutes() {
         awards: awards.rows,
         contribution: contribution.rows[0],
         insights,
+      });
+    },
+  );
+  router.get(
+    "/referrals/company-suggestions",
+    requireVerified,
+    requireCompany,
+    async (req, res) => {
+      const domain = referralDomain.parse(req.query.domain);
+      res.json({
+        domain,
+        companies: await referralCompanySuggestions(
+          pool,
+          domain,
+          req.auth!.companyId!,
+        ),
       });
     },
   );
@@ -291,6 +313,7 @@ export function companyReferralRoutes() {
         .object({
           firstName: z.string().trim().min(1).max(80),
           email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+          suggestedCompanyId: z.string().uuid().nullish(),
         })
         .parse(req.body);
       const id = await tx(async (db) => {
@@ -351,15 +374,28 @@ export function companyReferralRoutes() {
             409,
             "We can’t send another invitation to this address.",
           );
+        if (b.suggestedCompanyId) {
+          const matches = await referralCompanySuggestions(
+            db,
+            b.email.split("@")[1],
+            company.id,
+          );
+          if (!matches.some((c) => c.id === b.suggestedCompanyId))
+            throw new HttpError(
+              409,
+              "This company no longer matches the email domain. Check the company selection and try again.",
+            );
+        }
         const r = (
           await db.query(
-            "INSERT INTO company_referrals(company_id,invited_by,email,first_name,token_hash,expires_at) VALUES($1,$2,$3,$4,$5,now()+interval '30 days') RETURNING *",
+            "INSERT INTO company_referrals(company_id,invited_by,email,first_name,token_hash,expires_at,suggested_company_id) VALUES($1,$2,$3,$4,$5,now()+interval '30 days',$6) RETURNING *",
             [
               company.id,
               req.auth!.userId,
               b.email,
               b.firstName,
               hashToken(randomBytes(32).toString("hex")),
+              b.suggestedCompanyId || null,
             ],
           )
         ).rows[0];
@@ -452,8 +488,10 @@ export function companyReferralRoutes() {
     const r = (
       await pool.query(
         `SELECT r.first_name,r.email,r.accepted_user_id,r.qualified_at,r.progress_reason,r.inviter_name,c.id AS company_id,c.name,c.slug,c.username,c.logo_url,c.logo_style,
-      EXISTS(SELECT 1 FROM users u WHERE u.email=r.email) AS account_exists
+      EXISTS(SELECT 1 FROM users u WHERE u.email=r.email) AS account_exists,
+      CASE WHEN s.id IS NOT NULL THEN json_build_object('id',s.id,'name',s.name,'username',s.username,'slug',s.slug,'logo_url',s.logo_url,'logo_style',s.logo_style,'location',s.location,'type',s.type,'listing_status',s.listing_status) END AS suggested_company
       FROM company_referrals r JOIN companies c ON c.id=r.company_id
+      LEFT JOIN companies s ON s.id=r.suggested_company_id AND s.profile_archived_at IS NULL AND NOT s.is_demo
       WHERE r.token_hash=$1 AND r.expires_at>now() AND r.revoked_at IS NULL AND r.declined_at IS NULL AND c.profile_archived_at IS NULL`,
         [hashToken(token)],
       )
@@ -532,12 +570,10 @@ export function companyReferralRoutes() {
         result.companyId,
         req.get("user-agent"),
       );
-      res
-        .status(201)
-        .json({
-          ...(await sessionPayload(result.userId, result.companyId)),
-          referralSetup: result.referralSetup,
-        });
+      res.status(201).json({
+        ...(await sessionPayload(result.userId, result.companyId)),
+        referralSetup: result.referralSetup,
+      });
     },
   );
   router.post(

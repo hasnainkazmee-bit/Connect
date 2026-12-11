@@ -80,6 +80,25 @@
 .referral-company-results {
   min-height: 50px;
 }
+.referral-suggested-company {
+  margin-top: 22px;
+  padding: 16px;
+  border: 1px solid #dce6ef;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.referral-suggested-company p {
+  font-size: 12px;
+  margin: 0;
+}
+.referral-suggested-company .referral-company-result {
+  border: 0;
+  margin: 6px 0;
+}
+.referral-suggested-company > small {
+  color: var(--muted);
+  font-size: 11px;
+}
 .referral-company-result {
   display: flex;
   align-items: center;

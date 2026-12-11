@@ -13,11 +13,15 @@ Company referrals invite a separate business into Colabb. They never add a recip
 
 ## Company-first signup
 
+The work email field suggests companies from exact sourced-domain or normalized website-host matches. Only active, non-demo directory profiles appear; personal email providers and the inviting company are excluded. The sender confirms a company with a dropdown or chooses “No / I’m not sure.” No match or a failed lookup leaves ordinary invitations available. Changing the email clears confirmation and cancels stale lookups.
+
+A confirmed company is saved as a suggestion, shown in invitation tracking, and offered to the recipient before company search. The recipient can choose another company. Sending revalidates the domain match; archived or deleted companies disappear from previews. Suggestions never create claim-domain evidence, memberships or referral credit.
+
 Both email and shared links open a company search first. An unclaimed profile offers **Claim**; a managed profile offers **Request to join**; a missing company offers **Create**. Selecting a company is followed by account creation and automatic sign-in. Company selection and referral attribution are committed with account creation, so a failed or duplicate selection does not leave an extra account or company. Selection survives refresh and sign-in.
 
 An addressed email invitation already proves access to that mailbox. A public sharing link requires the ordinary six-digit email check. A sourced matching work domain can claim an existing listing automatically; other claims require review. Existing managed teams still require an administrator’s approval. The user goes directly to the selected company’s profile editor once authorized. Refreshing or repeating the final step cannot create another company or claim.
 
-Get Verified appears above communities in the feed sidebar and above the feed on mobile. A restrained three-cycle icon pulse and sheen draw attention; both stop for reduced-motion preferences. Account and profile menus use the same blue-tick entry.
+The single-line **Get verified** entry appears above communities in the feed sidebar and above the feed on mobile, without explanatory subtext. A restrained three-cycle icon pulse and sheen draw attention; both stop for reduced-motion preferences. Account and profile menus use the same blue-tick entry.
 
 ## Completed company
 
@@ -40,6 +44,8 @@ The report counts visible recommendation-card events, distinct people viewing th
 
 ## Operations and validation
 
-Migrations `060_company_referrals.sql`, `061_referral_sharing.sql`, and `062_referral_company_selection.sql` are additive. Deployment must run migrations before starting the new API and jobs service. Rollback may leave these additive records intact.
+Migrations `060_company_referrals.sql`, `061_referral_sharing.sql`, `062_referral_company_selection.sql`, and `063_referral_company_suggestions.sql` are additive. Deployment must run migrations before starting the new API and jobs service. Rollback may leave these additive records intact.
 
 Tests: `tests/company-referrals.test.mjs`, `tests/referral-eligibility.test.mjs`, `tests/referral-signup.test.mjs`, `tests/team-mail.test.mjs`, `tests/browser/colabb-referrals.spec.ts`, and the jobs-service recommendation unit tests. They cover 3/10 milestones, company-first signup and resume, share-link verification, existing-member exclusions, company/team separation, claims, duplicates, concurrent reconciliation, SMTP cancellation, phone/desktop rendering, reduced motion, analytics access, and directory priority/expiry.
+
+`tests/referral-company-suggestions.test.mjs` additionally checks lookup authorization, domain evidence, personal-email exclusions, stale or unrelated company rejection, persistence, recipient choice, and ownership protections. Browser tests cover confirmation, changing email, skipping a match, and recipient suggestions at desktop and phone sizes.

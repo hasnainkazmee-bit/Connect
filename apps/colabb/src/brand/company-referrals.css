@@ -1,7 +1,7 @@
 .referrals-page {
-  max-width: 1120px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 40px 24px 70px;
+  padding: 36px 24px 70px;
   color: var(--ink, #172c38);
 }
 .referrals-heading {
@@ -12,15 +12,20 @@
   margin-bottom: 28px;
 }
 .referrals-eyebrow {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.13em;
   margin-bottom: 12px;
-  color: #63727b;
+  color: #526570;
+}
+.referrals-eyebrow svg {
+  color: #137be6;
 }
 .referrals-heading h1 {
-  font-size: clamp(26px, 3vw, 38px);
+  font-size: clamp(30px, 3vw, 40px);
   line-height: 1.15;
   letter-spacing: -1.4px;
   max-width: 640px;
@@ -45,14 +50,14 @@
 }
 .referrals-top {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 20px;
 }
 .referrals-card {
   background: #fff;
-  border: 1px solid #dce2e6;
-  border-radius: 14px;
-  padding: 26px;
+  border: 1px solid #e0e4e7;
+  border-radius: 16px;
+  padding: 28px;
   min-width: 0;
 }
 .referrals-section-heading {
@@ -66,9 +71,10 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  background: #fff3e9;
+  flex-shrink: 0;
+  background: #f5f6f7;
   border-radius: 12px;
-  color: #df5b00;
+  color: #344c5b;
 }
 .referrals-card h2 {
   font-size: 18px;
@@ -97,6 +103,7 @@
   min-width: 0;
 }
 #root .referrals-page input,
+#root .referrals-page select,
 #root .colabb-invitation input {
   width: 100%;
   min-width: 0;
@@ -112,6 +119,7 @@
   color: #172c38;
 }
 #root .referrals-page input:focus,
+#root .referrals-page select:focus,
 #root .colabb-invitation input:focus {
   outline: 2px solid #ff6a0040;
   outline-offset: 2px;
@@ -136,15 +144,19 @@
   width: 100%;
 }
 .referrals-share {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 8px;
   margin-top: 22px;
   padding-top: 18px;
   border-top: 1px solid #e6ebef;
 }
 .referrals-share > label {
+  grid-column: 1 / -1;
   flex-direction: row;
   align-items: center;
   gap: 7px;
-  margin-bottom: 10px;
+  margin-bottom: 0;
   color: #526570;
 }
 #root .referrals-share > input {
@@ -155,7 +167,10 @@
 .referrals-share-actions {
   display: flex;
   gap: 8px;
-  margin-top: 9px;
+  margin-top: 0;
+}
+.referrals-share > .form-error {
+  grid-column: 1 / -1;
 }
 #root .referrals-share-actions .button {
   display: inline-flex;
@@ -170,9 +185,19 @@
   color: #172c38;
 }
 .referrals-progress .referrals-contribution {
-  margin: 15px 0 4px;
-  font-size: 11px;
-  max-width: 32em;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 20px 0 0;
+  order: 10;
+  padding-top: 18px;
+  border-top: 1px solid #e4e8ec;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.referrals-contribution svg {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 .referrals-reward--platinum {
   background: linear-gradient(125deg, #f7f9fc, #edf2f7 62%, #fafcff) !important;
@@ -229,7 +254,31 @@
 .referrals-progress {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  background: #fafbfc;
+  justify-content: flex-start;
+}
+.referrals-next-badge {
+  margin: 28px 0 4px;
+}
+.referrals-next-badge > small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #63727b;
+  margin-bottom: 10px;
+}
+.referrals-next-badge .referral-badge {
+  gap: 10px;
+  font-size: 16px;
+  background: none;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.referrals-next-badge .referral-badge svg {
+  width: 38px;
+  height: 38px;
+  flex-basis: 38px;
 }
 .referrals-progress-top {
   display: flex;
@@ -246,7 +295,7 @@
   margin: 17px 0 14px;
 }
 .referrals-count strong {
-  font-size: 52px;
+  font-size: 56px;
   line-height: 1;
   letter-spacing: -2px;
   font-weight: 750;
@@ -255,8 +304,15 @@
   font-size: 13px;
   color: #63727b;
 }
+.referrals-count span b {
+  font-size: 24px;
+  margin-right: 6px;
+  color: #8e9aa4;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
 .referrals-meter {
-  height: 5px;
+  height: 6px;
   width: 100%;
   border-radius: 5px;
   background: #eceff1;
@@ -266,12 +322,12 @@
   display: block;
   height: 100%;
   border-radius: 5px;
-  background: #ff6a00;
+  background: #137be6;
   transition: width 0.3s;
 }
 .referrals-progress p {
   font-size: 12px;
-  margin: 12px 0 22px;
+  margin: 12px 0 20px;
   color: #63727b;
 }
 .referrals-progress p strong {
@@ -279,7 +335,8 @@
 }
 .referrals-milestones {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 12px;
   justify-content: space-between;
 }
 .referrals-milestones span {
@@ -306,16 +363,15 @@
 }
 .referrals-reward {
   background: #fff;
-  border: 1px solid #dce2e6;
-  border-radius: 14px;
-  padding: 22px 26px;
+  border: 1px solid #e0e4e7;
+  border-radius: 16px;
+  padding: 24px 28px;
   position: relative;
 }
 .referrals-reward-goal {
-  position: absolute;
-  right: 23px;
-  top: 26px;
-  color: #78868e;
+  float: right;
+  margin: 9px 0 0 10px;
+  color: #63727b;
   font-size: 9px;
   letter-spacing: 0.1em;
   font-weight: 750;
@@ -326,11 +382,96 @@
   margin: 16px 0 12px;
 }
 .referrals-reward ul {
-  padding-left: 17px;
+  padding: 0;
+  list-style: none;
   margin: 0;
   color: #526570;
   font-size: 12px;
   line-height: 1.6;
+}
+.referrals-reward li {
+  position: relative;
+  padding-left: 21px;
+}
+.referrals-reward li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: #526570;
+  font-size: 12px;
+}
+.referrals-total {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  margin-left: 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  vertical-align: middle;
+  background: #f0f2f4;
+  color: #63727b;
+}
+.referrals-company-match {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #dce6ef;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.referrals-match-identity {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 15px;
+}
+.referrals-match-identity > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.referrals-match-identity small {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #63727b;
+  overflow-wrap: anywhere;
+}
+.referrals-match-identity strong {
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.referrals-match-identity > svg {
+  color: #137be6;
+  flex-shrink: 0;
+}
+.referrals-match-identity .company-logo,
+.referrals-match-icon {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 1px solid #e1e6ea;
+  border-radius: 9px;
+  color: #63727b;
+}
+.referrals-match-note {
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 12px 0 0;
+  color: #63727b;
+}
+.referrals-company-match label {
+  font-size: 12px;
+}
+#root .referrals-company-match select {
+  padding-right: 30px;
+  font-size: 13px;
 }
 .referrals-reward li + li {
   margin-top: 7px;
@@ -586,12 +727,12 @@
     padding: 22px;
   }
   .referrals-reward-goal {
-    position: static;
+    float: none;
     display: block;
-    margin-bottom: 10px;
+    margin: 0 0 10px;
   }
   .referrals-progress {
-    min-height: 200px;
+    min-height: 0;
   }
   .referrals-activity-heading {
     flex-wrap: wrap;
@@ -610,6 +751,12 @@
   }
   .referrals-fields {
     grid-template-columns: 1fr;
+  }
+  .referrals-share {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .referrals-share-actions {
+    justify-content: flex-start;
   }
   .referrals-row {
     flex-wrap: wrap;

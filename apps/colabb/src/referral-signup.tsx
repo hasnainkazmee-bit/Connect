@@ -41,6 +41,7 @@ export type ReferralInvitation = {
   email?: string;
   account_exists?: boolean;
   accepted?: boolean;
+  suggested_company?: Company | null;
 };
 
 export function ReferralSignup({
@@ -285,6 +286,38 @@ export function ReferralSignup({
             <>
               <h1>What’s your company called?</h1>
               <p>Find your profile to claim it, or create a new one.</p>
+              {invitation.suggested_company && !query && (
+                <div className="referral-suggested-company">
+                  <p>Your contact suggested this company. Is it yours?</p>
+                  <button
+                    type="button"
+                    className="referral-company-result"
+                    onClick={() => {
+                      const c = invitation.suggested_company!;
+                      chosen({
+                        kind:
+                          c.listing_status === "unclaimed" ? "claim" : "join",
+                        companyId: c.id,
+                        company: c,
+                      });
+                    }}
+                  >
+                    <Logo company={invitation.suggested_company} size="tiny" />
+                    <span>
+                      <strong>{invitation.suggested_company.name}</strong>
+                      <small>
+                        {invitation.suggested_company.location ||
+                          "Company profile"}
+                      </small>
+                    </span>
+                    <b>
+                      Select
+                      <ArrowRight size={15} />
+                    </b>
+                  </button>
+                  <small>Or search for a different company below.</small>
+                </div>
+              )}
               <label className="referral-company-search">
                 <Search size={20} />
                 <span className="sr-only">Company name</span>

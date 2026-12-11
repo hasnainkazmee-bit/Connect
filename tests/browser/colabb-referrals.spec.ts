@@ -47,7 +47,7 @@ for (const size of [
       await openReady(page, "/invite-to-colabb");
       await expect(
         page.getByRole("heading", {
-          name: "Get Verified",
+          name: "Get verified",
         }),
       ).toBeVisible();
       await expect(page.getByText("3 more", { exact: true })).toBeVisible();
@@ -73,10 +73,49 @@ for (const size of [
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
         shareUrl,
       );
+      const suggested = (
+        await db.query(
+          "INSERT INTO companies(name,slug,listing_status,website,location) VALUES($1,$2,'unclaimed',$3,'Cleveland, OH') RETURNING id,name",
+          [
+            "Domain Solar " + tag,
+            "domain-solar-" + tag,
+            `https://www.new-${tag}.example.test/about`,
+          ],
+        )
+      ).rows[0];
+      companies.push(suggested.id);
       await page.getByLabel("First name", { exact: true }).fill("Jamie");
       await page
         .getByLabel("Work email", { exact: true })
         .fill(`jamie@new-${tag}.example.test`);
+      const companySelect = page.getByRole("combobox", {
+        name: "Do they belong to this company?",
+      });
+      await expect(companySelect).toBeVisible();
+      await expect(page.locator(".referrals-match-identity strong")).toHaveText(
+        suggested.name,
+      );
+      await companySelect.selectOption(suggested.id);
+      await page
+        .getByLabel("Work email", { exact: true })
+        .fill(`jamie-${tag}@gmail.com`);
+      await expect(companySelect).toBeHidden();
+      await expect(
+        page.getByText("No company match yet.", { exact: false }),
+      ).toBeVisible();
+      await page
+        .getByLabel("Work email", { exact: true })
+        .fill(`jamie@new-${tag}.example.test`);
+      await expect(companySelect).toHaveValue("");
+      await companySelect.selectOption("none");
+      await expect(
+        page.getByText("They’ll choose their company", { exact: true }),
+      ).toBeVisible();
+      await companySelect.selectOption(suggested.id);
+      await page.screenshot({
+        path: `test-results/referrals-company-match-${size.width}.png`,
+        fullPage: true,
+      });
       await page
         .getByRole("button", { name: "Send invitation", exact: true })
         .click();
@@ -144,6 +183,18 @@ for (const size of [
           invite.getByRole("navigation", { name: "Mobile navigation" }),
         ).toBeHidden();
       await expect(invite.locator("#colabb-startup")).toBeHidden();
+      const suggestion = invite.locator(".referral-suggested-company");
+      await expect(suggestion).toContainText(suggested.name);
+      await suggestion
+        .getByRole("button", { name: new RegExp(suggested.name) })
+        .click();
+      await expect(
+        invite.getByRole("heading", { name: "Create your account." }),
+      ).toBeVisible();
+      await invite.getByRole("button", { name: "Change", exact: true }).click();
+      await expect(
+        invite.getByRole("heading", { name: "What’s your company called?" }),
+      ).toBeVisible();
       await invite.screenshot({
         path: `test-results/referrals-welcome-${size.width}.png`,
         fullPage: true,
@@ -318,7 +369,7 @@ for (const size of [
       await openReady(page, "/network");
       const visibleEntry = page
         .getByRole("link", {
-          name: "Get Verified Invite 3 companies. Earn your tick.",
+          name: "Get verified",
         })
         .filter({ visible: true });
       await expect(visibleEntry).toHaveCount(1);
