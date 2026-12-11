@@ -7,6 +7,7 @@ const env = {
   DATABASE_URL:
     "postgres://spaces_test:spaces_isolated_test@127.0.0.1:5439/colabb_spaces_test",
   PORT: "4101",
+  API_BIND_ADDRESS: "127.0.0.1",
   APP_ORIGIN: "http://localhost:4101",
   API_TEST_URL: "http://localhost:4101",
   NODE_ENV: "test",

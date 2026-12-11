@@ -1163,7 +1163,7 @@ app.use(
     res.status(500).json({ error: "Something went wrong. Please try again." });
   },
 );
-const server = app.listen(Number(process.env.PORT || 4100), "0.0.0.0", () =>
+const server = app.listen(Number(process.env.PORT || 4100), process.env.API_BIND_ADDRESS || "0.0.0.0", () =>
   console.log(`Sunhub API: http://localhost:${process.env.PORT || 4100}`),
 );
 const closeSpacesSignaling = attachSpacesSignaling(server);
