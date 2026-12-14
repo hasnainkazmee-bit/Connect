@@ -194,13 +194,17 @@ export function SpaceRoom({
   const s = joined ? audio.current : data;
   function openPanel(next: "questions" | "people") {
     setPanel(next);
-    if (compact || window.matchMedia("(max-width: 1000px)").matches)
-      panelRef.current?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "auto"
-          : "smooth",
-        block: "nearest",
+    if (compact || window.matchMedia("(max-width: 1000px)").matches) {
+      // People and Questions can have different heights. Measure after the switch.
+      requestAnimationFrame(() => {
+        panelRef.current?.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "auto"
+            : "smooth",
+          block: "nearest",
+        });
       });
+    }
   }
   useEffect(() => {
     if (joined) return;
@@ -596,7 +600,7 @@ export function SpaceRoom({
             <button
               aria-label="Questions"
               aria-pressed={panel === "questions"}
-              onClick={() => setPanel("questions")}
+              onClick={() => openPanel("questions")}
             >
               <MessageCircle size={18} />
               Questions <span>{s.questions.length}</span>
@@ -604,7 +608,7 @@ export function SpaceRoom({
             <button
               aria-label="People"
               aria-pressed={panel === "people"}
-              onClick={() => setPanel("people")}
+              onClick={() => openPanel("people")}
             >
               <Users size={18} />
               People <span>{people.length}</span>

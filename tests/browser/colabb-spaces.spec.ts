@@ -154,7 +154,21 @@ for (const size of [
         });
         await expect(control).toBeInViewport();
         // The request control remains usable while reading questions lower down.
-        await listener.locator("#sp-room-panel").scrollIntoViewIfNeeded();
+        await listener
+          .getByRole("button", { name: "Open questions", exact: true })
+          .click();
+        await expect
+          .poll(() =>
+            listener.evaluate(() => {
+              const input = document.querySelector(".sp-question-compose")!;
+              const bar = document.querySelector(".sp-controls")!;
+              return (
+                bar.getBoundingClientRect().top -
+                input.getBoundingClientRect().bottom
+              );
+            }),
+          )
+          .toBeGreaterThanOrEqual(0);
         const box = await control.boundingBox();
         expect(box!.y + box!.height).toBeLessThan(size.height - 64);
         await expect(control).toBeInViewport();

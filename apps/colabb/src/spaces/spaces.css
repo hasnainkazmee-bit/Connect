@@ -1311,6 +1311,7 @@
   margin-top: 2px;
 }
 .is-compact .sp-panel {
+  scroll-margin-bottom: 80px;
   border: 0;
   border-top: 1px solid #e1e5e8;
   border-radius: 0;
@@ -1669,6 +1670,10 @@
   }
 }
 @media (max-width: 1000px) {
+  /* Leave the question composer above the floating microphone controls. */
+  .sp-room-page:not(.is-compact) :is(.sp-panel, .sp-question-compose, .sp-question-compose textarea) {
+    scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
   .sp-room-page:not(.is-compact) {
     height: auto;
     min-height: 0;
