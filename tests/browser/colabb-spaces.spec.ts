@@ -134,7 +134,7 @@ for (const size of [
         .getByRole("heading", { name: title, exact: true })
         .boundingBox();
       expect(heading!.y).toBeLessThan(250);
-      await expect(host.locator(".sp-speaking-status")).toHaveText("Mic off");
+      await expect(host.locator(".sp-speaking-status")).toHaveText("Unmute");
       await host
         .getByRole("button", { name: "Unmute microphone", exact: true })
         .click();
@@ -283,19 +283,19 @@ for (const size of [
         }),
       ).toBeVisible();
       await expect(listener.locator(".sp-speaking-status")).toHaveText(
-        "Mic off",
+        "Unmute",
       );
       await listener
         .getByRole("button", { name: "Unmute microphone", exact: true })
         .click();
       await expect(listener.locator(".sp-speaking-status")).toHaveText(
-        "Mic live",
+        "Mute",
       );
       await listener
         .getByRole("button", { name: "Mute microphone", exact: true })
         .click();
       await expect(listener.locator(".sp-speaking-status")).toHaveText(
-        "Mic off",
+        "Unmute",
       );
       await listener
         .getByRole("button", { name: "Unmute microphone", exact: true })
@@ -367,7 +367,7 @@ for (const size of [
       await host
         .getByRole("button", { name: "Listen in", exact: true })
         .click();
-      await expect(host.locator(".sp-speaking-status")).toHaveText("Mic off", {
+      await expect(host.locator(".sp-speaking-status")).toHaveText("Unmute", {
         timeout: 45000,
       });
       await host
@@ -425,11 +425,11 @@ for (const size of [
       await mini
         .getByRole("button", { name: "Mute microphone", exact: true })
         .click();
-      await expect(mini.getByText("MIC OFF", { exact: true })).toBeVisible();
+      await expect(mini.getByText("UNMUTE", { exact: true })).toBeVisible();
       await mini
         .getByRole("button", { name: "Unmute microphone", exact: true })
         .click();
-      await expect(mini.getByText("MIC LIVE", { exact: true })).toBeVisible();
+      await expect(mini.getByText("MUTE", { exact: true })).toBeVisible();
       await host
         .getByRole("button", { name: "Expand Space", exact: true })
         .click();
@@ -461,7 +461,7 @@ for (const size of [
         })
         .click();
       await expect(listener.locator(".sp-speaking-status")).toHaveText(
-        "Mic off",
+        "Unmute",
       );
       // Ending from the persistent player must close the room for the other browser too.
       await nav.getByRole("link", { name: "Companies", exact: true }).click();

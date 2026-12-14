@@ -447,8 +447,8 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
                 ? "CONNECTING"
                 : current?.me?.role !== "listener"
                   ? muted
-                    ? "MIC OFF"
-                    : "MIC LIVE"
+                    ? "UNMUTE"
+                    : "MUTE"
                   : "LISTENING"}
             </small>
             <strong>{current?.title || "Opening your Space"}</strong>

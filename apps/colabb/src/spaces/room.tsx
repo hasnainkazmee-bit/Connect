@@ -801,8 +801,8 @@ export function SpaceRoom({
                   <span className="sp-speaking-status" role="status">
                     {onStage
                       ? audio.muted
-                        ? "Mic off"
-                        : "Mic live"
+                        ? "Unmute"
+                        : "Mute"
                       : me?.hand_raised_at && !invited
                         ? "Request sent"
                         : "Listening"}
