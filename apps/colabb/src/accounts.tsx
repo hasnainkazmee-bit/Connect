@@ -432,7 +432,9 @@ export function Onboarding({
     (verificationOnly || session.verificationRequired !== false) &&
     !session.user?.email_verified_at;
   const [step, setStep] = useState<"company" | "ready">(
-      company?.role === "member" || (individual && !teamSetup) ? "ready" : "company",
+      // Personal signup is already complete after email verification. People
+      // who still need onboarding must keep the option to find their team.
+      company?.role === "member" ? "ready" : "company",
     ),
     [challengeId, setChallengeId] = useState(session.challengeId || ""),
     [cooldown, setCooldown] = useState(0),
