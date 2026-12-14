@@ -197,15 +197,18 @@ class NetworkReleaseChecks(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'entry page'):
                 release.check_network_http()
 
+    feed_page = ('<link data-colabb-seo rel="canonical" href="https://colabb.sunhub.com/network"/>'
+                 'Colabb — the solar industry network <a aria-label="Home">Home</a>'
+                 '<script data-path="/network"></script>\n200')
+
     def test_existing_smoke_requires_network_checks(self):
-        redirect = patch.object(release, 'output', return_value='301 http://127.0.0.1:14100/network')
-        redirect.start()
-        self.addCleanup(redirect.stop)
+        feed = patch.object(release, 'output', return_value=self.feed_page)
+        feed.start()
+        self.addCleanup(feed.stop)
         def response(path, cookie=None):
             if cookie:
                 return '<img src="/assets/connect-icon.png">'
             return {
-                '/network': 'Colabb — the solar industry network <a aria-label="Home">Home</a>',
                 '/hire': 'Colabb',
                 '/api/jobs/provider-taxonomy': '{"directoryCredentials":[]}',
                 '/api/jobs/providers': '{"providers":[{"on_colabb":true,"events":[]}],"total":1}',
@@ -226,10 +229,16 @@ class NetworkReleaseChecks(unittest.TestCase):
                     release.smoke()
 
     def test_smoke_rejects_a_homepage_that_does_not_open_the_feed(self):
-        for response in ['200 ', '301 http://127.0.0.1:14100/account', '302 http://127.0.0.1:14100/network']:
-            with self.subTest(response=response), patch.object(release, 'output', return_value=response):
-                with self.assertRaisesRegex(RuntimeError, 'did not redirect to the feed'):
-                    release.smoke()
+        for path in ['/', '/network']:
+            for response in ['Unrelated page\n200', self.feed_page[:-3] + '301', self.feed_page[:-3] + '302',
+                             self.feed_page.replace('/network"', '/account"', 1),
+                             self.feed_page.replace('data-path="/network"', 'data-path="/"')]:
+                def fetch(cmd):
+                    return response if cmd[-1] == 'http://127.0.0.1:14100' + path else self.feed_page
+
+                with self.subTest(path=path, response=response), patch.object(release, 'output', side_effect=fetch):
+                    with self.assertRaisesRegex(RuntimeError, 'Colabb feed'):
+                        release.smoke()
 
     def test_schema_failure_prevents_new_service_start_and_records_backup_boundary(self):
         for failed_check in ['check_network_schema', 'check_rfp_schema', 'check_media_schema']:

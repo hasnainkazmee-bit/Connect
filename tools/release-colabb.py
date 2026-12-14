@@ -247,15 +247,21 @@ def await_ready(sha):
     raise RuntimeError('New release did not become ready.')
 
 
+def check_feed_page(path):
+    # Both entry points should serve the feed without an extra navigation.
+    response = output(['curl', '--fail', '--silent', '--show-error', '--max-time', '20',
+                       '--write-out', '\n%{http_code}', 'http://127.0.0.1:14100' + path])
+    page, _, status = response.rpartition('\n')
+    if status != '200' or 'Colabb — the solar industry network' not in page or 'aria-label="Home"' not in page:
+        raise RuntimeError('Colabb feed did not render directly at ' + path)
+    if 'data-path="/network"' not in page or not re.search(r'<link [^>]*rel="canonical" href="https?://[^/"]+/network"', page):
+        raise RuntimeError('Incorrect Colabb feed canonical or startup path at ' + path)
+    return page
+
+
 def smoke():
-    redirect = output(['curl', '--fail', '--silent', '--show-error', '--max-time', '20',
-                       '--output', '/dev/null', '--write-out', '%{http_code} %{redirect_url}',
-                       'http://127.0.0.1:14100/'])
-    if redirect != '301 http://127.0.0.1:14100/network':
-        raise RuntimeError('Default Colabb home did not redirect to the feed: ' + redirect)
-    home = request('/network')
-    if 'Colabb — the solar industry network' not in home or 'aria-label="Home"' not in home:
-        raise RuntimeError('Default Colabb feed did not render.')
+    check_feed_page('/')
+    home = check_feed_page('/network')
     if '/assets/connect-icon.png' not in request('/', 'connect_web_ui=connect'):
         raise RuntimeError('Preserved Connect interface did not render.')
     if 'No one builds' not in request('/hire') and 'Colabb' not in request('/hire'):
