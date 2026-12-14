@@ -232,6 +232,32 @@ test.describe("Colabb document startup", () => {
     }
   });
 
+  test("loads offscreen pictures only when scrolled into the opening feed", async ({ page, request, baseURL }) => {
+    await fixture(request, baseURL!);
+    await page.setViewportSize({ width: 390, height: 600 });
+    const bundle = deferred();
+    await page.route(/\/assets\/.*\.js(?:\?|$)/, async route => {
+      await bundle.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto("/network", { waitUntil: "commit" });
+      const images = page.locator(".first-media img");
+      await expect(images.first()).toHaveAttribute("src", /width=640/);
+      const next = images.nth(1);
+      await expect(next).not.toBeInViewport();
+      await expect(next).toHaveAttribute("data-feed-src", /width=640/);
+      await expect(next).not.toHaveAttribute("src");
+      await next.scrollIntoViewIfNeeded();
+      await expect(next).toHaveAttribute("src", /width=640/);
+      await expect.poll(() => next.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    } finally {
+      bundle.resolve();
+    }
+    await expect(page.locator("#colabb-startup")).toHaveCount(0);
+    await expect.poll(() => page.locator(".nw-content").evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  });
+
   test("public content remains usable without JavaScript and Connect has no Colabb startup", async ({ browser, baseURL, request }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
     const page = await context.newPage();

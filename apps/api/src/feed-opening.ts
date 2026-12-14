@@ -32,8 +32,11 @@ function card(post: GuestPost, index: number, preview: string) {
   const username = company.username || company.slug;
   const companyUrl = username ? "/" + encodeURIComponent(username) : "/company/" + encodeURIComponent(company.id);
   const href = e(companyContentPath(company, "posts", post.id));
+  // Native lazy loading can fetch several screens ahead. Only the first
+  // post needs to compete for bandwidth before the app is ready.
+  const source = index === 0 ? "src" : "data-feed-src";
   const logo = company.logo_url && /^\/(?:api\/company-assets\/|assets\/|brand\/)/.test(company.logo_url)
-    ? `<img width="40" height="40" alt="" src="${e(company.logo_url)}" decoding="async" loading="lazy">`
+    ? `<img width="40" height="40" alt="" ${source}="${e(company.logo_url)}" decoding="async">`
     : e(company.name.charAt(0));
   const media = post.files.filter(f => /^(image|video)\//.test(f.mime_type));
   const file = firstMedia(post);
@@ -46,7 +49,7 @@ function card(post: GuestPost, index: number, preview: string) {
     const mark = video ? icon("play") : media.length > 1 ? `1 / ${media.length}` : "";
     const background = preview ? ";background-image:url(" + preview + ")" : "";
     picture = `<a class="first-media" style="aspect-ratio:${Number(aspect)}${background}" href="${href}" aria-label="Open ${video ? "video" : "post"} by ${e(company.name)}">
-      <img src="${src}" alt="" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
+      <img ${source}="${src}" alt="" fetchpriority="${index || preview ? "low" : "high"}" decoding="async">
       ${mark ? `<span>${mark}</span>` : ""}
     </a>`;
   }

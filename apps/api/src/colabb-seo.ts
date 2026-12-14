@@ -1151,6 +1151,8 @@ export function colabbSEO() {
       // Only trusted build tags are rewritten, before inserting any post text.
       documentHTML = documentHTML
         .replace("<html ", `<html data-guest="${opening.seed ? "seed" : "links"}" `)
+        .replace('<link rel="modulepreload" crossorigin href="/assets/app-shell-', '<link rel="modulepreload" fetchpriority="high" crossorigin href="/assets/app-shell-')
+        .replace('<img src="/brand/marks/wordmark-ink.svg"', '<img loading="lazy" src="/brand/marks/wordmark-ink.svg"')
         .replace(/<link rel="stylesheet"([^>]+)>/g,
           '<link rel="preload" as="style" data-application-css$1><noscript><link rel="stylesheet"$1></noscript>')
         .replace('<link rel="preload" as="image" href="/brand/marks/wordmark-ink.svg" />', "")

@@ -149,7 +149,7 @@ const CompanyInboxPage = React.lazy(() =>
     default: module.CompanyInboxPage,
   })),
 );
-const NetworkPage = React.lazy(() =>
+const LazyNetworkPage = React.lazy(() =>
   import("./network").then((module) => ({ default: module.NetworkPage })),
 );
 const ProviderProfilePage = React.lazy(() =>
@@ -289,7 +289,7 @@ function useTask() {
   return { busy, error, run, setError };
 }
 
-function App() {
+function App({ NetworkPage = LazyNetworkPage }: { NetworkPage?: React.ComponentType }) {
   const afterAuth = useRef<(() => void) | undefined>(undefined);
   const [jobSection, setJobSection] = useState<"jobs" | "mine" | null>(null);
   const [session, setSession] = useState<Session>({
@@ -1860,13 +1860,19 @@ function PhotoCredits() {
   );
 }
 let mounted = false;
-export function mountApp() {
+export async function mountApp() {
   if (mounted) return;
   mounted = true;
+  // On a server-rendered feed the route is already being preloaded. Resolve
+  // it before the first render so React needn't show a second loading state.
+  // Other pages and failed imports keep the normal lazy route/error boundary.
+  const feed = document.documentElement.hasAttribute("data-first")
+    ? await import("./network").catch(() => undefined)
+    : undefined;
   createRoot(document.getElementById("root")!).render(
     <RouterProvider
       router={createBrowserRouter([
-        { path: "*", element: <App />, errorElement: <RouteErrorBoundary /> },
+        { path: "*", element: <App NetworkPage={feed?.NetworkPage} />, errorElement: <RouteErrorBoundary /> },
       ])}
     />,
   );

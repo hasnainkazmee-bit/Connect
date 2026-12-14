@@ -28,7 +28,8 @@
             (!feed && path !== "/signin" && path !== "/signup")) return;
         const reads = window.colabbOpening = new Map();
         const start = key => reads.set(key, fetch("/api" + key, {
-          credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(10000)
+          credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(10000),
+          priority: key === "/session" ? "high" : "auto"
         }).catch(() => null));
         start("/session");
         if (feed && !(html.hasAttribute("data-first") && html.dataset.guest === "seed")) {
@@ -94,7 +95,23 @@
           link.addEventListener("error", () => link.remove(), { once: true });
           link.rel = "stylesheet";
         });
+        let pictures;
         if (document.documentElement.hasAttribute("data-first")) {
+          const load = image => {
+            image.src = image.dataset.feedSrc;
+            image.removeAttribute("data-feed-src");
+          };
+          if (window.IntersectionObserver) {
+            pictures = new IntersectionObserver(entries => {
+              for (const { target, isIntersecting } of entries) {
+                if (!isIntersecting || !target.isConnected) continue;
+                pictures.unobserve(target);
+                load(target);
+              }
+            }, { root: overlay.querySelector(".first-stream") });
+          }
+          overlay.querySelectorAll("img[data-feed-src]").forEach(image =>
+            pictures ? pictures.observe(image) : load(image));
           const changeTab = () => {
             if (location.hash === "#professionals" || location.hash === "#following")
               document.documentElement.removeAttribute("data-first");
@@ -113,6 +130,7 @@
         const close = () => {
           if (finished) return;
           finished = true;
+          pictures?.disconnect();
           clearTimeout(timer);
           window.removeEventListener("error", failed, true);
           root.inert = false;
