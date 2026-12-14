@@ -36,9 +36,9 @@ for (const name of await fs.readdir(assets)) {
 const shell = dependencies('index.html');
 const feed = Object.keys(manifest).find(key => manifest[key].name === 'network');
 if (!feed) throw new Error('Missing network bundle');
-for (const [name, route] of [['feed',feed],['access','src/accounts.tsx']]) {
+{
   const files = new Set();
-  for (const key of dependencies(route)) {
+  for (const key of dependencies(feed)) {
     if (shell.has(key)) continue;
     const {file,css=[]} = manifest[key];
     for (const asset of [file,...css]) if (/^assets\/[\w.-]+\.(js|css)$/.test(asset)) files.add(asset);
@@ -46,7 +46,7 @@ for (const [name, route] of [['feed',feed],['access','src/accounts.tsx']]) {
   const hints = [...files].map(file => file.endsWith('.css')
     ? '<link rel="preload" as="style" href="/'+file+'">'
     : '<link rel="modulepreload" crossorigin href="/'+file+'">').join('');
-  await fs.writeFile(new URL('apps/colabb/dist/'+name+'-preload.html',root),hints);
+  await fs.writeFile(new URL('apps/colabb/dist/feed-preload.html',root),hints);
 }
 const source=await read('apps/colabb/src/brand/marketing-template.ts');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;

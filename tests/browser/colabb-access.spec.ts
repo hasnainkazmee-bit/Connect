@@ -11,6 +11,19 @@ test.describe("Colabb access and interface selection", () => {
     );
   });
 
+  test("the guest feed can open sign-in and signup without downloading account tools", async ({ page }) => {
+    const extra: string[] = [];
+    await page.route(/\/assets\/(?:accounts|team-access|management|react-easy-crop|company-matches)-.*\.(?:js|css)$/, route => {
+      extra.push(route.request().url());
+      return route.abort();
+    });
+    await page.goto("/network");
+    await page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Join Colabb", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Create your account.", exact: true })).toBeVisible();
+    expect(extra).toEqual([]);
+  });
+
   for (const viewport of [
     { width: 1440, height: 1000 },
     { width: 390, height: 844 },

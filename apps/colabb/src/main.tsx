@@ -86,7 +86,9 @@ const TeamInvitePage = React.lazy(() =>
 const TeamSettingsPage = React.lazy(() =>
   import("./team-access").then((m) => ({ default: m.TeamSettingsPage })),
 );
-const AuthExperience = React.lazy(() => import("./accounts").then(m => ({ default: m.AuthExperience })));
+// Guest actions open these small forms synchronously. Keep team settings and
+// profile editing in the lazy account screens.
+import { AuthExperience } from "./access";
 const Onboarding = React.lazy(() => import("./accounts").then(m => ({ default: m.Onboarding })));
 const AccountSecurity = React.lazy(() => import("./accounts").then(m => ({ default: m.AccountSecurity })));
 const MemberProfileEditor = React.lazy(() => import("./member-profile").then(m => ({ default: m.MemberProfileEditor })));

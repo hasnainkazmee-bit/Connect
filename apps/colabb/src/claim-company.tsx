@@ -16,7 +16,8 @@ import {
 import { api, post } from "./api";
 import { useApp } from "./context";
 import { Logo } from "./identity";
-import { AuthExperience, Onboarding } from "./accounts";
+import { AuthExperience } from "./access";
+import { Onboarding } from "./accounts";
 import { CompanyMatches } from "./company-matches";
 import { FormError, useAction } from "./management";
 import type { Company, Session } from "./types";

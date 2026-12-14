@@ -1141,9 +1141,7 @@ export function colabbSEO() {
       : undefined;
     const discoveryLinks = `<link rel="describedby" type="text/plain" href="${e(origin)}/llms.txt"/><link rel="alternate" type="application/rss+xml" title="Colabb public discussions" href="${e(origin)}/network/feed.xml"/>${guide ? `<link rel="alternate" type="text/markdown" title="Read as text" href="${e(origin)}/guides/${guide.slug}.md"/>` : ""}`;
     const home = req.path === "/" || req.path === "/network";
-    const hints = home ? await template("feed-preload.html").catch(() => "")
-      : req.path === "/signin" || req.path === "/signup"
-        ? await template("access-preload.html").catch(() => "") : "";
+    const hints = home ? await template("feed-preload.html").catch(() => "") : "";
     let documentHTML = await template("index.html");
     if (opening) {
       const [frame, details] = await Promise.all([template("feed-opening.html"), template("feed-details.js")]);
