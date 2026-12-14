@@ -50,8 +50,11 @@ html[data-first] .first-screen{
 .first-tabs [aria-current]{color:#172d3a;box-shadow:inset 0 -2px var(--orange)}
 .first-post{margin-bottom:20px;overflow-wrap:anywhere}
 .first-by{display:flex;gap:12px;align-items:center;padding:19px 20px 0;font-size:14px;font-weight:700;line-height:21px}
-.first-logo{flex:none;width:42px;height:42px;border:1px solid #ecf0f2;border-radius:9px;justify-content:center;overflow:hidden}
-.first-logo img{object-fit:contain;padding:6px}
+.first-by .first-logo{position:relative;flex:none;width:42px;height:42px;border:1px solid #ecf0f2;border-radius:9px;justify-content:center;overflow:hidden;color:#566875;background:#f5f5f5;font-size:12px}
+.first-logo img{position:absolute;inset:0;object-fit:contain;padding:3px;background:white;visibility:hidden}
+.first-logo img.is-loaded{visibility:visible}
+.first-by time:not(:empty)::before{content:" · "}
+.first-media img[data-feed-src]{visibility:hidden}
 .first-by small{display:block;color:#526673;font-size:11px;font-weight:400;margin-top:4px;line-height:17px}
 .first-open{margin-left:auto;align-self:flex-start;min-height:28px;min-width:32px;justify-content:center}
 .first-post .first-caption{display:block;padding:13px 20px 14px;font-size:15px;line-height:24px;white-space:pre-line}

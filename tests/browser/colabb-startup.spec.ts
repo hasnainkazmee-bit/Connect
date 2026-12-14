@@ -40,6 +40,9 @@ test.describe("Colabb document startup", () => {
       const card = page.locator(".first-post").first();
       await expect(card).toBeVisible();
       await expect(card).toContainText(first.companyName);
+      await expect(card.locator(".first-logo img")).toBeVisible();
+      await expect(card.locator("time")).not.toBeEmpty();
+      const timestamp = await card.locator("time").textContent();
       await expect(card.locator(".first-caption")).toHaveAttribute("href", new RegExp("/posts/" + first.post.id + "$"));
       await expect(page.locator(".first-auth a").last()).toHaveAttribute("href", "/signin");
       await expect.poll(() => page.evaluate(() => performance.getEntriesByName("first-contentful-paint").length)).toBeGreaterThan(0);
@@ -53,6 +56,7 @@ test.describe("Colabb document startup", () => {
       await expect(page.locator("#root")).not.toHaveAttribute("inert", "");
       const post = page.locator(".nw-feed-stream .nw-post").first();
       await expect(post).toContainText(first.companyName);
+      await expect(post.locator(".nw-post-author time")).toHaveText(timestamp!);
       const actual = (await post.boundingBox())!;
       for (const key of ["width", "x", "y"] as const)
         expect(Math.abs(initial[key] - actual[key])).toBeLessThan(3);

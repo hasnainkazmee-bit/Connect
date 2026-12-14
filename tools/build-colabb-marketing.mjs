@@ -71,6 +71,11 @@ const symbols = sprite.map(([key,svg])=>svg.trim()
 const critical = await transform(await read('apps/colabb/src/brand/first-feed.css'),{loader:'css',minify:true});
 await fs.writeFile(new URL('apps/colabb/dist/feed-opening.html',root),
   '<style>'+critical.code+'</style><svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>'+symbols+'</defs></svg>');
+const details = await build({
+  entryPoints:[fileURLToPath(new URL('apps/colabb/src/brand/first-feed.ts',root))],
+  bundle:true, minify:true, write:false, format:'iife', platform:'browser', target:'es2020',
+});
+await fs.writeFile(new URL('apps/colabb/dist/feed-details.js',root),details.outputFiles[0].contents);
 const companySource=await read('apps/colabb/src/brand/marketing-companies.ts');
 const companyModule=ts.transpileModule(companySource,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
 const {marketingCompanySnapshot:publicCompanies}=await import('data:text/javascript;base64,'+Buffer.from(companyModule).toString('base64'));

@@ -19,8 +19,6 @@ type Community = { id: string; name: string; description: string };
 
 const icon = (id: string) => `<svg width="18" height="18" aria-hidden="true"><use href="#first-${id}"/></svg>`;
 const signIn = (to: string) => "/signin?" + new URLSearchParams({ returnTo: to });
-const shortDate = (input: string) =>
-  new Date(input).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 function firstMedia(post: GuestPost) {
   return post.files.find(f => f.mime_type.startsWith("image/")) ||
@@ -35,9 +33,10 @@ function card(post: GuestPost, index: number, preview: string) {
   // Native lazy loading can fetch several screens ahead. Only the first
   // post needs to compete for bandwidth before the app is ready.
   const source = index === 0 ? "src" : "data-feed-src";
+  const initials = company.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
   const logo = company.logo_url && /^\/(?:api\/company-assets\/|assets\/|brand\/)/.test(company.logo_url)
     ? `<img width="40" height="40" alt="" ${source}="${e(company.logo_url)}" decoding="async">`
-    : e(company.name.charAt(0));
+    : "";
   const media = post.files.filter(f => /^(image|video)\//.test(f.mime_type));
   const file = firstMedia(post);
   let picture = "";
@@ -55,8 +54,8 @@ function card(post: GuestPost, index: number, preview: string) {
   }
   const title = post.title || post.project?.name;
   return `<article class="first-panel first-post">
-    <div class="first-by"><a class="first-logo" href="${e(companyUrl)}" tabindex="-1" aria-hidden="true">${logo}</a>
-      <div><a href="${e(companyUrl)}">${e(company.name)}</a><small>${e(post.author.name)} · ${shortDate(post.created_at)}</small></div>
+    <div class="first-by"><a class="first-logo" href="${e(companyUrl)}" tabindex="-1" aria-hidden="true">${e(initials)}${logo}</a>
+      <div><a href="${e(companyUrl)}">${e(company.name)}</a><small>${e(post.author.name)}<time datetime="${e(post.created_at)}"></time></small></div>
       <a class="first-open" href="${href}" aria-label="Open post">${icon("more")}</a>
     </div>
     <a href="${href}" class="first-caption">${title ? `<strong>${e(title)}</strong>` : ""}${e(post.body.slice(0, 480))}</a>

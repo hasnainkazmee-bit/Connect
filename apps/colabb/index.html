@@ -97,6 +97,7 @@
         });
         let pictures;
         if (document.documentElement.hasAttribute("data-first")) {
+          /*__FEED_DETAILS__*/
           const load = image => {
             image.src = image.dataset.feedSrc;
             image.removeAttribute("data-feed-src");
