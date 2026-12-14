@@ -32,7 +32,36 @@ function revealWhenReady() {
 
 export function commitStartupView() {
   committed = true;
-  revealWhenReady();
+  if (!document.documentElement.hasAttribute("data-first")) {
+    revealWhenReady();
+    return;
+  }
+  // Avoid replacing a usable public page with a Suspense fallback or skeleton.
+  // Let error/other routes through and never hold the shell for unrelated reads.
+  const root = document.getElementById("root")!;
+  const styles = [...document.querySelectorAll<HTMLLinkElement>("link[data-application-css]")];
+  const observer = new MutationObserver(check);
+  const timeout = window.setTimeout(finish, 3000);
+  function finish() {
+    observer.disconnect();
+    window.clearTimeout(timeout);
+    for (const style of styles) {
+      style.removeEventListener("load", check);
+      style.removeEventListener("error", check);
+    }
+    revealWhenReady();
+  }
+  function check() {
+    if (styles.some(style => style.isConnected && !style.sheet)) return;
+    if (root.querySelector(".nw-feed-stream:not(:has(.nw-loading)), [role=alert]") ||
+        location.pathname !== "/network" || location.hash === "#professionals") finish();
+  }
+  for (const style of styles) {
+    style.addEventListener("load", check);
+    style.addEventListener("error", check);
+  }
+  observer.observe(root, { childList: true, subtree: true });
+  check();
 }
 
 export function StartupPlaceholder() {

@@ -63,7 +63,6 @@ export type CommunityProps = {
   onRefresh: () => void;
   revision: number;
 };
-export const communityIsTask = (path: string) => !!communityRoute(path).task;
 const routeTo = (c: Community) => `/communities/${c.id}`;
 function CompanyMark({
   company,

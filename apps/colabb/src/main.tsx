@@ -86,7 +86,9 @@ const TeamInvitePage = React.lazy(() =>
 const TeamSettingsPage = React.lazy(() =>
   import("./team-access").then((m) => ({ default: m.TeamSettingsPage })),
 );
-import { AuthExperience, Onboarding, AccountSecurity } from "./accounts";
+const AuthExperience = React.lazy(() => import("./accounts").then(m => ({ default: m.AuthExperience })));
+const Onboarding = React.lazy(() => import("./accounts").then(m => ({ default: m.Onboarding })));
+const AccountSecurity = React.lazy(() => import("./accounts").then(m => ({ default: m.AccountSecurity })));
 const MemberProfileEditor = React.lazy(() => import("./member-profile").then(m => ({ default: m.MemberProfileEditor })));
 const MemberProfilePage = React.lazy(() => import("./member-profile").then(m => ({ default: m.MemberProfilePage })));
 import { sunhubReturnTo } from "./sunhub-auth";
@@ -1077,6 +1079,7 @@ function App() {
             </Routes>
           </React.Suspense>
         </div>
+        <React.Suspense fallback={<Loading />}>
         {pageNavigation.pages.map((page) => (
           <div
             className="app-action-container"
@@ -1136,6 +1139,7 @@ function App() {
             />
           </FullPage>
         )}
+        </React.Suspense>
         {(pageNavigation.blocker.state === "blocked" ||
           !!pageNavigation.pendingLeave) && (
           <LeavePage

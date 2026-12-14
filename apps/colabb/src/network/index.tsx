@@ -52,16 +52,9 @@ import { isPublicNetworkPath } from "./access";
 import { NetworkFeed, CompanySuggestions, type PostActions } from "./feed";
 
 import { PostDetail } from "./post-detail";
-import { NetworkDrafts } from "./drafts";
-import { NetworkNotifications } from "./notifications";
 import { NetworkFileViewer } from "./media";
-import { PostLifecycle, SourcingJobDraft, PlatformReports } from "./lifecycle";
-import {
-  CommunityMain,
-  CommunityAside,
-  communityIsTask,
-  type CommunityProps,
-} from "./communities";
+import type { CommunityProps } from "./communities";
+import { communityRoute } from "./community-data";
 import type {
   NetworkAttachment,
   NetworkBootstrap,
@@ -70,6 +63,13 @@ import type {
 import "./styles.css";
 import "./social-first.css";
 
+const NetworkDrafts = lazy(() => import("./drafts").then(m => ({ default: m.NetworkDrafts })));
+const NetworkNotifications = lazy(() => import("./notifications").then(m => ({ default: m.NetworkNotifications })));
+const PostLifecycle = lazy(() => import("./lifecycle").then(m => ({ default: m.PostLifecycle })));
+const SourcingJobDraft = lazy(() => import("./lifecycle").then(m => ({ default: m.SourcingJobDraft })));
+const PlatformReports = lazy(() => import("./lifecycle").then(m => ({ default: m.PlatformReports })));
+const CommunityMain = lazy(() => import("./communities").then(m => ({ default: m.CommunityMain })));
+const CommunityAside = lazy(() => import("./communities").then(m => ({ default: m.CommunityAside })));
 const RfpDirectory = lazy(() =>
   import("../rfp").then((module) => ({ default: module.RfpDirectory })),
 );
@@ -279,7 +279,7 @@ export function NetworkPage() {
     rfpArea = parts[0] === "rfps",
     rfpBuilder = rfpArea && (parts[1] === "new" || parts[2] === "edit"),
     task =
-      communityIsTask(path) ||
+      !!communityRoute(path).task ||
       rfpBuilder ||
       ["compose", "files"].includes(parts[0]) ||
       (parts[0] === "posts" && !!parts[2]);

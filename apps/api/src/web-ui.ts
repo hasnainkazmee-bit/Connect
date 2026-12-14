@@ -1,5 +1,6 @@
 import express, { type Request, type RequestHandler } from "express";
 import path from "node:path";
+import { readdirSync } from "node:fs";
 import { root } from "./db.js";
 
 export type WebUI = "connect" | "colabb";
@@ -39,6 +40,32 @@ export function webUIRoutes() {
     if (file.endsWith(".html")) res.setHeader("X-Robots-Tag", "noindex");
   }};
   const staticUI = {connect:express.static(webDist("connect"), staticOptions), colabb:express.static(webDist("colabb"), staticOptions)};
+  // Only negotiate variants produced by this release for Colabb's own
+  // immutable files. Keep range requests and the cross-release fallback intact.
+  const assets = path.join(webDist("colabb"), "assets");
+  const variants = new Set<string>();
+  try {
+    for (const file of readdirSync(assets)) {
+      if (/^[\w.-]+-[\w-]{8,}\.(?:js|css)\.(?:br|gz)$/.test(file)) variants.add(file);
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  router.get("/assets/:name", (req, res, next) => {
+    const name = req.params.name;
+    if (!variants.has(name + ".br") || selectedWebUI(req) !== "colabb") return next();
+    res.vary("Accept-Encoding");
+    res.vary("Cookie");
+    res.vary("User-Agent");
+    if (!req.headers["accept-encoding"] || req.headers.range) return next();
+    const encoding = req.acceptsEncodings("br", "gzip", "identity");
+    if (encoding !== "br" && encoding !== "gzip") return next();
+    const file = name + (encoding === "br" ? ".br" : ".gz");
+    if (!variants.has(file)) return next();
+    res.type(name.endsWith(".css") ? "css" : "js");
+    res.set("Content-Encoding", encoding);
+    res.sendFile(path.join(assets, file), { immutable: true, maxAge: "1y" });
+  });
   router.use("/brand", express.static(path.join(webDist("colabb"), "brand"), {index:false}));
   router.use((req,res,next) => {
     res.vary("Cookie");

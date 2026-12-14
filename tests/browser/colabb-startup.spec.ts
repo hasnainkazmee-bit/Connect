@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import pg from "pg";
+import { fixture } from "./network-fixtures";
 
 const deferred = () => {
   let resolve!: () => void;
@@ -7,15 +9,23 @@ const deferred = () => {
 };
 
 test.describe("Colabb document startup", () => {
-  test.beforeAll(async ({ baseURL }) => {
+  let first: Awaited<ReturnType<typeof fixture>>;
+  test.beforeAll(async ({ baseURL, request }) => {
     expect(["localhost", "127.0.0.1", "[::1]"]).toContain(new URL(baseURL!).hostname);
+    first = await fixture(request, baseURL!);
+    const member = await request.get("/network");
+    expect(await member.text()).not.toContain('id="public-feed-data"');
   });
 
   for (const width of [1440, 390, 320]) {
-    test(`shows the brand before JavaScript and opens the ready page at ${width}px`, async ({ page }, info) => {
+    test(`shows a working public feed before downloading the app and opens the ready page at ${width}px`, async ({ page }, info) => {
       await page.setViewportSize({ width, height: width > 600 ? 1000 : 844 });
       const bundle = deferred();
-      await page.route(/\/assets\/.*\.js(?:\?|$)/, async (route) => {
+      const extraReads: string[] = [];
+      page.on("request", request => {
+        if (/\/api\/network-v2\/(bootstrap|posts)(?:\?|$)/.test(request.url())) extraReads.push(request.url());
+      });
+      await page.route(/\/assets\/.*\.(?:js|css)(?:\?|$)/, async (route) => {
         await bundle.promise;
         await route.continue();
       });
@@ -25,7 +35,15 @@ test.describe("Colabb document startup", () => {
       expect(response!.headers()["content-security-policy"]).toMatch(/script-src 'self' 'nonce-/);
       await expect(page.locator("#colabb-startup")).toBeVisible();
       await expect(page.locator("#root")).toHaveAttribute("inert", "");
-      await expect(page.locator("#colabb-startup img")).toHaveJSProperty("complete", true);
+      expect(response!.request().redirectedFrom()).toBeNull();
+      expect(response!.headers()["cache-control"]).toContain("no-store");
+      const card = page.locator(".first-post").first();
+      await expect(card).toBeVisible();
+      await expect(card).toContainText(first.companyName);
+      await expect(card.locator(".first-caption")).toHaveAttribute("href", new RegExp("/posts/" + first.post.id + "$"));
+      await expect(page.locator(".first-auth a").last()).toHaveAttribute("href", "/signin");
+      await expect.poll(() => page.evaluate(() => performance.getEntriesByName("first-contentful-paint").length)).toBeGreaterThan(0);
+      const initial = (await card.boundingBox())!;
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`startup-${width}.png`), animations: "disabled" });
       bundle.resolve();
@@ -33,6 +51,12 @@ test.describe("Colabb document startup", () => {
       await expect(page.getByRole("main", { name: "Network content", exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
       await expect(page.locator("#root")).not.toHaveAttribute("inert", "");
+      const post = page.locator(".nw-feed-stream .nw-post").first();
+      await expect(post).toContainText(first.companyName);
+      const actual = (await post.boundingBox())!;
+      for (const key of ["width", "x", "y"] as const)
+        expect(Math.abs(initial[key] - actual[key])).toBeLessThan(3);
+      expect(extraReads).toEqual([]);
       expect(errors).toEqual([]);
       await page.screenshot({ path: info.outputPath(`ready-${width}.png`), animations: "disabled" });
       // A normal refresh uses the same readiness handoff, without a minimum display time.
@@ -41,6 +65,22 @@ test.describe("Colabb document startup", () => {
       await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     });
   }
+
+  test("keeps a direct Professionals link separate from the business preview", async ({ page }) => {
+    const bundle = deferred();
+    await page.route(/\/assets\/.*\.js(?:\?|$)/, async route => {
+      await bundle.promise;
+      await route.continue();
+    });
+    const response = page.waitForResponse(r => r.url().includes("posts?limit=20&feed=professionals"));
+    await page.goto("/network#professionals", { waitUntil: "commit" });
+    expect((await response).ok()).toBe(true);
+    await expect(page.locator(".first-post").first()).toBeHidden();
+    bundle.resolve();
+    await expect(page.locator("#colabb-startup")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Professionals", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.locator(".nw-feed-stream")).not.toContainText(first.companyName);
+  });
 
   test("waits for the session but opens the shell while providers load, and respects reduced motion", async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -114,7 +154,9 @@ test.describe("Colabb document startup", () => {
     await expect(page.locator("#root")).not.toHaveAttribute("inert", "");
   });
 
-  test("a stalled bundle reveals public content after the recovery deadline and can finish later", async ({ page }) => {
+  test("a stalled bundle reveals public content after the recovery deadline and can finish later", async ({ page, baseURL }) => {
+    // Never show an anonymous projection to a visitor with a possible session.
+    await page.context().addCookies([{ name: "connect_session", value: "a".repeat(64), url: baseURL! }]);
     const bundle = deferred();
     // Session and feed requests now run alongside the app download. Observe
     // them before navigation so an already complete response is not missed.
@@ -160,6 +202,34 @@ test.describe("Colabb document startup", () => {
     await expect(page.getByRole("main", { name: "Network content", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("anonymous HTML escapes captions and drops archived posts and their covers on the next visit", async ({ page }) => {
+    const url = new URL(process.env.DATABASE_URL!);
+    expect(["localhost", "127.0.0.1"]).toContain(url.hostname);
+    expect(url.pathname).toMatch(/_test$/);
+    const db = new pg.Pool({ connectionString: url.href });
+    const file = first.post.files[0].id;
+    const original = first.post.body;
+    const caption = 'Panel testing $& </script><i id="caption-injection">extra</i>';
+    try {
+      await db.query("UPDATE network_posts SET body=$2 WHERE id=$1", [first.post.id, caption]);
+      expect((await page.request.get("/api/network-v2/files/" + file + "?width=640")).ok()).toBe(true);
+      const html = await (await page.request.get("/network")).text();
+      expect(html).toContain("data:image/webp;base64,");
+      expect(html).not.toContain('<i id="caption-injection">');
+      const data = html.match(/id="public-feed-data">([^<]+)<\/script>/)![1];
+      expect(JSON.parse(data).posts.items[0].body).toBe(caption);
+      await db.query("UPDATE companies SET profile_archived_at=now() WHERE id=$1", [first.company]);
+      const removed = await (await page.request.get("/network")).text();
+      expect(removed).not.toContain(first.post.id);
+      expect(removed).not.toContain(file);
+      expect(removed).not.toContain("caption-injection");
+    } finally {
+      await db.query("UPDATE companies SET profile_archived_at=NULL WHERE id=$1", [first.company]);
+      await db.query("UPDATE network_posts SET body=$2 WHERE id=$1", [first.post.id, original]);
+      await db.end();
+    }
   });
 
   test("public content remains usable without JavaScript and Connect has no Colabb startup", async ({ browser, baseURL, request }) => {

@@ -14,6 +14,34 @@ test('frontend selection is allowlisted and keeps native clients on Connect',()=
  for(const agent of ['ConnectMac/0.1.5','Mozilla/5.0 ConnectWindows/0.1.0','ConnectAndroid/0.2'])assert.equal(selectedWebUI({headers:{cookie:'connect_web_ui=colabb','user-agent':agent}}),'connect');
  process.env.CONNECT_WEB_UI='connect';assert.equal(selectedWebUI({headers:{}}),'connect');assert.equal(selectedWebUI({headers:{cookie:'connect_web_ui=colabb'}}),'colabb');process.env.CONNECT_WEB_UI='colabb';
 });
+test('hashed Colabb files serve byte-identical Brotli, gzip and identity variants',async()=>{
+ const app=express();
+ app.use(webUIRoutes());
+ const server=app.listen(0,'127.0.0.1');
+ await new Promise(resolve=>server.once('listening',resolve));
+ try{
+  const assets=webDist('colabb')+'/assets/';
+  const files=await fs.readdir(assets);
+  for (const ext of ['js','css']){
+   const file=files.find(f=>f.startsWith('app-shell-') && f.endsWith('.'+ext));
+   assert.ok(file);
+   const source=await fs.readFile(assets+file);
+   for(const encoding of ['br','gzip','identity']){
+    const response=await fetch('http://127.0.0.1:'+server.address().port+'/assets/'+file,{headers:{'Accept-Encoding':encoding}});
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('content-encoding'),encoding==='identity'?null:encoding);
+    assert.match(response.headers.get('vary'),/accept-encoding/i);
+    assert.match(response.headers.get('cache-control'),/immutable/);
+    assert.match(response.headers.get('content-type'),ext==='js'?/javascript/:/css/);
+    if(encoding!=='identity') assert.ok(Number(response.headers.get('content-length'))<source.length);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),source);
+   }
+  }
+ } finally {
+  server.closeAllConnections();
+  await new Promise(resolve=>server.close(resolve));
+ }
+});
 test('switching is reversible, cache safe, and keeps existing hashed assets available',async()=>{
  const app=express();app.use(webUIRoutes());app.get('/',(req,res)=>res.send(selectedWebUI(req)));const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base=`http://127.0.0.1:${server.address().port}`;
  try{

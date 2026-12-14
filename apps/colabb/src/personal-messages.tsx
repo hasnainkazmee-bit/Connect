@@ -17,7 +17,7 @@ import {
 import { api, post } from "./api";
 import { useApp } from "./context";
 import { Avatar, Logo } from "./identity";
-import { FormError, useAction } from "./management";
+import { FormError, useAction } from "./shared-controls";
 import type { Company } from "./types";
 type Thread = {
   id: string;

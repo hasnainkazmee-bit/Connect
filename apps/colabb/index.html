@@ -15,6 +15,13 @@
       // Start each read once while the browser downloads the app. These are
       // document-local, credentialed requests and never go into shared storage.
       (() => {
+        const html = document.documentElement;
+        if (html.dataset.guest && location.hostname !== "connect.sunhubapp.com") {
+          if (location.pathname === "/" && !location.search)
+            history.replaceState(history.state, "", "/network" + location.hash);
+          if (location.hash !== "#professionals" && location.hash !== "#following")
+            html.dataset.first = "";
+        }
         const path = location.pathname;
         const feed = path === "/" || path === "/network";
         if (location.hostname === "connect.sunhubapp.com" || !window.AbortSignal?.timeout ||
@@ -24,7 +31,7 @@
           credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(10000)
         }).catch(() => null));
         start("/session");
-        if (feed) {
+        if (feed && !(html.hasAttribute("data-first") && html.dataset.guest === "seed")) {
           start("/network-v2/bootstrap");
           const suffix = location.hash === "#professionals" ? "&feed=professionals" : "";
           if (location.hash !== "#following") start("/network-v2/posts?limit=20" + suffix);
@@ -72,6 +79,28 @@
       (() => {
         const overlay = document.getElementById("colabb-startup");
         const root = document.getElementById("root");
+        // These are the same anonymous API results the visitor is reading.
+        // The session still comes from /session and api.ts checks the viewer
+        // before consuming either result, even if another tab just signed in.
+        const data = document.getElementById("public-feed-data");
+        if (data && document.documentElement.hasAttribute("data-first") && window.colabbOpening) {
+          const {bootstrap, posts} = JSON.parse(data.textContent);
+          const seed = (key, value) => window.colabbOpening.set(key, Promise.resolve(new Response(JSON.stringify(value))));
+          seed("/network-v2/bootstrap", bootstrap);
+          seed("/network-v2/posts?limit=20", posts);
+          data.remove();
+        }
+        document.querySelectorAll("link[data-application-css]").forEach(link => {
+          link.addEventListener("error", () => link.remove(), { once: true });
+          link.rel = "stylesheet";
+        });
+        if (document.documentElement.hasAttribute("data-first")) {
+          const changeTab = () => {
+            if (location.hash === "#professionals" || location.hash === "#following")
+              document.documentElement.removeAttribute("data-first");
+          };
+          window.addEventListener("hashchange", changeTab, {once: true});
+        }
         const firstPaint = root.innerHTML;
         let finished = false;
         let started = false;
@@ -87,6 +116,14 @@
           clearTimeout(timer);
           window.removeEventListener("error", failed, true);
           root.inert = false;
+          if (document.documentElement.hasAttribute("data-first")) {
+            const scroller = root.querySelector(".nw-content");
+            const previous = overlay.querySelector(".first-stream");
+            if (scroller && previous) scroller.scrollTop = previous.scrollTop;
+            document.documentElement.removeAttribute("data-first");
+            overlay.remove();
+            return;
+          }
           overlay.setAttribute("aria-hidden", "true");
           overlay.classList.add("is-leaving");
           overlay.addEventListener("transitionend", () => overlay.remove(), { once: true });
@@ -115,7 +152,7 @@
         const slow = () => {
           if (finished) return;
           showMessage();
-          if (!started && firstPaint) {
+          if (!started && firstPaint && !document.documentElement.hasAttribute("data-first")) {
             root.inert = false;
             overlay.style.display = "none";
           }

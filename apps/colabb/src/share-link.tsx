@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
 import { useApp } from "./context";
-import { useSite } from "./management";
+import { useSite } from "./shared-controls";
 import "./brand/sharing.css";
 
 export function ShareButton({

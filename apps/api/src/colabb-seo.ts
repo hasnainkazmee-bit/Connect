@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { pool } from "./db.js";
+import { publicFeedOpening } from "./feed-opening.js";
 import { publicMemberProfile } from "./member-profiles.js";
 import {
   publicNetworkPage,
@@ -1113,7 +1114,15 @@ export function colabbSEO() {
       /\.[a-z0-9]+$/i.test(req.path)
     )
       return next();
-    const r = await resolvePublicPage(req.originalUrl, origin);
+    // Serve the bare home URL in one response. The client adopts /network
+    // with replaceState and both entry points share its existing canonical.
+    const startPath = req.originalUrl === "/" ? "/network" : req.originalUrl;
+    const guestHome = (req.path === "/network" || req.originalUrl === "/") &&
+      !/(?:^|;\s*)(?:sunhub|connect)_session=/.test(req.headers.cookie || "");
+    const [r, opening] = await Promise.all([
+      resolvePublicPage(startPath, origin),
+      guestHome ? publicFeedOpening() : null,
+    ]);
     if (r.redirect) {
       res.vary("Cookie");
       return res
@@ -1132,20 +1141,39 @@ export function colabbSEO() {
       : undefined;
     const discoveryLinks = `<link rel="describedby" type="text/plain" href="${e(origin)}/llms.txt"/><link rel="alternate" type="application/rss+xml" title="Colabb public discussions" href="${e(origin)}/network/feed.xml"/>${guide ? `<link rel="alternate" type="text/markdown" title="Read as text" href="${e(origin)}/guides/${guide.slug}.md"/>` : ""}`;
     const home = req.path === "/" || req.path === "/network";
-    const hints = home ? await template("feed-preload.html").catch(() => "") : "";
-    const html = (await template("index.html"))
+    const hints = home ? await template("feed-preload.html").catch(() => "")
+      : req.path === "/signin" || req.path === "/signup"
+        ? await template("access-preload.html").catch(() => "") : "";
+    let documentHTML = await template("index.html");
+    if (opening) {
+      const frame = await template("feed-opening.html");
+      // Let the inline public view paint without waiting for the app stylesheet.
+      // Only trusted build tags are rewritten, before inserting any post text.
+      documentHTML = documentHTML
+        .replace("<html ", `<html data-guest="${opening.seed ? "seed" : "links"}" `)
+        .replace(/<link rel="stylesheet"([^>]+)>/g,
+          '<link rel="preload" as="style" data-application-css$1><noscript><link rel="stylesheet"$1></noscript>')
+        .replace('<link rel="preload" as="image" href="/brand/marks/wordmark-ink.svg" />', "")
+        .replace('<div id="colabb-startup" role="status" aria-label="Opening Colabb">',
+          () => frame + '<div id="colabb-startup">')
+        .replace('<div class="colabb-startup-brand">', '<!--public-feed--><div class="colabb-startup-brand">');
+    }
+    const html = documentHTML
       .replace("</head>", hints + "</head>")
       .replaceAll("__COLABB_BOOT_NONCE__", nonce)
       .replace(/<title>.*?<\/title>/s, "")
       .replace(/<meta\s+name="description"[^>]*>/s, "")
       .replace(
         "</head>",
-        metadataHTML(r.metadata, nonce) + discoveryLinks + "</head>",
+        () => metadataHTML(r.metadata, nonce) + discoveryLinks + "</head>",
       )
       .replace(
         '<div id="root"></div>',
-        `<div id="root">${body}</div><script id="colabb-public-page" type="application/json" nonce="${nonce}" data-path="${e(req.originalUrl)}">${json(payload)}</script>`,
-      );
+        () => `<div id="root">${body}</div><script id="colabb-public-page" type="application/json" nonce="${nonce}" data-path="${e(startPath)}">${json(payload)}</script>`,
+      )
+      .replace("<!--public-feed-->", () => opening
+        ? opening.html + (opening.seed ? `<script type="application/json" nonce="${nonce}" id="public-feed-data">${opening.seed}</script>` : "")
+        : "");
     const csp = String(res.getHeader("Content-Security-Policy") || "");
     res.set(
       "Content-Security-Policy",
