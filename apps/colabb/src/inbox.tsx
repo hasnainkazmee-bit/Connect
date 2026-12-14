@@ -5,6 +5,7 @@ import {
   BriefcaseBusiness,
   Building2,
   MessageSquare,
+  PencilLine,
   Search,
 } from "lucide-react";
 import { api } from "./api";
@@ -35,7 +36,7 @@ type Row = {
   url: string;
 };
 export function InboxHome() {
-  const { company, session, signIn, revision } = useApp();
+  const { company, session, signIn, revision, admin } = useApp();
   const [query, setQuery] = useState(""),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all"),
@@ -91,8 +92,11 @@ export function InboxHome() {
               ],
         );
         setMore(work.value.hasMore);
+      } else {
+        if (page === 1) setJobs([]);
+        setMore(false);
       }
-      if (companies.status === "fulfilled") setNetwork(companies.value);
+      setNetwork(companies.status === "fulfilled" ? companies.value : null);
       if (work.status === "rejected" || companies.status === "rejected")
         setError(
           "Some conversations couldn’t load. Your other messages are still available.",
@@ -115,21 +119,27 @@ export function InboxHome() {
   if (!session.user)
     return (
       <section className="inbox-home">
-        <h1>Your conversations</h1>
-        <p>Sign in to see messages and job discussions.</p>
-        <button className="button primary" onClick={() => signIn("/inbox")}>
-          Sign in
-        </button>
+        <div className="inbox-home-panel inbox-home-empty">
+          <MessageSquare size={28} />
+          <h1>Your conversations</h1>
+          <p>Sign in to see messages and job discussions.</p>
+          <button className="button primary" onClick={() => signIn("/inbox")}>
+            Sign in
+          </button>
+        </div>
       </section>
     );
   if (!company)
     return (
       <section className="inbox-home">
-        <h1>Join your company’s conversations</h1>
-        <p>Find your team to receive messages and discuss work.</p>
-        <Link className="button primary" to="/join-company">
-          Find or join your company <ArrowRight size={16} />
-        </Link>
+        <div className="inbox-home-panel inbox-home-empty">
+          <MessageSquare size={28} />
+          <h1>Join your company’s conversations</h1>
+          <p>Find your team to receive messages and discuss work.</p>
+          <Link className="button primary" to="/join-company">
+            Find or join your company <ArrowRight size={16} />
+          </Link>
+        </div>
       </section>
     );
   const rows: Row[] = [
@@ -196,9 +206,15 @@ export function InboxHome() {
           <h1>Inbox</h1>
           <p>Company messages and job conversations, together.</p>
         </div>
-        <Link className="button" to="/providers">
-          New conversation <ArrowRight size={16} />
-        </Link>
+        {admin && (
+          <Link
+            className="button"
+            to="/inbox/companies?new=1"
+            state={{ fromInbox: true }}
+          >
+            <PencilLine size={16} /> New conversation
+          </Link>
+        )}
       </header>
       <div className="inbox-home-panel">
         <label className="inbox-global-search">
@@ -206,7 +222,7 @@ export function InboxHome() {
           <input
             type="search"
             aria-label="Search all conversations"
-            placeholder="Search companies, jobs and messages"
+            placeholder="Search conversations"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -223,6 +239,7 @@ export function InboxHome() {
                 aria-pressed={filter === value}
                 onClick={() => {
                   setFilter(value);
+                  if (value === "requests") setKind("all");
                   setPage(1);
                 }}
               >
@@ -230,14 +247,16 @@ export function InboxHome() {
               </button>
             ))}
           </div>
-          <label>
-            <span className="sr-only">Conversation type</span>
-            <select value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="all">All conversations</option>
-              <option value="job">Jobs</option>
-              <option value="company">Companies</option>
-            </select>
-          </label>
+          {filter !== "requests" && (
+            <label>
+              <span className="sr-only">Conversation type</span>
+              <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                <option value="all">All conversations</option>
+                <option value="job">Jobs</option>
+                <option value="company">Companies</option>
+              </select>
+            </label>
+          )}
         </div>
         {error && (
           <p className="inbox-home-error" role="alert">
@@ -284,8 +303,8 @@ export function InboxHome() {
               <ArrowRight size={16} />
             </Link>
           ))}
-          {!rows.length && (
-            <div className="inbox-home-empty">
+          {!rows.length && !error && (
+            <div className="inbox-home-empty" role="status">
               <MessageSquare size={28} />
               <h2>
                 {loading
@@ -294,13 +313,39 @@ export function InboxHome() {
                     ? "No matching conversations"
                     : filter === "unread"
                       ? "You’re all caught up"
-                      : "Your conversations start here"}
+                      : filter === "requests"
+                        ? "No message requests"
+                        : kind === "job"
+                          ? "No job conversations yet"
+                          : kind === "company"
+                            ? "No company messages yet"
+                            : "Your conversations start here"}
               </h2>
-              <p>
-                {search
-                  ? "Try a company name, job title or phrase."
-                  : "Messages and work discussions will appear here as you connect with companies."}
-              </p>
+              {!loading && (
+                <p>
+                  {search
+                    ? "Try a company name, job title or phrase."
+                    : filter === "requests"
+                      ? "New requests from other companies will appear here."
+                      : filter === "unread"
+                        ? "You have no unread messages."
+                        : "Company messages and job discussions will appear here."}
+                </p>
+              )}
+              {!loading && (search || filter !== "all" || kind !== "all") && (
+                <button
+                  className="button"
+                  onClick={() => {
+                    setQuery("");
+                    setSearch("");
+                    setFilter("all");
+                    setKind("all");
+                    setPage(1);
+                  }}
+                >
+                  Show all conversations
+                </button>
+              )}
             </div>
           )}
         </div>

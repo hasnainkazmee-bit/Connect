@@ -94,6 +94,18 @@ test("One inbox searches historical company messages and job threads without exp
         path: test.info().outputPath(`unified-inbox-${width}.png`),
       });
     }
+    await page.getByRole("link", { name: "New conversation" }).click();
+    await expect(page.getByLabel("Find a company to message")).toBeFocused();
+    await page
+      .getByRole("link", { name: "Back to inbox", exact: true })
+      .click();
+    await page.getByLabel("Conversation type").selectOption("job");
+    await page.getByRole("button", { name: "Requests", exact: true }).click();
+    await expect(
+      page.getByText("No message requests", { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Show all conversations" }).click();
+    await expect(page.locator(".inbox-unified-row")).toHaveCount(2);
     await page.getByLabel("Search all conversations").fill("archived needle");
     await expect(page.locator(".inbox-unified-row")).toHaveCount(1);
     await expect(page.locator(".inbox-unified-row")).toContainText(
@@ -114,6 +126,7 @@ test("One inbox searches historical company messages and job threads without exp
     );
     await page.getByLabel("Search all conversations").fill("");
     await expect(page.getByRole("alert")).toContainText("Some conversations");
+    await expect(page.locator(".inbox-unified-row")).toHaveCount(1);
     await expect(
       page
         .locator(".inbox-unified-row")

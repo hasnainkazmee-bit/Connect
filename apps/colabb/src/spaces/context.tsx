@@ -322,12 +322,15 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
       }
     }
   }
+  const blockedMessage =
+    "Your browser blocked audio. Try the sound button again.";
   async function enableAudio() {
     try {
       await room.current?.startAudio();
       setAudioBlocked(false);
+      setError((message) => (message === blockedMessage ? "" : message));
     } catch {
-      setError("Your browser blocked audio. Try the sound button again.");
+      setError(blockedMessage);
     }
   }
   async function toggleSound() {
@@ -431,6 +434,11 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
       <div ref={audio} className="sp-audio-elements" aria-hidden="true" />
       {(current || connecting) && !inRoom && !alongside && (
         <aside className="sp-mini" aria-label="Live Space player">
+          {error && (
+            <p role="alert" className="sp-error">
+              {error}
+            </p>
+          )}
           <span className="sp-mini-mark">
             {connecting ? (
               <LoaderCircle className="sp-spin" size={20} />
@@ -445,29 +453,32 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
             <small>
               {connecting
                 ? "CONNECTING"
-                : current?.me?.role !== "listener"
-                  ? muted
-                    ? "UNMUTE"
-                    : "MUTE"
-                  : "LISTENING"}
+                : current?.is_host
+                  ? "HOSTING"
+                  : current?.me?.role === "listener"
+                    ? "LISTENING"
+                    : "ON STAGE"}
             </small>
             <strong>{current?.title || "Opening your Space"}</strong>
           </Link>
-          {audioBlocked ? (
+          {audioBlocked && (
             <button
+              className="sp-enable-audio"
               onClick={() => void enableAudio()}
               aria-label="Enable Space audio"
+              title="Enable Space audio"
             >
               <Volume2 size={20} />
             </button>
-          ) : current?.me && current.me.role !== "listener" ? (
+          )}
+          {current?.me && current.me.role !== "listener" && (
             <MicrophoneButton
               compact
               muted={muted}
               busy={micBusy}
               onToggle={() => void toggleMic()}
             />
-          ) : null}
+          )}
           <button
             aria-label="Expand Space"
             title="Open Space"

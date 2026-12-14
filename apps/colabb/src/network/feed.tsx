@@ -562,8 +562,8 @@ export function NetworkFeed({
             {bootstrap.viewer.id && (
               <CompanyLogo company={bootstrap.viewer.company} />
             )}
-            <button onClick={onCompose}>
-              Share an update, ask a question…
+            <button onClick={onCompose} aria-label="Share an update, ask a question…">
+              Share an update<span className="nw-prompt-question">, ask a question</span>…
             </button>
             <button
               className="nw-icon"

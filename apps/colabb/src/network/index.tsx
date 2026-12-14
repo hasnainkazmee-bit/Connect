@@ -1,4 +1,5 @@
 import { GetVerifiedLink } from "../get-verified-link";
+import { SectionNav } from "../section-nav";
 import { useSpaces } from "../spaces/context";
 import { companyPostRoute } from "../../../api/src/shared/content-paths";
 import { CompanyRecommendationsProvider } from "./recommendations";
@@ -461,9 +462,11 @@ export function NetworkPage() {
       </div>
     );
   const isFeed = path === "/" || parts[0] === "saved";
+  const mobileItems = [...navItems];
+  if (spaces.enabled) mobileItems.splice(2, 0, { to: "/spaces", label: "Spaces", icon: AudioLines });
   const mobileNavigation = (
-    <nav className="nw-mobile-tabs" aria-label="Network sections">
-      {navItems.map(({ to, label, icon: Icon, count }) => (
+    <SectionNav className="nw-mobile-tabs" label="Network sections" active={path}>
+      {mobileItems.map(({ to, label, icon: Icon, count }) => (
         <button
           key={to}
           aria-current={active(to) ? "page" : undefined}
@@ -474,16 +477,7 @@ export function NetworkPage() {
           {!!count && <small>{count}</small>}
         </button>
       ))}
-      {spaces.enabled && (
-        <button
-          aria-current={parts[0] === "spaces" ? "page" : undefined}
-          onClick={() => go("/spaces")}
-        >
-          <AudioLines size={16} />
-          Spaces
-        </button>
-      )}
-    </nav>
+    </SectionNav>
   );
   return (
     <CompanyRecommendationsProvider

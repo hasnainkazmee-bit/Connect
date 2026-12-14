@@ -39,13 +39,15 @@
   padding: 14px 20px;
   border-bottom: 1px solid var(--line);
 }
-.inbox-global-search input {
+.inbox-home .inbox-home-panel .inbox-global-search input[type="search"] {
   border: 0;
   background: transparent;
   min-width: 0;
   flex: 1;
   padding: 8px 0;
   outline: none;
+  box-shadow: none;
+  font-size: 16px;
 }
 .inbox-global-search:focus-within {
   box-shadow: inset 0 0 0 2px #bcc5ca;
@@ -63,6 +65,7 @@
   gap: 5px;
 }
 .inbox-home-controls button {
+  min-height: 40px;
   padding: 8px 10px;
   background: transparent;
   border-radius: 6px;
@@ -108,6 +111,12 @@
   align-items: center;
   font-size: 14px;
 }
+.inbox-row-title strong, .inbox-eyebrow {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .inbox-row-title time {
   font-size: 11px;
   color: var(--muted);
@@ -149,7 +158,7 @@
   text-align: center;
   padding: 50px 20px;
 }
-.inbox-home-empty svg {
+.inbox-home-empty > svg {
   color: #71818b;
 }
 .inbox-home-empty h2 {
@@ -158,6 +167,7 @@
 .inbox-home-empty p {
   font-size: 13px;
   color: var(--muted);
+  margin: 8px auto 20px;
 }
 .inbox-home-error {
   font-size: 13px;
@@ -184,12 +194,16 @@
     font-size: 27px;
   }
   .inbox-home > header > .button {
-    font-size: 11px;
-    padding: 9px;
-  }
-  .inbox-home header p {
-    max-width: 220px;
+    flex: none;
     font-size: 12px;
+    padding: 9px 10px;
+    min-height: 44px;
+  }
+  .inbox-home > header > div { min-width: 0; }
+  .inbox-home-panel.inbox-home-empty { padding: 36px 16px; }
+  .inbox-home-panel.inbox-home-empty h1 { font-size: 22px; }
+  .inbox-home header p {
+    display: none;
   }
   .inbox-global-search {
     padding: 8px 13px;
@@ -197,10 +211,11 @@
   .inbox-home-controls {
     padding: 8px;
     gap: 5px;
+    flex-wrap: wrap;
   }
   .inbox-home-controls select {
-    max-width: 130px;
-    font-size: 11px;
+    max-width: 165px;
+    font-size: 13px;
   }
   .inbox-unified-row {
     padding: 14px 12px;
@@ -216,4 +231,9 @@
   .inbox-row-title {
     font-size: 13px;
   }
+}
+@media (max-width: 440px) {
+  .inbox-home-controls > div, .inbox-home-controls label { width: 100%; }
+  .inbox-home-controls button { flex: 1; min-height: 44px; }
+  .inbox-home-controls select { width: 100%; max-width: none; min-height: 44px; }
 }

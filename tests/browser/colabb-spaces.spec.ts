@@ -135,9 +135,8 @@ for (const size of [
         .boundingBox();
       expect(heading!.y).toBeLessThan(250);
       await expect(host.locator(".sp-speaking-status")).toHaveText("Unmute");
-      await host
-        .getByRole("button", { name: "Unmute microphone", exact: true })
-        .click();
+      // Tapping the label itself must toggle audio, just like the icon.
+      await host.getByText("Unmute", { exact: true }).click();
       await expect(
         host.getByRole("button", { name: "Mute microphone", exact: true }),
       ).toBeVisible();
@@ -187,11 +186,9 @@ for (const size of [
       await expect(
         listener.locator(".sp-audio-elements audio").first(),
       ).toHaveJSProperty("muted", false);
-      await listener
-        .getByRole("button", { name: "Request to speak", exact: true })
-        .click();
+      await listener.getByText("Request to speak", { exact: true }).click();
       await expect(listener.locator(".sp-speaking-status")).toHaveText(
-        "Request sent",
+        "Cancel request",
       );
       await listener
         .getByRole("button", { name: "Cancel request to speak", exact: true })
@@ -288,9 +285,7 @@ for (const size of [
       await listener
         .getByRole("button", { name: "Unmute microphone", exact: true })
         .click();
-      await expect(listener.locator(".sp-speaking-status")).toHaveText(
-        "Mute",
-      );
+      await expect(listener.locator(".sp-speaking-status")).toHaveText("Mute");
       await listener
         .getByRole("button", { name: "Mute microphone", exact: true })
         .click();
@@ -426,14 +421,18 @@ for (const size of [
         .getByRole("button", { name: "Mute microphone", exact: true })
         .click();
       await expect(mini.getByText("UNMUTE", { exact: true })).toBeVisible();
-      await mini
-        .getByRole("button", { name: "Unmute microphone", exact: true })
-        .click();
+      await mini.getByText("UNMUTE", { exact: true }).click();
       await expect(mini.getByText("MUTE", { exact: true })).toBeVisible();
+      await expect(host).toHaveURL(/\/providers$/);
       await host
         .getByRole("button", { name: "Expand Space", exact: true })
         .click();
       await host.getByRole("button", { name: "People", exact: true }).click();
+      await host.getByLabel("Manage Jamie Chen").click();
+      await host.keyboard.press("Escape");
+      await expect(
+        host.getByRole("button", { name: "Move to audience", exact: true }),
+      ).toBeHidden();
       await host.getByLabel("Manage Jamie Chen").click();
       await host
         .getByRole("button", { name: "Move to audience", exact: true })

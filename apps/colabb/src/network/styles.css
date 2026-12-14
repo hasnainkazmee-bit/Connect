@@ -675,8 +675,9 @@ body.nw-enabled:not(:has(.app-route-container[hidden])) .app-route-container {
   line-height: 1.6;
 }
 .nw-composer-prompt > .nw-icon {
-  width: 24px;
-  min-width: 24px;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
 }
 .nw-post {
@@ -1897,9 +1898,6 @@ body.nw-enabled:not(:has(.app-route-container[hidden])) .app-route-container {
   .nw-composer-prompt > .nw-logo {
     width: 34px !important;
     height: 34px !important;
-  }
-  .nw-composer-prompt > .nw-icon {
-    display: none;
   }
   .nw-post-detail h1 {
     font-size: 24px;

@@ -1,10 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   Bookmark,
   BriefcaseBusiness,
   CalendarDays,
+  ChevronDown,
   Clock3,
   MapPin,
   Search,
@@ -18,6 +20,11 @@ import { OnColabbMark } from "../on-colabb-mark";
 import type { Company } from "../types";
 import "./work-approved.css";
 
+const arrangements = [
+  ["onsite", "On site"],
+  ["remote", "Remote"],
+  ["hybrid", "Hybrid"],
+];
 const trades = [
   ["installation", "Solar installation"],
   ["crew", "Installation crews"],
@@ -87,6 +94,11 @@ export function FindWork() {
     [saving, setSaving] = useState<string[]>([]);
   const page = Math.max(1, Number(params.get("page")) || 1);
   const trade = params.get("trade") || "";
+  const [selectedTrade, setSelectedTrade] = useState(trade);
+  const [showSamples, setShowSamples] = useState(sample);
+  useEffect(() => setSelectedTrade(trade), [trade]);
+  useEffect(() => setShowSamples(sample), [sample]);
+  const filterButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     setQ(params.get("q") || "");
     setLocation(params.get("location") || "");
@@ -125,25 +137,40 @@ export function FindWork() {
       });
     return () => c.abort();
   }, [params, collection, sample, company?.id, revision, retry]);
-  function change(key: string, value: string) {
+  function searchParams() {
     const next = new URLSearchParams(params);
+    if (collection === "all") {
+      for (const [key, value] of [
+        ["q", q.trim()],
+        ["location", location.trim()],
+      ]) {
+        value ? next.set(key, value) : next.delete(key);
+      }
+    }
+    return next;
+  }
+  function change(key: string, value: string) {
+    const next = searchParams();
+    const edited =
+      next.get("q") !== params.get("q") ||
+      next.get("location") !== params.get("location");
     value ? next.set(key, value) : next.delete(key);
-    if (key !== "page") next.delete("page");
+    if (key !== "page" || edited) next.delete("page");
     setParams(next);
   }
   function search(e: FormEvent) {
     e.preventDefault();
-    const next = new URLSearchParams(params);
-    for (const [k, v] of [
-      ["q", q.trim()],
-      ["location", location.trim()],
-    ])
-      v ? next.set(k, v) : next.delete(k);
+    const next = searchParams();
     next.delete("page");
+    setFilters(false);
     setParams(next);
   }
   function clear() {
-    const next = new URLSearchParams({ sample: String(sample) });
+    setQ("");
+    setLocation("");
+    const next = new URLSearchParams();
+    if (params.has("sample")) next.set("sample", String(sample));
+    if (params.has("sort")) next.set("sort", params.get("sort")!);
     if (collection !== "all") next.set("collection", collection);
     setParams(next);
   }
@@ -201,7 +228,9 @@ export function FindWork() {
               key={key}
               aria-current={collection === key ? "page" : undefined}
               onClick={() => {
-                const next = new URLSearchParams({ sample: String(sample) });
+                const next = new URLSearchParams();
+                if (params.has("sample")) next.set("sample", String(sample));
+                setFilters(false);
                 if (key !== "all") next.set("collection", key);
                 setParams(next);
               }}
@@ -231,6 +260,7 @@ export function FindWork() {
             <MapPin size={20} />
             <input
               aria-label="Search job location"
+              type="search"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="City or state"
@@ -247,13 +277,16 @@ export function FindWork() {
         <aside className={`aw-card aw-filters ${filters ? "is-open" : ""}`}>
           <button
             className="aw-mobile-filters"
+            ref={filterButton}
+            aria-controls="work-filters"
             aria-expanded={filters}
             onClick={() => setFilters((v) => !v)}
           >
             <SlidersHorizontal size={18} />
             Narrow your search
+            <ChevronDown size={18} aria-hidden="true" />
           </button>
-          <div className="aw-filter-body">
+          <div className="aw-filter-body" id="work-filters">
             {collection === "all" ? (
               <>
                 <h2>Narrow your search</h2>
@@ -264,8 +297,12 @@ export function FindWork() {
                       <input
                         type="radio"
                         name="job-trade"
-                        checked={trade === key}
-                        onChange={() => change("trade", key)}
+                        checked={selectedTrade === key}
+                        onChange={() => {
+                          // Check immediately, even while the router is transitioning.
+                          flushSync(() => setSelectedTrade(key));
+                          change("trade", key);
+                        }}
                       />
                       <span>{label}</span>
                     </label>
@@ -279,9 +316,11 @@ export function FindWork() {
                       onChange={(e) => change("arrangement", e.target.value)}
                     >
                       <option value="">Any arrangement</option>
-                      <option value="onsite">On site</option>
-                      <option value="remote">Remote</option>
-                      <option value="hybrid">Hybrid</option>
+                      {arrangements.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
                     </select>
                   </label>
                   <label className="aw-field">
@@ -293,17 +332,33 @@ export function FindWork() {
                     />
                   </label>
                 </div>
-                <button className="aw-text-link" onClick={clear}>
-                  Clear filters <X size={15} />
-                </button>
+                {(hasFilters || q || location) && (
+                  <button className="aw-text-link" onClick={clear}>
+                    Clear filters <X size={15} />
+                  </button>
+                )}
                 <label className="aw-choice aw-demo-choice">
                   <input
                     type="checkbox"
-                    checked={sample}
-                    onChange={(e) => change("sample", String(e.target.checked))}
+                    checked={showSamples}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      flushSync(() => setShowSamples(checked));
+                      change("sample", String(checked));
+                    }}
                   />
                   Show demo jobs
                 </label>
+                <button
+                  className="aw-button aw-primary aw-show-results"
+                  onClick={() => {
+                    setFilters(false);
+                    filterButton.current?.focus({ preventScroll: true });
+                    filterButton.current?.scrollIntoView({ block: "center" });
+                  }}
+                >
+                  Show results <ArrowRight size={16} />
+                </button>
               </>
             ) : (
               <>
@@ -333,6 +388,10 @@ export function FindWork() {
                 <Link className="aw-text-link" to="/settings/profile/services">
                   Edit services <ArrowRight size={15} />
                 </Link>
+              ) : session.user ? (
+                <Link className="aw-text-link" to="/join-company">
+                  Find or join your company <ArrowRight size={15} />
+                </Link>
               ) : (
                 <button className="aw-text-link" onClick={signIn}>
                   Sign in <ArrowRight size={15} />
@@ -350,7 +409,9 @@ export function FindWork() {
             <h2 aria-live="polite">
               {loading
                 ? "Finding jobs…"
-                : `${jobs.length} ${collection === "saved" ? "saved " : ""}${jobs.length === 1 ? "job" : "jobs"}${more || page > 1 ? " on this page" : ""}`}
+                : error
+                  ? "Job results"
+                  : `${jobs.length} ${collection === "saved" ? "saved " : ""}${jobs.length === 1 ? "job" : "jobs"}${more || page > 1 ? " on this page" : ""}`}
             </h2>
             {collection === "all" && (
               <select
@@ -372,6 +433,11 @@ export function FindWork() {
                   params.get("q"),
                   params.get("location"),
                   trades.find(([key]) => key === trade)?.[1],
+                  arrangements.find(
+                    ([key]) => key === params.get("arrangement"),
+                  )?.[1],
+                  params.get("start") &&
+                    "Starts by " + date(params.get("start") + "T00:00:00"),
                 ]
                   .filter(Boolean)
                   .join(" · ") || "Filters applied"}
@@ -509,32 +575,52 @@ export function FindWork() {
                   ? "No saved jobs yet."
                   : collection === "drafts"
                     ? "No unfinished proposals."
-                    : "No jobs match this search yet."}
+                    : hasFilters
+                      ? "No jobs match your filters."
+                      : "No open jobs right now."}
               </h2>
               <p>
                 {collection !== "all" && !company
-                  ? "Sign in with your company to keep saved jobs and proposal drafts together."
+                  ? session.user
+                    ? "Join your company to save jobs and start proposals."
+                    : "Sign in with your company to keep saved jobs and proposal drafts together."
                   : collection === "saved"
                     ? "Save a job while browsing to come back to it later."
                     : collection === "drafts"
                       ? "Start a proposal from a job, then save your draft to continue later."
-                      : "Try a broader area or a different type of work."}
+                      : hasFilters
+                        ? "Try a broader area or a different type of work."
+                        : "Find companies in your area and follow their project updates."}
               </p>
               {collection !== "all" && !company ? (
-                <button className="aw-button aw-primary" onClick={signIn}>
-                  Sign in
-                </button>
+                session.user ? (
+                  <Link className="aw-button aw-primary" to="/join-company">
+                    Find or join your company
+                  </Link>
+                ) : (
+                  <button className="aw-button aw-primary" onClick={signIn}>
+                    Sign in
+                  </button>
+                )
+              ) : collection === "all" && !hasFilters ? (
+                <Link className="aw-button" to="/providers">
+                  Find companies <ArrowRight size={16} />
+                </Link>
               ) : (
                 <button
                   className="aw-button"
-                  onClick={() => setParams({ sample: String(sample) })}
+                  onClick={
+                    hasFilters
+                      ? clear
+                      : () => setParams(sample ? { sample: "true" } : {})
+                  }
                 >
                   {hasFilters ? "Clear filters" : "Browse jobs"}
                 </button>
               )}
             </div>
           )}
-          {(more || page > 1) && (
+          {!loading && !error && (more || page > 1) && (
             <nav className="aw-pagination" aria-label="Job pages">
               <button
                 className="aw-button"

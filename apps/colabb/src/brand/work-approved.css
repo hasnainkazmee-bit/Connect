@@ -280,11 +280,12 @@
   border-color: #9ba6ac;
   box-shadow: 0 0 0 3px #18242c0c;
 }
-.approved-work .aw-search input:not([type="checkbox"]),
+.approved-work.aw-find-work .aw-search > label input[type="search"],
 .approved-work .aw-search-box input:not([type="checkbox"]) {
   background: transparent;
   border: 0;
-  padding-left: 3px;
+  padding-inline: 0;
+  min-width: 0;
   box-shadow: none;
   outline: none;
   font-size: 15px;
@@ -363,6 +364,7 @@
 .approved-work .aw-filter-body > p {
   font-size: 13px;
 }
+.approved-work .aw-button.aw-show-results,
 .approved-work .aw-mobile-filters {
   display: none;
 }
@@ -1242,8 +1244,8 @@
   .approved-work .aw-search > label {
     padding: 0 12px;
   }
-  .approved-work .aw-search input:not([type="checkbox"]) {
-    font-size: 14px;
+  .approved-work.aw-find-work .aw-search > label input[type="search"] {
+    font-size: 16px;
   }
   .approved-work .aw-browse-grid {
     grid-template-columns: 1fr;
@@ -1269,6 +1271,10 @@
     display: none;
     padding: 0 20px 20px;
   }
+  .approved-work .aw-mobile-filters svg:last-child { margin-left: auto; }
+  .approved-work .aw-mobile-filters[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+  .approved-work .aw-button.aw-show-results { display: flex; width: 100%; margin-top: 16px; }
+  .approved-work .aw-filter-body .aw-filter-help { display: none; }
   .approved-work .aw-filters.is-open .aw-filter-body {
     display: block;
   }
@@ -1277,6 +1283,8 @@
   }
   .approved-work .aw-choice {
     font-size: 14px;
+    min-height: 44px;
+    margin: 0;
   }
   .approved-work .aw-collection-grid > .aw-filters {
     display: none;
@@ -1483,16 +1491,12 @@
   .approved-work .aw-tabs > button {
     font-size: 12px;
   }
-  .approved-work .aw-tabs-line {
-    flex-wrap: wrap;
-    gap: 0;
-  }
-  .approved-work .aw-tabs-line .aw-tabs {
-    flex: 1 1 100%;
-  }
-  .approved-work .aw-tabs-line .aw-rfp-link {
-    margin: 5px 0 8px;
-  }
+  .approved-work .aw-tabs-line { gap: 8px; }
+  .approved-work .aw-tabs-line .aw-tabs { gap: 12px; }
+  .approved-work .aw-tabs-line .aw-tabs svg { display: none; }
+  .approved-work .aw-tabs-line .aw-rfp-link { white-space: nowrap; min-height: 44px; }
+  .approved-work .aw-tabs-line .aw-rfp-link svg { display: none; }
+  .approved-work .aw-search { grid-template-columns: minmax(0, 1fr) auto; }
   .approved-work .aw-job-title {
     font-size: 22px;
   }

@@ -175,6 +175,15 @@ body:has(.social-app-header) {
 .social-mobile-nav {
   display: none;
 }
+nav[data-clipped-left] { --fade-start: 18px; }
+nav[data-clipped-right] { --fade-end: 18px; }
+nav:is([data-clipped-left], [data-clipped-right]) {
+  mask-image: linear-gradient(to right, transparent, black var(--fade-start, 0px),
+    black calc(100% - var(--fade-end, 0px)), transparent);
+}
+nav:is(.nw-mobile-tabs, .pp-tabs) > :focus-visible {
+  outline-offset: -3px;
+}
 .mk-header .mk-nav {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
@@ -283,7 +292,8 @@ body:has(.social-app-header) {
     gap: 5px;
     min-width: 0;
     flex: 1;
-    font-size: 9px;
+    font-size: clamp(10px, 2.8vw, 11px);
+    font-weight: 600;
     color: var(--muted);
     position: relative;
   }
@@ -298,6 +308,7 @@ body:has(.social-app-header) {
   }
   .social-mobile-nav a.active {
     color: var(--ink);
+    font-weight: 800;
   }
   .social-mobile-nav a.active:before {
     content: "";
@@ -339,6 +350,14 @@ body:has(.social-app-header) {
   .social-header-actions {
     gap: 6px;
     flex-shrink: 0;
+  }
+  .social-header-actions .header-sign-in {
+    min-height: 42px;
+    padding: 9px 14px;
+    font-size: 12px;
+  }
+  .social-header-actions .social-post-job {
+    min-height: 42px;
   }
   .social-account-button > svg {
     display: none;

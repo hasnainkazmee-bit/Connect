@@ -52,6 +52,21 @@ function RoomPerson({
   onAction: (command: string) => void;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    const element = menu.current;
+    if (!menuOpen || !element) return;
+    const dismiss = (event: Event) => {
+      if (event.target instanceof Node && !element.contains(event.target))
+        element.open = false;
+    };
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [menuOpen, manageable]);
   const invited = hasSpeakerInvite(p);
   function choose(command: string) {
     if (menu.current) menu.current.open = false;
@@ -68,7 +83,17 @@ function RoomPerson({
       </div>
       {manageable && (
         <>
-          <details className="sp-person-menu" ref={menu}>
+          <details
+            className="sp-person-menu"
+            ref={menu}
+            onToggle={(event) => setMenuOpen(event.currentTarget.open)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !event.currentTarget.open) return;
+              event.preventDefault();
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }}
+          >
             <summary aria-label={`Manage ${p.person.name}`}>
               <MoreHorizontal size={19} />
             </summary>
@@ -160,6 +185,11 @@ export function SpaceRoom({
     [pinPath, setPinPath] = useState(""),
     [copied, setCopied] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
   const joined = audio.current?.id === id;
   const s = joined ? audio.current : data;
   function openPanel(next: "questions" | "people") {
@@ -766,48 +796,44 @@ export function SpaceRoom({
               </button>
             ) : (
               <>
-                <div
-                  className={`sp-speaking-control${onStage && !audio.muted ? " is-live" : ""}${me?.hand_raised_at && !invited ? " is-requested" : ""}`}
-                >
-                  {onStage ? (
-                    <MicrophoneButton
-                      muted={audio.muted}
-                      busy={audio.micBusy}
-                      onToggle={() => void audio.toggleMic()}
-                    />
-                  ) : !invited ? (
-                    <button
-                      className={`sp-icon sp-request-button${me?.hand_raised_at ? " is-requested" : ""}`}
-                      disabled={busy}
-                      aria-label={
-                        me?.hand_raised_at
-                          ? "Cancel request to speak"
-                          : "Request to speak"
-                      }
-                      title={
-                        me?.hand_raised_at
-                          ? "Cancel request"
-                          : "Request to speak"
-                      }
-                      onClick={() =>
-                        void action("/hand", { raised: !me?.hand_raised_at })
-                      }
-                    >
-                      <Hand size={21} />
-                    </button>
-                  ) : (
+                {onStage ? (
+                  <MicrophoneButton
+                    muted={audio.muted}
+                    busy={audio.micBusy}
+                    onToggle={() => void audio.toggleMic()}
+                  />
+                ) : !invited ? (
+                  <button
+                    className={`sp-speaking-control sp-request-button${me?.hand_raised_at ? " is-requested" : ""}`}
+                    disabled={busy}
+                    aria-label={
+                      me?.hand_raised_at
+                        ? "Cancel request to speak"
+                        : "Request to speak"
+                    }
+                    aria-pressed={!!me?.hand_raised_at}
+                    title={
+                      me?.hand_raised_at
+                        ? "Cancel request to speak"
+                        : "Request to speak"
+                    }
+                    onClick={() =>
+                      void action("/hand", { raised: !me?.hand_raised_at })
+                    }
+                  >
+                    <Hand size={19} />
+                    <span className="sp-speaking-status">
+                      {me?.hand_raised_at
+                        ? "Cancel request"
+                        : "Request to speak"}
+                    </span>
+                  </button>
+                ) : (
+                  <span className="sp-speaking-control">
                     <Headphones size={18} />
-                  )}
-                  <span className="sp-speaking-status" role="status">
-                    {onStage
-                      ? audio.muted
-                        ? "Unmute"
-                        : "Mute"
-                      : me?.hand_raised_at && !invited
-                        ? "Request sent"
-                        : "Listening"}
+                    <span className="sp-speaking-status">Listening</span>
                   </span>
-                </div>
+                )}
                 <button
                   className="sp-icon sp-control-people"
                   onClick={() =>
@@ -881,6 +907,7 @@ export function SpaceRoom({
                   title="Leave Space"
                 >
                   <LogOut size={20} />
+                  <span>Leave</span>
                 </button>
               )
             )}

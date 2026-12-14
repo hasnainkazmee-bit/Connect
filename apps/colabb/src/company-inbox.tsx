@@ -7,7 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -333,7 +333,7 @@ function CompanyInboxWorkspace({ company }: { company: Company }) {
             <input
               type="search"
               aria-label="Search company conversations"
-              placeholder="Company or job"
+              placeholder="Company or message"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -464,6 +464,7 @@ function CompanyInboxWorkspace({ company }: { company: Company }) {
 }
 
 function FindRecipient() {
+  const fromInbox = useLocation().state?.fromInbox;
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -484,8 +485,8 @@ function FindRecipient() {
       <header className="cmi-pane-heading">
         <Link
           className="cmi-icon"
-          to="/inbox/companies"
-          aria-label="Back to company inbox"
+          to={fromInbox ? "/inbox" : "/inbox/companies"}
+          aria-label={fromInbox ? "Back to inbox" : "Back to company inbox"}
         >
           <ArrowLeft size={20} />
         </Link>
@@ -501,7 +502,7 @@ function FindRecipient() {
             autoFocus
             type="search"
             aria-label="Find a company to message"
-            placeholder="Company name, service or location"
+            placeholder="Find a company"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

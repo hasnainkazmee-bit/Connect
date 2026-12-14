@@ -42,11 +42,12 @@
 .rfp-search-row select {
   background: #fff;
 }
-.rfp-result-count {
+.rfp-directory .rfp-result-count {
   font-size: 13px;
   color: #687076;
   margin: 20px 0 12px;
 }
+.rfp-directory .rfp-list:empty { margin-top: 16px; }
 .rfp-list {
   display: grid;
   gap: 18px;

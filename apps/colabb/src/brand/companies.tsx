@@ -1,9 +1,10 @@
 import { ReferralBadge } from "../referral-badge";
 import { OnColabbMark } from "../on-colabb-mark";
 import { flushSync } from "react-dom";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Link,
+  useLocation,
   useSearchParams,
   useParams,
   useNavigate,
@@ -12,7 +13,7 @@ import { api } from "../api";
 import { companyTypes } from "../../../api/src/shared/company-types";
 import { useApp } from "../context";
 import { useCompanyFollowing } from "../company-follow";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { Logo } from "../identity";
 import { CertificationBadge, isCompanyCertification, isNabcepPersonnel, NabcepPersonnelBadge } from "../certification-badge";
 import { isReplusEvent, ReplusBadge } from "../company-events";
@@ -63,15 +64,24 @@ const services = [
   ["Permitting", "Permitting", "document"],
   ["Logistics", "Logistics", "equipment"],
 ];
+// One return point for browser Back. Explicit “Back to results” uses router state.
+let lastCompany: { key: string; id: string } | undefined;
+
 export function ColabbCompanies() {
   const { company } = useApp();
   const follows = useCompanyFollowing();
   const { page: routePage } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const restored = useRef<string | null>(null);
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get("q") || "");
   const [area, setArea] = useState(params.get("location") || "");
   const [expanded, setExpanded] = useState(false);
+  const credentialsButton = useRef<HTMLButtonElement>(null);
+  const [credentialSearch, setCredentialSearch] = useState("");
+  const [taxonomyStatus, setTaxonomyStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [taxonomyAttempt, setTaxonomyAttempt] = useState(0);
   const [result, setResult] = useState<{
       providers: Provider[];
       total: number;
@@ -81,6 +91,14 @@ export function ColabbCompanies() {
     [loading, setLoading] = useState(true),
     [retry, setRetry] = useState(0);
   const [credentials, setCredentials] = useState<Credential[]>([]);
+  const matchingCredentials = credentials.filter(c =>
+    (c.label + " " + c.organization).toLowerCase().includes(credentialSearch.trim().toLowerCase()),
+  );
+  function closeCredentials() {
+    setExpanded(false);
+    setCredentialSearch("");
+    credentialsButton.current?.focus();
+  }
   const credentialQuery = params.get("credentials") || "";
   const [selectedCredentials, setSelectedCredentials] = useState(() =>
     credentialQuery.split(",").filter(Boolean),
@@ -93,14 +111,19 @@ export function ColabbCompanies() {
     : !!company?.is_demo;
   useEffect(() => {
     const c = new AbortController();
+    setTaxonomyStatus("loading");
     api<{ directoryCredentials: Credential[] }>(
       "/jobs/provider-taxonomy?sample=" + sample,
       { signal: c.signal },
     )
-      .then((v) => setCredentials(v.directoryCredentials || []))
-      .catch(() => {});
+      .then((v) => {
+        if (c.signal.aborted) return;
+        setCredentials(v.directoryCredentials || []);
+        setTaxonomyStatus("ready");
+      })
+      .catch(() => { if (!c.signal.aborted) setTaxonomyStatus("error"); });
     return () => c.abort();
-  }, [sample]);
+  }, [sample, taxonomyAttempt]);
   useEffect(() => {
     setQ(params.get("q") || "");
     setArea(params.get("location") || "");
@@ -125,6 +148,21 @@ export function ColabbCompanies() {
       });
     return () => c.abort();
   }, [params, sample, retry, routePage]);
+  useEffect(() => {
+    if (loading || !result || error || restored.current === location.key) return;
+    const id = location.state?.returnCompany || (lastCompany?.key === location.key && lastCompany.id);
+    if (!id) return;
+    const link = document.getElementById("directory-company-" + id);
+    if (!link) return;
+    restored.current = location.key;
+    link.scrollIntoView({ block: "center" });
+    link.focus({ preventScroll: true });
+  }, [loading, result, error, location]);
+  function setCredentialFilter(next: string[]) {
+    // Commit the checkbox before the router transition.
+    flushSync(() => setSelectedCredentials(next));
+    filter("credentials", next.join(","));
+  }
   function filter(k: string, v: string) {
     const n = new URLSearchParams(params);
     q.trim() ? n.set("q", q.trim()) : n.delete("q");
@@ -174,7 +212,7 @@ export function ColabbCompanies() {
             maxLength={160}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search companies, services, or locations"
+            placeholder="Search companies"
           />
         </label>
         <button
@@ -193,7 +231,7 @@ export function ColabbCompanies() {
             value={params.get("kind") || ""}
             onChange={(e) => filter("kind", e.target.value)}
           >
-            <option value="">All company types</option>
+            <option value="">Company type</option>
             {companyTypes.map(({ value, label }) => (
               <option key={value} value={value}>{label}</option>
             ))}
@@ -230,38 +268,21 @@ export function ColabbCompanies() {
         <button
           type="button"
           className="company-directory-credential-toggle"
+          ref={credentialsButton}
           aria-expanded={expanded}
           aria-controls="company-filters"
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => expanded ? closeCredentials() : setExpanded(true)}
         >
           Credentials{selectedCredentials.length ? ` (${selectedCredentials.length})` : ""}
           <Icon name="chevron-down" size={16} />
         </button>
-      </div>
-      <div className="company-participation-row">
-        <div role="group" aria-label="Company participation">
-          {[["","All companies"],["managed","On Colabb"],["unclaimed","Directory listings"]].map(([value,label]) => <button key={value} type="button" aria-pressed={(params.get("participation") || "") === value} onClick={()=>filter("participation", value)}>{label}</button>)}
-        </div>
-        <p>Companies on Colabb can receive messages and job invitations. Directory listings include public contact details.</p>
-      </div>
-      <div className="company-results-toolbar">
-        <h2 aria-live="polite">
-          {loading
-            ? "Finding companies…"
-            : `${(result?.total || 0).toLocaleString()} companies`}
-        </h2>
-        <span
-          className="company-sort-note"
-          title="Companies on Colabb and complete company profiles are prioritised."
-        >
-          Most complete profiles first
-        </span>
       </div>
       {expanded && (
         <section
           className="company-extra-filters"
           id="company-filters"
           aria-label="Company filters"
+          onKeyDown={e => { if (e.key === "Escape") closeCredentials(); }}
         >
           <fieldset>
             <legend>Filter by credential</legend>
@@ -269,9 +290,17 @@ export function ColabbCompanies() {
               Match any selected credential. Personnel and product
               qualifications are labelled separately.
             </p>
+            <div className="company-credential-search">
+              <input type="search" autoFocus aria-label="Search credentials" placeholder="Find a credential"
+                value={credentialSearch} onChange={e => setCredentialSearch(e.target.value)} />
+              <button className="cd-button" type="button" onClick={closeCredentials}>Done</button>
+            </div>
             <div className="company-certification-options">
-              {credentials.length ? (
-                credentials.map((c) => (
+              {taxonomyStatus === "loading" ? <p role="status">Loading credentials…</p>
+              : taxonomyStatus === "error" ? (
+                <p role="alert">Couldn’t load credentials. <button type="button" className="pd-quiet" onClick={() => setTaxonomyAttempt(n => n + 1)}>Try again</button></p>
+              ) : matchingCredentials.length ? (
+                matchingCredentials.map((c) => (
                   <label key={c.value}>
                     <input
                       type="checkbox"
@@ -282,10 +311,7 @@ export function ColabbCompanies() {
                           : selectedCredentials.filter(
                               (value) => value !== c.value,
                             );
-                        // Commit the control before route data changes. A router
-                        // transition must not briefly restore its previous check.
-                        flushSync(() => setSelectedCredentials(next));
-                        filter("credentials", next.join(","));
+                        setCredentialFilter(next);
                       }}
                     />
                     <span>
@@ -302,7 +328,7 @@ export function ColabbCompanies() {
                   </label>
                 ))
               ) : (
-                <p>No certifications are available for these companies.</p>
+                <p role="status">{credentialSearch.trim() ? "No matching credentials. Try a shorter name." : "No certifications are available for these companies."}</p>
               )}
             </div>
           </fieldset>
@@ -320,9 +346,39 @@ export function ColabbCompanies() {
           </p>
         </section>
       )}
+      <div className="company-participation-row">
+        <div role="group" aria-label="Company participation">
+          {[["","All companies","All"],["managed","On Colabb","On Colabb"],["unclaimed","Directory listings","Listings"]].map(([value,label,short]) => (
+            <button key={value} type="button" aria-label={label} aria-pressed={(params.get("participation") || "") === value} onClick={() => filter("participation", value)}>
+              <span>{label}</span><span className="company-short-label">{short}</span>
+            </button>
+          ))}
+        </div>
+        {params.get("participation") === "managed" && <p>These companies can receive messages and job invitations on Colabb.</p>}
+        {params.get("participation") === "unclaimed" && <p>These companies haven’t joined Colabb yet. You can still follow them.</p>}
+      </div>
+      <div className="company-results-toolbar">
+        <h2 aria-live="polite">
+          {loading
+            ? "Finding companies…"
+            : error ? "Companies" : result?.total === 1 ? "1 company" : `${(result?.total || 0).toLocaleString()} companies`}
+        </h2>
+        <span
+          className="company-sort-note"
+          title="Companies on Colabb and complete company profiles are prioritised."
+        >
+          Most complete profiles first
+        </span>
+      </div>
       {hasFilters && (
         <div className="company-active-filters">
-          <span>Showing companies that match your search.</span>
+          {selectedCredentials.map(value => {
+            const label = credentials.find(c => c.value === value)?.label;
+            return label && <button type="button" className="company-credential-chip" key={value} aria-label={"Remove " + label}
+              onClick={() => setCredentialFilter(selectedCredentials.filter(item => item !== value))}>
+              {label}<X size={14} />
+            </button>;
+          })}
           <button
             className="pd-quiet"
             onClick={() =>
@@ -389,7 +445,7 @@ export function ColabbCompanies() {
             </button>
           </div>
         )}
-        {result && result.total > 24 && (
+        {!loading && !error && result && result.total > 24 && (
           <nav className="market-pagination" aria-label="Company pages">
             {unfiltered && result.page > 1 ? (
               <Link
@@ -485,6 +541,11 @@ function CompanyCard({
   onFollow: () => void;
 }) {
   const href = profileUrl(c);
+  const location = useLocation();
+  const profileLink = {
+    state: { directoryPath: location.pathname + location.search },
+    onClick: () => { lastCompany = { key: location.key, id: c.id }; },
+  };
   const offerings = distinct(c.services?.length ? c.services : c.trades);
   const areas = distinct(c.service_areas);
   const overview = companyOverview(c.description);
@@ -496,11 +557,11 @@ function CompanyCard({
     <article className="cd-company company-directory-card company-wide-card">
       <div className="company-wide-identity">
         <div className="company-card-identity">
-          <Link className="cd-company-logo" to={href} aria-label={c.name + " profile"}>
+          <Link className="cd-company-logo" to={href} {...profileLink} aria-label={c.name + " profile"}>
             <Logo company={c} />
           </Link>
           <div>
-            <h2><Link to={href}>{c.name}</Link><ReferralBadge tier={c.referral_tier} compact/></h2>
+            <h2><Link id={"directory-company-" + c.id} to={href} {...profileLink}>{c.name}</Link><ReferralBadge tier={c.referral_tier} compact/></h2>
             {c.location && <p><Icon name="location" size={15} />{c.location}</p>}
           </div>
         </div>
@@ -523,7 +584,7 @@ function CompanyCard({
         {!!offerings.length && (
           <div className="company-services-inline">
             {offerings.slice(0, 3).map((service) => <span key={service}>{service}</span>)}
-            {offerings.length > 3 && <Link to={href + "#services"}>+{offerings.length - 3} more</Link>}
+            {offerings.length > 3 && <Link to={href + "#services"} {...profileLink}>+{offerings.length - 3} more</Link>}
           </div>
         )}
         {(Number(c.completed_jobs) > 0 || Number(c.project_count) > 0) && (
@@ -545,7 +606,7 @@ function CompanyCard({
           <div className="company-wide-fact">
             <span>Credential</span>
             {featuredCredential && (isNabcepPersonnel(featuredCredential) || isCompanyCertification(featuredCredential)) ? (
-              <Link className="company-wide-recognition" to={href + "#credentials"}>
+              <Link className="company-wide-recognition" to={href + "#credentials"} {...profileLink}>
                 {isNabcepPersonnel(featuredCredential) ? <NabcepPersonnelBadge /> : <CertificationBadge />}
                 <span>
                   <strong>{featuredCredential.title}</strong>
@@ -553,7 +614,7 @@ function CompanyCard({
                 </span>
               </Link>
             ) : (
-              <Link to={href + "#credentials"}>{featuredCredential.title}</Link>
+              <Link to={href + "#credentials"} {...profileLink}>{featuredCredential.title}</Link>
             )}
           </div>
         ) : null}
@@ -561,7 +622,7 @@ function CompanyCard({
           <div className="company-wide-fact">
             <span>Event</span>
             {isReplusEvent(c.events[0]) ? (
-              <Link className="company-wide-recognition" to={href + "#credentials"}>
+              <Link className="company-wide-recognition" to={href + "#credentials"} {...profileLink}>
                 <ReplusBadge />
                 <span>
                   <strong>RE+ 2026</strong>
@@ -574,7 +635,7 @@ function CompanyCard({
           </div>
         ) : null}
         <div className="company-card-actions">
-          <Link className="cd-button cd-view-company" to={href}>
+          <Link className="cd-button cd-view-company" to={href} {...profileLink}>
             View company <Icon name="arrow-right" size={18} />
           </Link>
           {c.id !== ownCompanyId && (

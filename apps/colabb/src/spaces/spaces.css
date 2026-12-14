@@ -1083,56 +1083,40 @@
   margin: 0 0 10px;
 }
 .sp-speaking-control {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   border: 1px solid #e1e5e8;
   border-radius: 10px;
   min-height: 44px;
-  padding-right: 10px;
+  padding: 0 12px;
   flex-shrink: 0;
 }
-.sp-speaking-status {
-  font-size: 11px;
-  white-space: nowrap;
-  color: #52616b;
-  font-weight: 600;
+.sp-mic-button {
+  min-width: 100px;
 }
-.sp-speaking-control.is-live {
+.sp-speaking-status {
+  font-size: 12px;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.sp-speaking-control.is-live,
+.sp-mini .sp-mic-button.is-live {
   background: #ff6a00;
   border-color: #ff6a00;
-}
-.sp-speaking-control.is-live .sp-speaking-status {
   color: #fff;
 }
 .sp-speaking-control.is-requested {
   background: #fff4ea;
   border-color: #ffe4d0;
+  color: #a74300;
 }
-.sp-speaking-control.is-requested .sp-speaking-status {
-  color: #c65300;
-}
-.sp-mic-button,
-.sp-request-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  min-height: 42px;
-  border: 0;
-  background: transparent;
-  color: #172c38;
-  border-radius: 9px;
-  flex-shrink: 0;
-  padding: 9px;
-}
-.sp-mic-button.is-on {
-  color: #fff;
-  background: #ff6a00;
-}
-.sp-request-button.is-requested {
-  color: #d35900;
+@media (hover: hover) {
+  button.sp-speaking-control:not(:disabled):hover {
+    border-color: #ff8b3d;
+    box-shadow: 0 0 0 2px #ff6a0014;
+  }
 }
 .sp-control-row > .sp-icon {
   border-color: #e1e5e8;
@@ -1152,7 +1136,7 @@
   font-size: 9px;
   border: 1px solid #ffc697;
 }
-.sp-exit-action {
+.sp-control-row .sp-exit-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1169,11 +1153,11 @@
   font-weight: 650;
   flex-shrink: 0;
 }
-.sp-end-action {
+.sp-control-row .sp-end-action {
   color: #a83a31;
   border-color: #efd9d6;
 }
-.sp-exit-action:hover {
+.sp-control-row .sp-exit-action:hover {
   background: #fff4f1;
   border-color: #e5b8b2;
 }
@@ -1372,11 +1356,11 @@
   min-width: 40px;
 }
 .is-compact .sp-speaking-status {
-  font-size: 10px;
+  font-size: 11px;
 }
 .is-compact .sp-speaking-control {
-  gap: 3px;
-  padding-right: 8px;
+  gap: 5px;
+  padding-inline: 8px;
 }
 /* Persistent player when the room is minimized or the member leaves Network. */
 .sp-mini {
@@ -1395,6 +1379,12 @@
   border-radius: 14px;
   box-shadow: 0 7px 25px #172c3820;
 }
+.sp-mini > .sp-error {
+  position: absolute;
+  inset: auto 0 calc(100% + 6px);
+  margin: 0;
+  box-shadow: 0 2px 14px #172c3814;
+}
 .sp-mini-mark {
   display: grid;
   place-items: center;
@@ -1412,7 +1402,10 @@
   min-width: 0;
 }
 .sp-mini-topic small {
-  font-size: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
   letter-spacing: 0.6px;
   color: #c55302;
   font-weight: 700;
@@ -1439,10 +1432,13 @@
   padding: 8px;
   flex-shrink: 0;
 }
-.sp-mini .sp-mic-button.is-on {
-  background: #ff6a00;
-  color: #fff;
-  border-color: #ff6a00;
+.sp-mini .sp-mic-button {
+  min-width: 87px;
+  min-height: 40px;
+}
+.sp-mini .sp-speaking-status {
+  font-size: 10px;
+  letter-spacing: .2px;
 }
 .sp-mini .sp-mini-end {
   color: #a83a31;
@@ -1902,11 +1898,15 @@
     min-width: 40px;
   }
   .sp-speaking-status {
-    font-size: 10px;
+    font-size: 11px;
   }
   .sp-speaking-control {
     gap: 4px;
-    padding-right: 8px;
+    padding-inline: 8px;
+  }
+  .sp-control-row .sp-exit-action {
+    gap: 5px;
+    padding-inline: 8px;
   }
   .sp-panel {
     border: 1px solid #e1e5e8;
@@ -1922,11 +1922,12 @@
     width: 30px;
     height: 34px;
   }
+  .sp-mini:has(.sp-enable-audio) .sp-mini-mark { display: none; }
   .sp-mini-topic strong {
     font-size: 11px;
   }
   .sp-mini-topic small {
-    font-size: 7px;
+    font-size: 9px;
   }
   .sp-mini button {
     min-width: 36px;
@@ -1980,6 +1981,21 @@
   }
   .is-compact .sp-control-row {
     gap: 8px;
+  }
+}
+@media (max-width: 374px) {
+  .sp-mini:has(.sp-enable-audio) { gap: 4px; padding-inline: 6px; }
+  .sp-request-button { padding-inline: 5px; }
+  .sp-mini-mark,
+  .sp-control-row .sp-exit-action:not(.sp-end-action) > svg {
+    display: none;
+  }
+  .sp-control-row .sp-exit-action {
+    padding-inline: 6px;
+  }
+  .sp-control-row,
+  .is-compact .sp-control-row {
+    gap: 5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

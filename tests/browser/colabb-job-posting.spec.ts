@@ -181,6 +181,37 @@ for (const width of [1440, 390]) {
   });
 }
 
+test("mobile work filters keep a typed search and can recover from no matches", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/jobs");
+  await expect(page.locator("#root")).not.toHaveAttribute("inert", "");
+  const lookup = page.getByLabel("Search jobs", { exact: true });
+  const area = page.getByLabel("Search job location");
+  const keyword = "unmatched-" + randomUUID();
+  await lookup.fill(keyword);
+  await area.fill("Cleveland");
+  await page.getByRole("button", { name: "Narrow your search" }).click();
+  const trade = page.getByRole("radio", {
+    name: "Solar installation",
+    exact: true,
+  });
+  await trade.check();
+  await expect(trade).toBeChecked();
+  await page.getByRole("button", { name: "Show results" }).click();
+  await page.getByLabel("Sort jobs").selectOption("budget");
+  await expect(lookup).toHaveValue(keyword);
+  await expect(area).toHaveValue("Cleveland");
+  await page
+    .locator(".aw-empty")
+    .getByRole("button", { name: "Clear filters" })
+    .click();
+  await expect(lookup).toHaveValue("");
+  await expect(area).toHaveValue("");
+  await expect(page.getByLabel("Sort jobs")).toHaveValue("budget");
+});
+
 test("an incomplete draft saves from the work step and returns to editing without provider copy", async ({
   page,
 }) => {

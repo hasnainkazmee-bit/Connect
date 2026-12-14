@@ -1882,8 +1882,8 @@ body.nw-enabled:not(:has(.app-route-container[hidden])) .app-main {
   }
   .nw-root .nw-approved-shell > .nw-mobile-tabs {
     display: flex;
-    gap: 15px;
-    padding: 0 18px;
+    gap: 13px;
+    padding: 0 14px;
     background: #fff;
     border-bottom: 1px solid var(--nw-line);
     margin: 0;
@@ -1894,7 +1894,8 @@ body.nw-enabled:not(:has(.app-route-container[hidden])) .app-main {
     min-height: 48px;
     border-radius: 0;
     padding: 10px 5px;
-    font-size: 11px;
+    font-size: 12px;
+    font-weight: 650;
     flex: none;
   }
   .nw-root .nw-approved-shell > .nw-main {
@@ -1962,9 +1963,16 @@ body.nw-enabled:not(:has(.app-route-container[hidden])) .app-main {
     width: 34px !important;
     height: 34px !important;
   }
+  .nw-root .nw-composer-prompt { container-type: inline-size; }
+  @container (max-width: 305px) {
+    .nw-composer-prompt .nw-prompt-question { display: none; }
+  }
   .nw-root .nw-composer-prompt > button:not(.nw-icon) {
     padding: 11px;
-    font-size: 11px;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .nw-root .nw-post > .nw-post-author {
     padding: 16px 16px 12px;

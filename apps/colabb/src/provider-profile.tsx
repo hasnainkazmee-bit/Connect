@@ -46,7 +46,8 @@ import {
   Star,
   Wrench,
 } from "lucide-react";
-import { api, post } from "./api";
+import { api, ApiError, post } from "./api";
+import { SectionNav } from "./section-nav";
 import { useApp } from "./context";
 import { CompanyMessageLink } from "./company-message-link";
 import { projectsPath } from "./profile-projects";
@@ -118,6 +119,9 @@ export function ProviderProfilePage() {
       signIn,
     } = useApp();
   const location = useLocation();
+  const directoryPath = location.state?.directoryPath;
+  const resultsPath = typeof directoryPath === "string" && /^\/providers(?:\/page\/\d+)?(?:\?|$)/.test(directoryPath)
+    ? directoryPath : null;
   const navigate = useNavigate();
   const follows = useCompanyFollowing();
   const [postRevision, setPostRevision] = useState(0);
@@ -131,14 +135,15 @@ export function ProviderProfilePage() {
     [inviting, setInviting] = useState(false);
   const [jobs, setJobs] = useState<{ id: string; title: string }[]>([]),
     [chosen, setChosen] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState<"missing" | "failed" | null>(null),
+    [attempt, setAttempt] = useState(0);
   const [jobsLoading, setJobsLoading] = useState(false),
     [jobsError, setJobsError] = useState("");
   const loadedIdentity = useRef("");
   useEffect(() => {
     if (!slug) return;
     const controller = new AbortController();
-    setError("");
+    setError(null);
     const identity = `${slug}:${session.user?.id || ""}:${mine?.id || ""}`;
     if (loadedIdentity.current !== identity) {
       setProfile(null);setProvider(null);setStats(null);setCoverFailed(false);setChosen("");setShowInvite(false);
@@ -154,9 +159,11 @@ export function ProviderProfilePage() {
       api<{provider: Provider}>("/jobs/providers/" + encodeURIComponent(slug), options),
     ]).then(([a, b]) => {
       if (!controller.signal.aborted) { setProfile(a); setProvider(b.provider); }
-    }).catch(e => { if (!controller.signal.aborted) setError(e.message); });
+    }).catch(e => {
+      if (!controller.signal.aborted) setError(e instanceof ApiError && e.status === 404 ? "missing" : "failed");
+    });
     return () => controller.abort();
-  }, [slug, session.user?.id, mine?.id, revision]);
+  }, [slug, session.user?.id, mine?.id, revision, attempt]);
   useEffect(() => {
     setJobs([]);
     setChosen("");
@@ -254,8 +261,11 @@ export function ProviderProfilePage() {
   if (error)
     return (
       <div className="jobs-page">
-        <p className="job-error">{error}</p>
-        <Link to="/providers">Browse providers</Link>
+        <div className="job-empty" role="alert">
+          <h2>{error === "missing" ? "Company not found" : "We couldn’t load this company."}</h2>
+          {error === "failed" && <button className="button primary" onClick={() => setAttempt(n => n + 1)}>Try again</button>}
+          <Link to={resultsPath || "/providers"}>{resultsPath ? "Back to results" : "Find companies"}</Link>
+        </div>
       </div>
     );
   if (!c || !profile)
@@ -382,15 +392,16 @@ export function ProviderProfilePage() {
                     ? "confirmation"
                     : "matches")
                 : "")
-            : "/providers"
+            : resultsPath || "/providers"
         }
+        state={!back && resultsPath ? { returnCompany: c.id } : undefined}
       >
         <ArrowLeft size={16} />
         {back
           ? params.get("from") === "matches"
             ? "Back to matches"
             : "Back to job"
-          : "Find companies"}
+          : resultsPath ? "Back to results" : "Find companies"}
       </Link>
       <section
         className={`company-profile-header${hasCover ? "" : " company-profile-without-cover"}`}
@@ -427,9 +438,7 @@ export function ProviderProfilePage() {
             {(c.location || c.service_areas.length > 0) && (
               <span>
                 <MapPin size={14} />
-                {[c.location, c.service_areas.slice(0, 2).join(" · ")]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {c.location || "Serves " + c.service_areas.slice(0, 2).join(" · ")}
               </span>
             )}
             {profile.social && (
@@ -533,10 +542,10 @@ export function ProviderProfilePage() {
                 <strong>{services.length}</strong> services & offerings
               </a>
             )}
-            {!hasWorkRecord && c.service_areas.length > 0 && (
+            {!hasWorkRecord && c.location && c.service_areas.length > 0 && (
               <a href="#coverage" onClick={() => setActiveSection("services")}>
                 <MapPin size={15} />
-                {c.service_areas.slice(0, 3).join(" · ")}
+                Serves {c.service_areas.slice(0, 3).join(" · ")}
                 {c.service_areas.length > 3
                   ? ` +${c.service_areas.length - 3} more`
                   : ""}
@@ -570,7 +579,7 @@ export function ProviderProfilePage() {
             )}
           </div>
         )}
-        <nav className="pd-tabs pp-tabs" aria-label="Company profile sections">
+        <SectionNav className="pd-tabs pp-tabs" label="Company profile sections" active={activeSection}>
           {[
             ["posts", "Posts"],
             ["overview", "About"],
@@ -590,12 +599,17 @@ export function ProviderProfilePage() {
               key={section}
               href={"#" + section}
               aria-current={activeSection === section ? "page" : undefined}
-              onClick={() => setActiveSection(section)}
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                navigate({ search: location.search, hash: "#" + section }, { state: location.state });
+                setActiveSection(section);
+              }}
             >
               {label}
             </a>
           ))}
-        </nav>
+        </SectionNav>
       </section>
       <div className="provider-profile-layout">
         <div className="provider-profile-content">

@@ -183,10 +183,12 @@ export function RfpDirectory() {
         </div>
       ) : (
         <>
-          <p className="rfp-result-count">
-            {rows.length} {rows.length === 1 ? "RFP" : "RFPs"}
-            {hasMore || page > 1 ? " on this page" : ""}
-          </p>
+          {rows.length > 0 && (
+            <p className="rfp-result-count">
+              {rows.length} {rows.length === 1 ? "RFP" : "RFPs"}
+              {hasMore || page > 1 ? " on this page" : ""}
+            </p>
+          )}
           <div className="rfp-list">
             {rows.map((rfp) => (
               <Card className="rfp-opportunity" key={rfp.id}>
@@ -251,21 +253,47 @@ export function RfpDirectory() {
           {!rows.length && !error && (
             <EmptyState
               title={
-                tab === "mine"
-                  ? "Your detailed projects start here"
-                  : tab === "invited"
-                    ? "No RFP invitations yet"
-                    : tab === "saved"
-                      ? "Keep the right RFPs close"
-                      : "No RFPs to show yet"
+                search || scope
+                  ? "No RFPs match your filters"
+                  : tab === "mine"
+                    ? "Your detailed projects start here"
+                    : tab === "invited"
+                      ? "No RFP invitations yet"
+                      : tab === "saved"
+                        ? "Keep the right RFPs close"
+                        : "No RFPs to show yet"
               }
               description={
-                q || scope
+                search || scope
                   ? "Try a broader search or another scope."
-                  : "RFPs give companies a clear scope, submission requirements and a schedule for proposals."
+                  : tab === "saved"
+                    ? "Save RFPs as you browse to come back to them here."
+                    : tab === "invited"
+                      ? "Invitations to submit a proposal will appear here."
+                      : "RFPs give companies a clear scope, submission requirements and a schedule for proposals."
               }
               action={
-                admin ? (
+                search || scope ? (
+                  <Button
+                    onClick={() => {
+                      setQ("");
+                      setSearch("");
+                      setScope("");
+                      setPage(1);
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                ) : tab === "invited" || tab === "saved" ? (
+                  <Button
+                    onClick={() => {
+                      setTab("browse");
+                      setPage(1);
+                    }}
+                  >
+                    Explore RFPs
+                  </Button>
+                ) : admin ? (
                   <Button variant="primary" to="/network/rfps/new">
                     Post an RFP
                     <Plus size={17} />

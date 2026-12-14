@@ -259,11 +259,15 @@ for (const viewport of windows) {
     await expect(cards).toHaveCount(2);
 
     // Certifications are multi-select OR, with personnel scope still visible.
+    const lookup = filters.getByRole("searchbox", { name: "Search credentials" });
+    await lookup.fill(credentialNames[0]);
+    await expect(filters.locator(".company-certification-options label")).toHaveCount(1);
     const firstCredential = filters.getByRole("checkbox", {
       name: new RegExp(credentialNames[0]),
     });
     await firstCredential.click();
     await expect(firstCredential).toBeChecked();
+    await lookup.fill("");
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText(names[0]);
     const secondCredential = filters.getByRole("checkbox", {
@@ -319,6 +323,7 @@ for (const viewport of windows) {
         credentialNames[1],
       );
       await sections.getByRole("link", { name: "Team", exact: true }).click();
+      await expect(sections.getByRole("link", { name: "Team", exact: true })).toBeInViewport({ ratio: 0.95 });
       await expect(page.locator("#team")).toContainText(
         "No team members have shared a public profile yet.",
       );
@@ -326,6 +331,9 @@ for (const viewport of windows) {
       await expect(page.locator("#overview")).toContainText(
         "A synthetic local fixture for Colabb responsive company discovery.",
       );
+      await page.getByRole("link", { name: "Back to results", exact: true }).click();
+      await expect(page.getByRole("searchbox", { name: "Company or service" })).toHaveValue(query);
+      await expect(cards.filter({hasText: names[1]}).locator("h2 a").first()).toBeFocused();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth - innerWidth,
