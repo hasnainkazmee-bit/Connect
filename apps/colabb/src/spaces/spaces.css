@@ -1667,6 +1667,7 @@
     top: 96px;
     bottom: 20px;
     width: 350px;
+    height: auto;
     z-index: 92;
     filter: drop-shadow(0 8px 25px #172c3820);
   }
@@ -1735,6 +1736,38 @@
 @media (min-width: 821px) and (max-width: 1000px) {
   .nw-root .nw-approved-shell.nw-spaces-workspace {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+  }
+  .nw-root .nw-spaces-workspace > .nw-sidebar {
+    display: none;
+  }
+  .nw-root .nw-spaces-workspace > .nw-mobile-tabs {
+    display: flex;
+    gap: 15px;
+    padding: 0 18px;
+    background: #fff;
+    border-bottom: 1px solid #e1e5e8;
+    overflow-x: auto;
+  }
+  .nw-root .nw-spaces-workspace > .nw-mobile-tabs button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    min-height: 48px;
+    padding: 10px 5px;
+    font-size: 11px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+  }
+  .nw-root .nw-spaces-workspace > .nw-mobile-tabs button[aria-current="page"] {
+    border-bottom-color: #ff6a00;
+  }
+  .nw-root .nw-spaces-workspace > .nw-main {
+    padding: 12px 16px 24px;
   }
   .sp-room-page:not(.is-compact) {
     padding-bottom: 110px;

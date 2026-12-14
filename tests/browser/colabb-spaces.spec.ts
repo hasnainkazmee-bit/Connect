@@ -130,6 +130,10 @@ for (const size of [
       await expect(
         host.getByRole("button", { name: "Unmute microphone", exact: true }),
       ).toBeVisible({ timeout: 45000 });
+      const heading = await host
+        .getByRole("heading", { name: title, exact: true })
+        .boundingBox();
+      expect(heading!.y).toBeLessThan(250);
       await expect(host.locator(".sp-speaking-status")).toHaveText("Mic off");
       await host
         .getByRole("button", { name: "Unmute microphone", exact: true })
