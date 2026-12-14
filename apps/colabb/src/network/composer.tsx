@@ -13,6 +13,7 @@ import Cropper, { type Area } from "react-easy-crop";
 import {
   Check,
   CalendarDays,
+  ChevronDown,
   BriefcaseBusiness,
   ArrowRight,
   FileText,
@@ -555,6 +556,7 @@ export function NetworkComposer({
   }
   const viewer = bootstrap.viewer;
   const personal = !!input.personal;
+  const postingName = personal ? viewer.name : viewer.company?.name;
   const canChoose = viewer.can_publish && viewer.can_post_personally && !input.community_id &&
     !input.project_id && !input.project_details && !editId && !version.current && !saving && !busy && !files.length && !uploads.length && !dirty;
   const permitted = editId
@@ -695,16 +697,25 @@ export function NetworkComposer({
                 <CompanyLogo company={viewer.company} size={46} />}
               <div>
                 {canChoose ? (
-                  <select className="nw-post-as" aria-label="Post as" value={personal ? "personal" : "company"}
-                    onChange={e => setInput(current => ({...current, personal:e.target.value === "personal"}))}>
-                    <option value="company">{viewer.company?.name}</option>
-                    <option value="personal">{viewer.name} · @{viewer.username}</option>
-                  </select>
-                ) : <strong>{personal ? viewer.name : viewer.company?.name}</strong>}
-                <small>
-                  {personal ? `@${viewer.username} · Professionals · Public` : community ? `In ${community.name}` :
-                    `${viewer.name} · Business · Public`}
-                </small>
+                  <div className="nw-post-as">
+                    <strong aria-hidden="true">{postingName}</strong>
+                    <ChevronDown size={15} aria-hidden="true" />
+                    <select
+                      aria-label="Post as"
+                      value={personal ? "personal" : "company"}
+                      onChange={(event) => {
+                        const asPerson = event.currentTarget.value === "personal";
+                        setInput((current) => ({ ...current, personal: asPerson }));
+                      }}
+                    >
+                      <option value="company">{viewer.company?.name}</option>
+                      <option value="personal">{viewer.name}</option>
+                    </select>
+                  </div>
+                ) : (
+                  <strong>{postingName}</strong>
+                )}
+                {community && <small>In {community.name}</small>}
               </div>
             </header>
             {linkedProject && (

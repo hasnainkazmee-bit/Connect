@@ -89,6 +89,8 @@ test("a new individual can publish personally and share a public profile without
   }
   await page.screenshot({ path: testInfo.outputPath("professionals.png") });
   await page.getByRole("button", { name: "Share a personal post" }).click();
+  await expect(page.locator(".nw-compose-identity strong")).toHaveText("Sana Solar");
+  await expect(page.locator(".nw-compose-identity small")).toHaveCount(0);
   const text = "Field notes from our installation " + randomUUID();
   await page.locator("#network-compose-body").fill(text);
   await page.screenshot({ path: testInfo.outputPath("compose.png") });
