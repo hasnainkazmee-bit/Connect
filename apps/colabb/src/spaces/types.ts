@@ -27,6 +27,7 @@ export type SpaceSummary = {
   created_by: string;
   host_name: string;
   host: SpacePerson;
+  speakers: SpacePerson[];
   participant_count: number;
   reminded: boolean;
 };

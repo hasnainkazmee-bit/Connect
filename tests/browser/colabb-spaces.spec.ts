@@ -23,7 +23,8 @@ test.skip(
   "Requires the isolated Spaces test runner",
 );
 for (const size of [
-  { width: 1366, height: 900 },
+  { width: 1366, height: 768 },
+  { width: 900, height: 700 },
   { width: 390, height: 844 },
 ]) {
   test(`private audio conversation, host controls and layout at ${size.width}px`, async ({
@@ -76,8 +77,46 @@ for (const size of [
       expect((await outsider.request.get("/api/spaces")).status()).toBe(404);
       await openReady(host, "/network/spaces");
       await expect(
-        host.getByRole("heading", { name: "A good conversation starts here." }),
+        host.getByRole("heading", { name: "Spaces", exact: true }),
       ).toBeVisible();
+      // Scheduled conversations retain reminders and an obvious cancellation flow.
+      const scheduled = await (
+        await host.request.post("/api/spaces", {
+          data: {
+            title: "Battery storage planning",
+            starts_at: new Date(Date.now() + 86400000).toISOString(),
+          },
+        })
+      ).json();
+      await openReady(listener, "/network/spaces");
+      await listener
+        .getByRole("button", {
+          name: "Remind me about Battery storage planning",
+          exact: true,
+        })
+        .click();
+      await expect(
+        listener.getByRole("button", {
+          name: "Remove reminder for Battery storage planning",
+          exact: true,
+        }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await listener.screenshot({
+        path: `.research/spaces-pilot/directory-${size.width}.png`,
+      });
+      await openReady(host, `/network/spaces/${scheduled.id}`);
+      await host
+        .getByRole("button", { name: "Cancel Space", exact: true })
+        .click();
+      await host
+        .getByRole("dialog")
+        .getByRole("button", { name: "Cancel Space", exact: true })
+        .click();
+      await expect(host).toHaveURL(/\/network\/spaces$/);
+      expect(
+        (await (await host.request.get(`/api/spaces/${scheduled.id}`)).json())
+          .status,
+      ).toBe("cancelled");
       await host
         .getByRole("button", { name: "Start a Space", exact: true })
         .click();
@@ -132,6 +171,18 @@ for (const size of [
           { timeout: 20000 },
         )
         .toBeGreaterThan(0);
+      await listener
+        .getByRole("button", { name: "Mute Space audio", exact: true })
+        .click();
+      await expect(
+        listener.locator(".sp-audio-elements audio").first(),
+      ).toHaveJSProperty("muted", true);
+      await listener
+        .getByRole("button", { name: "Unmute Space audio", exact: true })
+        .click();
+      await expect(
+        listener.locator(".sp-audio-elements audio").first(),
+      ).toHaveJSProperty("muted", false);
       await listener
         .getByRole("button", { name: "Request to speak", exact: true })
         .click();
@@ -188,6 +239,33 @@ for (const size of [
         path: `.research/spaces-pilot/invitation-${size.width}.png`,
         fullPage: true,
       });
+      await listener
+        .getByRole("button", {
+          name: "Decline invitation to speak",
+          exact: true,
+        })
+        .click();
+      await expect(
+        listener.getByRole("button", { name: "Request to speak", exact: true }),
+      ).toBeVisible();
+      await expect(
+        host.getByRole("button", {
+          name: "Invite Jamie Chen to speak",
+          exact: true,
+        }),
+      ).toBeEnabled({ timeout: 12000 });
+      await host
+        .getByRole("button", {
+          name: "Invite Jamie Chen to speak",
+          exact: true,
+        })
+        .click();
+      await expect(
+        listener.getByRole("button", {
+          name: "Accept invitation to speak",
+          exact: true,
+        }),
+      ).toBeVisible({ timeout: 12000 });
       await listener
         .getByRole("button", {
           name: "Accept invitation to speak",
@@ -247,6 +325,88 @@ for (const size of [
         path: `.research/spaces-pilot/room-${size.width}.png`,
         fullPage: true,
       });
+      // A host can reach End without scrolling, cancel it safely, or leave without ending audio for others.
+      const end = host.getByRole("button", {
+        name: "End Space for everyone",
+        exact: true,
+      });
+      await expect(end).toBeInViewport();
+      await end.click();
+      const exit = host.getByRole("dialog", { name: "End this Space?" });
+      await expect(exit).toBeVisible();
+      await expect(
+        exit.getByRole("button", { name: "End for everyone", exact: true }),
+      ).toBeInViewport();
+      await host.screenshot({
+        path: `.research/spaces-pilot/end-dialog-${size.width}.png`,
+      });
+      await host.keyboard.press("Escape");
+      await expect(exit).toHaveCount(0);
+      await expect(
+        host.getByRole("button", { name: "Mute microphone", exact: true }),
+      ).toBeVisible();
+      await end.click();
+      await exit
+        .getByRole("button", { name: "Leave only", exact: true })
+        .click();
+      await expect(
+        host.getByRole("button", { name: "Listen in", exact: true }),
+      ).toBeVisible();
+      await expect(host.locator(".sp-audio-elements audio")).toHaveCount(0);
+      await expect(
+        listener.getByRole("button", { name: "Mute microphone", exact: true }),
+      ).toBeVisible();
+      expect(
+        (await (await host.request.get(`/api/spaces/${spaceId}`)).json())
+          .status,
+      ).toBe("live");
+      await host
+        .getByRole("button", { name: "Listen in", exact: true })
+        .click();
+      await expect(host.locator(".sp-speaking-status")).toHaveText("Mic off", {
+        timeout: 45000,
+      });
+      await host
+        .getByRole("button", { name: "Unmute microphone", exact: true })
+        .click();
+      await host
+        .getByRole("button", { name: "Minimize Space", exact: true })
+        .click();
+      await expect(host).toHaveURL(/\/network$/);
+      await expect(
+        host.getByRole("complementary", { name: "Live Space player" }),
+      ).toBeVisible();
+      await host
+        .getByRole("button", { name: "Expand Space", exact: true })
+        .click();
+      await expect(
+        host.getByRole("region", { name: "Space alongside feed" }),
+      ).toBeVisible();
+      await expect(
+        host.getByRole("button", {
+          name: "End Space for everyone",
+          exact: true,
+        }),
+      ).toBeInViewport();
+      await host.screenshot({
+        path: `.research/spaces-pilot/alongside-${size.width}.png`,
+      });
+      // Task pages do not render the companion; the global player must stay available.
+      if (size.width <= 1180)
+        await host
+          .getByRole("button", { name: "Minimize Space", exact: true })
+          .click();
+      await host
+        .getByRole("button", { name: /Share an update, ask a question/ })
+        .click();
+      await expect(host).toHaveURL(/\/network\/compose\//);
+      await expect(
+        host.getByRole("complementary", { name: "Live Space player" }),
+      ).toBeVisible();
+      await host
+        .getByRole("button", { name: "Expand Space", exact: true })
+        .click();
+      await expect(host).toHaveURL(new RegExp(`/network/spaces/${spaceId}$`));
       const nav = host.getByRole("navigation", {
         name: size.width > 1000 ? "Main navigation" : "Mobile navigation",
         exact: true,
@@ -267,7 +427,7 @@ for (const size of [
         .click();
       await expect(mini.getByText("MIC LIVE", { exact: true })).toBeVisible();
       await host
-        .getByRole("link", { name: "Expand Space", exact: true })
+        .getByRole("button", { name: "Expand Space", exact: true })
         .click();
       await host.getByRole("button", { name: "People", exact: true }).click();
       await host.getByLabel("Manage Jamie Chen").click();
@@ -299,27 +459,67 @@ for (const size of [
       await expect(listener.locator(".sp-speaking-status")).toHaveText(
         "Mic off",
       );
-      await host.getByLabel("Manage Jamie Chen").click();
-      await host
-        .getByRole("button", { name: "Remove from Space", exact: true })
-        .click();
-      await expect(
-        listener.getByRole("button", { name: "Request to speak", exact: true }),
-      ).toHaveCount(0, { timeout: 12000 });
-      expect(
-        (
-          await listener.request.post("/api/spaces/" + spaceId + "/join", {
-            data: {},
-          })
-        ).status(),
-      ).toBe(403);
+      // Ending from the persistent player must close the room for the other browser too.
+      await nav.getByRole("link", { name: "Companies", exact: true }).click();
       await host
         .getByRole("button", { name: "End Space for everyone", exact: true })
         .click();
-      await host.getByRole("button", { name: "Yes, end", exact: true }).click();
+      // A failed end must leave controls and audio intact, and allow a safe retry.
+      await host.route(
+        `**/api/spaces/${spaceId}/end`,
+        async (route) => {
+          await route.fulfill({
+            status: 503,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: "Please try ending the Space again.",
+            }),
+          });
+        },
+        { times: 1 },
+      );
+      await host
+        .getByRole("dialog")
+        .getByRole("button", { name: "End for everyone", exact: true })
+        .click();
+      await expect(host.getByRole("dialog").getByRole("alert")).toBeVisible();
       await expect(
-        host.getByText("CONVERSATION ENDED", { exact: true }),
+        host.getByRole("complementary", { name: "Live Space player" }),
+      ).toBeVisible();
+      expect(
+        (await (await host.request.get(`/api/spaces/${spaceId}`)).json())
+          .status,
+      ).toBe("live");
+      await host
+        .getByRole("dialog")
+        .getByRole("button", { name: "End for everyone", exact: true })
+        .click();
+      await expect(
+        host.getByText("Space ended for everyone.", { exact: true }),
       ).toBeVisible({ timeout: 15000 });
+      await expect(
+        host.getByRole("complementary", { name: "Live Space player" }),
+      ).toHaveCount(0);
+      await expect(
+        listener.getByRole("heading", {
+          name: "This Space has ended.",
+          exact: true,
+        }),
+      ).toBeVisible({ timeout: 15000 });
+      await expect(
+        listener.getByRole("button", {
+          name: "Unmute microphone",
+          exact: true,
+        }),
+      ).toHaveCount(0);
+      await expect(listener.locator(".sp-audio-elements audio")).toHaveCount(0);
+      expect(
+        (
+          await listener.request.post(`/api/spaces/${spaceId}/join`, {
+            data: {},
+          })
+        ).status(),
+      ).toBe(409);
       expect(errors).toEqual([]);
     } finally {
       if (spaceId)

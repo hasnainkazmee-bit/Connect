@@ -77,6 +77,9 @@ const SpacesPage = lazy(() =>
 const SpacesFeedStrip = lazy(() =>
   import("../spaces/page").then((m) => ({ default: m.SpacesFeedStrip })),
 );
+const SpacesCompanion = lazy(() =>
+  import("../spaces/room").then((m) => ({ default: m.SpacesCompanion })),
+);
 const RfpBuilder = lazy(() =>
   import("../rfp").then((module) => ({ default: module.RfpBuilder })),
 );
@@ -489,7 +492,7 @@ export function NetworkPage() {
     >
       <div className="nw-root">
         <div
-          className={`nw-workspace nw-approved-shell ${isFeed ? "nw-feed-workspace" : ""} ${rfpArea ? "nw-rfp-workspace" : ""} ${parts[0] === "spaces" ? "nw-spaces-workspace" : ""}`}
+          className={`nw-workspace nw-approved-shell ${isFeed ? "nw-feed-workspace" : ""} ${rfpArea ? "nw-rfp-workspace" : ""} ${parts[0] === "spaces" ? "nw-spaces-workspace" : ""} ${spaces.current && spaces.dockOpen && parts[0] !== "spaces" ? "nw-with-space" : ""}`}
         >
           <aside className="nw-sidebar nw-panel">
             {data.viewer.company && (
@@ -634,55 +637,68 @@ export function NetworkPage() {
             )}
             {main}
           </main>
-          <aside className="nw-context">
-            {communityArea && parts[1] ? (
-              <CommunityAside {...communityProps} />
-            ) : parts[0] === "companies" && companyContext ? (
-              <CompanyContext company={companyContext} />
+          <aside
+            className={`nw-context ${spaces.current && spaces.dockOpen && parts[0] !== "spaces" ? "is-space-companion" : ""}`}
+          >
+            {spaces.current && spaces.dockOpen && parts[0] !== "spaces" ? (
+              <Suspense fallback={null}>
+                <SpacesCompanion />
+              </Suspense>
             ) : (
               <>
-                {rfpArea && <RfpContext go={go} />}
-                {session.user ? (
-                  <CompanySuggestions
-                    bootstrap={data}
-                    onRefresh={sidebarRefresh}
-                  />
+                {communityArea && parts[1] ? (
+                  <CommunityAside {...communityProps} />
+                ) : parts[0] === "companies" && companyContext ? (
+                  <CompanyContext company={companyContext} />
                 ) : (
-                  <section className="nw-panel nw-guest-invitation">
-                    <h2>Be part of the conversation.</h2>
-                    <p>
-                      Share your work, follow solar companies and meet your next
-                      project partner.
-                    </p>
-                    <button
-                      className="nw-button nw-primary"
-                      onClick={() =>
-                        signIn(location.pathname + location.search, "register")
-                      }
-                    >
-                      Sign up
-                    </button>
-                    <button
-                      className="nw-text"
-                      onClick={() =>
-                        signIn(location.pathname + location.search)
-                      }
-                    >
-                      Already a member? Sign in
-                    </button>
-                  </section>
+                  <>
+                    {rfpArea && <RfpContext go={go} />}
+                    {session.user ? (
+                      <CompanySuggestions
+                        bootstrap={data}
+                        onRefresh={sidebarRefresh}
+                      />
+                    ) : (
+                      <section className="nw-panel nw-guest-invitation">
+                        <h2>Be part of the conversation.</h2>
+                        <p>
+                          Share your work, follow solar companies and meet your
+                          next project partner.
+                        </p>
+                        <button
+                          className="nw-button nw-primary"
+                          onClick={() =>
+                            signIn(
+                              location.pathname + location.search,
+                              "register",
+                            )
+                          }
+                        >
+                          Sign up
+                        </button>
+                        <button
+                          className="nw-text"
+                          onClick={() =>
+                            signIn(location.pathname + location.search)
+                          }
+                        >
+                          Already a member? Sign in
+                        </button>
+                      </section>
+                    )}
+                    {!rfpArea && defaultContext}
+                  </>
                 )}
-                {!rfpArea && defaultContext}
+                <footer className="nw-right-footer">
+                  <Link to="/network/posts">Browse discussions</Link>
+                  <Link to="/providers/types">Company types</Link>
+                  <Link to="/guides">Solar guides</Link>
+                  <Link to="/our-story">About Colabb</Link>
+                  <Link to="/help">Help & support</Link>
+                  <p>© Colabb · A Sunhub company</p>
+                </footer>
               </>
             )}
-            <footer className="nw-right-footer">
-              <Link to="/network/posts">Browse discussions</Link>
-              <Link to="/providers/types">Company types</Link>
-              <Link to="/guides">Solar guides</Link>
-              <Link to="/our-story">About Colabb</Link>
-              <Link to="/help">Help & support</Link>
-              <p>© Colabb · A Sunhub company</p>
-            </footer>
           </aside>
         </div>
       </div>

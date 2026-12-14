@@ -209,6 +209,15 @@ export function spaceRoutes() {
       `SELECT s.id,s.title,s.status,s.starts_at,s.started_at,s.company_id,s.created_by,c.name AS company_name,u.name AS host_name,
       member_public_identity(u.id,c.id) AS host,
       (SELECT count(*)::int FROM space_participants p WHERE p.space_id=s.id AND p.left_at IS NULL AND p.banned_at IS NULL AND p.last_seen_at>now()-interval '60 seconds') AS participant_count,
+      COALESCE((SELECT jsonb_agg(speaker.person) FROM (
+        SELECT member_public_identity(p.user_id,p.company_id) AS person
+        FROM space_participants p JOIN memberships m ON m.user_id=p.user_id AND m.company_id=p.company_id
+        JOIN companies pc ON pc.id=p.company_id
+        WHERE p.space_id=s.id AND p.role IN ('host','cohost','speaker') AND p.left_at IS NULL AND p.banned_at IS NULL
+        AND p.last_seen_at>now()-interval '60 seconds' AND p.company_id=ANY($1::uuid[])
+        AND pc.profile_archived_at IS NULL AND NOT pc.is_demo AND pc.listing_status='managed'
+        ORDER BY CASE p.role WHEN 'host' THEN 0 WHEN 'cohost' THEN 1 ELSE 2 END,p.joined_at LIMIT 3
+      ) speaker),'[]'::jsonb) AS speakers,
       EXISTS(SELECT 1 FROM space_reminders r WHERE r.space_id=s.id AND r.user_id=$2) AS reminded
       FROM spaces s JOIN companies c ON c.id=s.company_id JOIN users u ON u.id=s.created_by
       WHERE s.company_id=ANY($1::uuid[]) AND c.profile_archived_at IS NULL AND NOT c.is_demo AND c.listing_status='managed' AND s.status IN ('live','scheduled')
@@ -432,6 +441,23 @@ export function spaceRoutes() {
         .catch(() => {});
     res.json({ ok: true });
   });
+  r.post("/:id/decline-mic", async (req, res) => {
+    await tx(async (db) => {
+      const s = await lockedSpace(db, id.parse(req.params.id));
+      live(s);
+      const p = await participant(db, s.id, req.auth!.userId);
+      if (!p || p.left_at || p.banned_at || p.role !== "listener")
+        throw new HttpError(
+          403,
+          "Join as a listener to respond to an invitation.",
+        );
+      await db.query(
+        "UPDATE space_participants SET invited_at=NULL,hand_raised_at=NULL WHERE space_id=$1 AND user_id=$2",
+        [s.id, p.user_id],
+      );
+    });
+    res.json({ ok: true });
+  });
   r.post("/:id/hand", async (req, res) => {
     const raised = z.object({ raised: z.boolean() }).parse(req.body).raised;
     await tx(async (db) => {
@@ -609,12 +635,13 @@ export function spaceRoutes() {
     const s = await tx(async (db) => {
       const s = await lockedSpace(db, id.parse(req.params.id));
       await manager(db, s, req.auth!, true);
+      if (s.status === "ended" || s.status === "cancelled") return s;
       await db.query(
         "UPDATE spaces SET status=CASE WHEN status='scheduled' THEN 'cancelled' ELSE 'ended' END,ended_at=now() WHERE id=$1",
         [s.id],
       );
       await db.query(
-        "UPDATE space_participants SET left_at=now() WHERE space_id=$1",
+        "UPDATE space_participants SET left_at=COALESCE(left_at,now()),hand_raised_at=NULL,invited_at=NULL WHERE space_id=$1",
         [s.id],
       );
       await audit(db, s, req.auth!.userId, null, "end");

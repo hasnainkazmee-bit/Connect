@@ -11,6 +11,10 @@ The pilot is available only to signed-in, verified members actively representing
 
 Spaces appears in the Network sidebar and mobile section navigation only for pilot members. Live cards appear in their feed. The directory offers immediate or scheduled conversations. Rooms include a speaker stage, request/invite/accept mic flow, questions, pinned Colabb resources, and host moderation. A persistent player carries the room across app navigation and makes mic state explicit. Feed videos pause while a Space is connected. The LiveKit browser SDK loads on joining, not on feed load.
 
+The focused room and the companion beside the feed share the same controls and state. On phones the companion becomes a bottom sheet; minimizing returns to the persistent player without interrupting audio. The player remains available on task pages such as the post composer. Speakers have explicit microphone-off/live states, listeners can request or cancel a request, and invitations can be accepted or declined. Accepting never turns the microphone on. Output sound can be muted independently.
+
+The host's End action is always visible in the room, companion and player. A focused confirmation separates **End for everyone** from **Leave only**. Ending is idempotent, clears invitations and hand raises, disconnects participants and displays an ended state. Leaving immediately stops the local connection while leaving the conversation available to others. Failed end requests keep the confirmation open with a retryable error; Escape or dismissal does not end a room. Scheduled rooms use a separate cancellation confirmation. A host must leave or end the current room before starting or joining another.
+
 Hosts can invite speakers, mute, move to audience, name a consenting speaker co-host, remove participants, and end the room. A co-host can moderate listeners and speakers, but cannot remove the host, change another co-host, or end the room. Scheduling and in-app go-live reminders are included. No recording, transcription, camera, webinar screen share, or automated email invitations are enabled in the pilot.
 
 ## Deployment
@@ -38,3 +42,5 @@ Rollback: set `SPACES_ENABLED=false`, recreate only the Colabb app, let reconcil
 ## Tests
 
 Run `npm run build`, then `docker compose -f tests/fixtures/spaces-compose.yaml up -d --wait` and `node tools/check-spaces.mjs`. This starts an isolated database on 5439 and LiveKit on 7890 with test-only keys. The runner applies migrations, launches both application services, and checks authorization, revoked tokens, scheduling, moderation and real two-browser audio at desktop and mobile widths. It never reads production keys or data. Use `docker compose -f tests/fixtures/spaces-compose.yaml down -v` to discard only these test containers and their data. CI runs the same suite.
+
+The browser suite also verifies reminders and cancellation, invitation decline/re-invite, independent sound controls, leave-only and rejoin, end confirmation dismissal and failure recovery, companion/task navigation, and that ending disconnects both browsers and prevents rejoining. Screenshots are saved under `.research/spaces-pilot/`.

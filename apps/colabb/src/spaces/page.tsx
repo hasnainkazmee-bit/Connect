@@ -1,128 +1,120 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AudioLines,
-  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
+  Bell,
+  BellRing,
   CalendarDays,
   Check,
-  ChevronDown,
+  ChevronRight,
   Headphones,
-  Hand,
   LoaderCircle,
-  LogOut,
-  MessageCircle,
-  Mic,
-  MoreHorizontal,
-  Pin,
+  LockKeyhole,
   Plus,
-  Send,
   ShieldCheck,
-  Users,
-  Volume2,
   X,
 } from "lucide-react";
 import { useApp } from "../context";
 import { api, post } from "../api";
 import { useSpaces } from "./context";
-import { MicrophoneButton } from "./microphone-button";
-import type {
-  SpaceDetail,
-  SpacePerson,
-  SpaceSummary,
-  SpaceParticipant,
-} from "./types";
+import { SpaceAvatar, when } from "./shared";
+import { SpaceRoom } from "./room";
+import type { SpaceSummary } from "./types";
 
-export function SpaceAvatar({
-  person,
-  speaking = false,
-  small = false,
-}: {
-  person: SpacePerson;
-  speaking?: boolean;
-  small?: boolean;
-}) {
-  const [failed, setFailed] = useState(false);
+function SpeakerFaces({ space }: { space: SpaceSummary }) {
+  const speakers = space.speakers?.length ? space.speakers : [space.host];
   return (
-    <span
-      className={`sp-face${speaking ? " is-speaking" : ""}${small ? " is-small" : ""}`}
-    >
-      {person.avatar_url && !failed ? (
-        <img src={person.avatar_url} alt="" onError={() => setFailed(true)} />
-      ) : (
-        <span>
-          {person.name
-            .split(" ")
-            .map((s) => s[0])
-            .slice(0, 2)
-            .join("")
-            .toUpperCase()}
+    <div className="sp-card-faces" aria-label="Speakers">
+      {speakers.slice(0, 3).map((p) => (
+        <span key={p.id} title={p.name}>
+          <SpaceAvatar person={p} small />
         </span>
-      )}
-      {speaking && (
-        <span className="sp-voice" aria-label="Speaking">
-          <i />
-          <i />
-          <i />
-        </span>
-      )}
-    </span>
+      ))}
+    </div>
   );
 }
-const when = (date: string) =>
-  new Date(date).toLocaleString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 function SpaceCard({ space }: { space: SpaceSummary }) {
   return (
     <Link className="sp-card" to={`/network/spaces/${space.id}`}>
-      <div className="sp-card-status">
-        {space.status === "live" ? (
-          <span className="sp-live">
-            <AudioLines size={14} />
-            LIVE
-          </span>
-        ) : (
-          <span className="sp-scheduled">
-            <CalendarDays size={15} />
-            {when(space.starts_at)}
-          </span>
-        )}
-        <ArrowUpRight size={19} />
-      </div>
+      <span className="sp-live">
+        <AudioLines size={17} />
+        Live
+      </span>
       <h3>{space.title}</h3>
-      <div className="sp-card-host">
-        <SpaceAvatar small person={space.host} />
-        <span>
-          <strong>{space.host_name}</strong>
-          <small>{space.company_name}</small>
-        </span>
-      </div>
+      <p className="sp-card-byline">
+        {space.host_name} · {space.company_name}
+      </p>
+      <SpeakerFaces space={space} />
       <div className="sp-card-bottom">
         <span>
-          {space.status === "live" ? (
-            <>
-              <Headphones size={15} />
-              {space.participant_count} listening
-            </>
-          ) : (
-            <>Scheduled conversation</>
-          )}
+          <Headphones size={16} />
+          {space.participant_count} in the room
         </span>
         <strong>
-          {space.status === "live" ? "Listen in" : "View Space"}{" "}
-          <ArrowUpRight size={15} />
+          Listen in <ArrowRight size={16} />
         </strong>
       </div>
     </Link>
   );
 }
+function ScheduledSpace({
+  space,
+  onReminder,
+}: {
+  space: SpaceSummary;
+  onReminder: (id: string, enabled: boolean) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <article className="sp-schedule-row">
+      <Link to={`/network/spaces/${space.id}`} className="sp-schedule-topic">
+        <SpaceAvatar small person={space.host} />
+        <span>
+          <strong>{space.title}</strong>
+          <small>
+            {space.host_name} · {space.company_name}
+          </small>
+        </span>
+      </Link>
+      <span className="sp-schedule-time">
+        <CalendarDays size={16} />
+        <time dateTime={space.starts_at}>{when(space.starts_at)}</time>
+      </span>
+      <button
+        className={`sp-icon sp-reminder${space.reminded ? " is-set" : ""}`}
+        disabled={busy}
+        aria-label={
+          space.reminded
+            ? `Remove reminder for ${space.title}`
+            : `Remind me about ${space.title}`
+        }
+        aria-pressed={space.reminded}
+        title={space.reminded ? "Reminder set" : "Remind me"}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await onReminder(space.id, !space.reminded);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? (
+          <LoaderCircle size={19} className="sp-spin" />
+        ) : space.reminded ? (
+          <BellRing size={19} />
+        ) : (
+          <Bell size={19} />
+        )}
+      </button>
+    </article>
+  );
+}
 export function SpacesFeedStrip() {
-  const { enabled } = useSpaces();
+  const audio = useSpaces(),
+    { enabled } = audio;
   const [items, setItems] = useState<SpaceSummary[]>([]);
   useEffect(() => {
     if (!enabled) {
@@ -157,7 +149,20 @@ export function SpacesFeedStrip() {
       </div>
       <div className="sp-feed-cards">
         {items.map((s) => (
-          <SpaceCard key={s.id} space={s} />
+          <button
+            className="sp-feed-room"
+            key={s.id}
+            disabled={audio.connecting}
+            onClick={() => {
+              if (audio.current?.id === s.id) audio.setDockOpen(true);
+              else void audio.join(s.id);
+            }}
+            aria-label={`Listen to ${s.title}`}
+          >
+            <SpeakerFaces space={s} />
+            <strong>{s.title}</strong>
+            <ChevronRight size={18} />
+          </button>
         ))}
       </div>
     </section>
@@ -171,6 +176,7 @@ function CreateSpace({
   created: (id: string, now: boolean) => void;
 }) {
   const { session, company } = useApp();
+  const spaces = useSpaces();
   const [scheduled, setScheduled] = useState(false),
     [title, setTitle] = useState(""),
     [date, setDate] = useState(""),
@@ -178,6 +184,11 @@ function CreateSpace({
     [error, setError] = useState("");
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!scheduled && spaces.current?.is_host) {
+      setError("End or leave your current Space before starting another.");
+      spaces.requestExit(spaces.current);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -194,7 +205,7 @@ function CreateSpace({
   return (
     <form className="sp-create" onSubmit={submit}>
       <div className="sp-section-label">
-        <h2>Bring a conversation to life.</h2>
+        <h2>Start a Space</h2>
         <button
           type="button"
           className="sp-icon"
@@ -337,16 +348,12 @@ export function SpacesPage({ id }: { id?: string }) {
     <section className="sp-page">
       <header className="sp-page-header">
         <div>
-          <span className="sp-eyebrow">
-            <AudioLines size={16} />
-            SPACES <span>PRIVATE PILOT</span>
+          <span className="sp-pilot">
+            <LockKeyhole size={14} />
+            Private pilot
           </span>
-          <h1>
-            A good conversation
-            <br />
-            starts here.
-          </h1>
-          <p>Listen, share what you know, and meet the people in solar.</p>
+          <h1>Spaces</h1>
+          <p>Conversations with your industry.</p>
         </div>
         {canHost && !create && (
           <button
@@ -390,8 +397,8 @@ export function SpacesPage({ id }: { id?: string }) {
           {items.filter((s) => s.status === "live").length > 0 && (
             <section className="sp-directory-section">
               <h2>
-                <span className="sp-live-dot" />
-                Happening now
+                <AudioLines size={20} />
+                Live now
               </h2>
               <div className="sp-card-grid">
                 {items
@@ -404,12 +411,33 @@ export function SpacesPage({ id }: { id?: string }) {
           )}
           {items.filter((s) => s.status === "scheduled").length > 0 && (
             <section className="sp-directory-section">
-              <h2>Coming up</h2>
-              <div className="sp-card-grid">
+              <h2>
+                <CalendarDays size={20} />
+                Coming up
+              </h2>
+              <div className="sp-schedule-list">
                 {items
                   .filter((s) => s.status === "scheduled")
                   .map((s) => (
-                    <SpaceCard key={s.id} space={s} />
+                    <ScheduledSpace
+                      key={s.id}
+                      space={s}
+                      onReminder={async (id, enabled) => {
+                        try {
+                          await post(`/spaces/${id}/reminder`, { enabled });
+                          setItems((list) =>
+                            list.map((item) =>
+                              item.id === id
+                                ? { ...item, reminded: enabled }
+                                : item,
+                            ),
+                          );
+                          setError("");
+                        } catch (e) {
+                          setError((e as Error).message);
+                        }
+                      }}
+                    />
                   ))}
               </div>
             </section>
@@ -441,764 +469,6 @@ export function SpacesPage({ id }: { id?: string }) {
           )}
         </>
       )}
-    </section>
-  );
-}
-const hasSpeakerInvite = (person: SpaceParticipant | null) =>
-  !!person?.invited_at &&
-  Date.now() - new Date(person.invited_at).getTime() < 120000;
-
-function RoomPerson({
-  person: p,
-  manageable,
-  isHost,
-  busy,
-  requested,
-  onAction,
-}: {
-  person: SpaceParticipant;
-  manageable: boolean;
-  isHost: boolean;
-  busy: boolean;
-  requested: boolean;
-  onAction: (command: string) => void;
-}) {
-  const menu = useRef<HTMLDetailsElement>(null);
-  const invited = hasSpeakerInvite(p);
-  function choose(command: string) {
-    if (menu.current) menu.current.open = false;
-    onAction(command);
-  }
-  return (
-    <div className={`sp-person-row${requested ? " is-requesting" : ""}`}>
-      <SpaceAvatar small person={p.person} />
-      <div className="sp-person-info">
-        <strong>{p.person.name}</strong>
-        <small>
-          {p.company_name} · {p.role === "cohost" ? "Co-host" : p.role}
-        </small>
-      </div>
-      {manageable && (
-        <>
-          <details className="sp-person-menu" ref={menu}>
-            <summary aria-label={`Manage ${p.person.name}`}>
-              <MoreHorizontal size={19} />
-            </summary>
-            <div>
-              {p.role !== "listener" && (
-                <>
-                  <button disabled={busy} onClick={() => choose("mute")}>
-                    Mute microphone
-                  </button>
-                  <button disabled={busy} onClick={() => choose("audience")}>
-                    Move to audience
-                  </button>
-                  {isHost && p.role === "speaker" && (
-                    <button disabled={busy} onClick={() => choose("cohost")}>
-                      Make co-host
-                    </button>
-                  )}
-                </>
-              )}
-              <button
-                disabled={busy}
-                className="sp-danger"
-                onClick={() => choose("remove")}
-              >
-                Remove from Space
-              </button>
-            </div>
-          </details>
-          {p.role === "listener" && (
-            <div className="sp-person-actions">
-              <button
-                className={`sp-icon sp-invite-person${requested ? " is-requested" : ""}`}
-                disabled={busy || invited}
-                aria-label={
-                  invited
-                    ? `Invitation sent to ${p.person.name}`
-                    : `Invite ${p.person.name} to speak`
-                }
-                title={invited ? "Invitation sent" : "Invite to speak"}
-                onClick={() => onAction("invite")}
-              >
-                {invited ? (
-                  <Check size={19} />
-                ) : (
-                  <span className="sp-invite-symbol">
-                    <Mic size={19} />
-                    <Plus size={11} />
-                  </span>
-                )}
-              </button>
-              {requested && (
-                <button
-                  className="sp-icon"
-                  disabled={busy}
-                  title="Dismiss request"
-                  aria-label={`Dismiss request from ${p.person.name}`}
-                  onClick={() => onAction("dismiss")}
-                >
-                  <X size={17} />
-                </button>
-              )}
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-function SpaceRoom({ id, startError }: { id: string; startError?: string }) {
-  const audio = useSpaces(),
-    { session } = useApp(),
-    navigate = useNavigate();
-  const [data, setData] = useState<SpaceDetail | null>(null),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
-    [panel, setPanel] = useState<"questions" | "people">("questions"),
-    [question, setQuestion] = useState(""),
-    [pinning, setPinning] = useState(false),
-    [pinTitle, setPinTitle] = useState(""),
-    [pinPath, setPinPath] = useState(""),
-    [ending, setEnding] = useState(false);
-  const joined = audio.current?.id === id;
-  const s = joined ? audio.current : data;
-  function openPeople() {
-    setPanel("people");
-    if (window.matchMedia("(max-width: 980px)").matches)
-      document
-        .getElementById("sp-room-panel")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-  async function refresh() {
-    const d = await api<SpaceDetail>("/spaces/" + id);
-    setData(d);
-    if (joined) await audio.refresh();
-  }
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      api<SpaceDetail>("/spaces/" + id)
-        .then((d) => {
-          if (alive) {
-            setData(d);
-            setError("");
-          }
-        })
-        .catch((e) => {
-          if (alive) setError(e.message);
-        });
-    void load();
-    const timer = setInterval(load, 5000);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [id]);
-  async function action(path: string, body: unknown = {}) {
-    setBusy(true);
-    setError("");
-    try {
-      await post("/spaces/" + id + path, body);
-      await refresh();
-      return true;
-    } catch (e) {
-      setError((e as Error).message);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function start() {
-    if (await action("/start")) await audio.join(id);
-  }
-  if (!s)
-    return (
-      <section className="sp-room-page">
-        <Link className="sp-back" to="/network/spaces">
-          <ArrowLeft size={17} />
-          Spaces
-        </Link>
-        {error ? (
-          <p className="sp-error" role="alert">
-            {error}
-          </p>
-        ) : (
-          <p className="sp-loading">
-            <LoaderCircle size={19} className="sp-spin" />
-            Opening Space…
-          </p>
-        )}
-      </section>
-    );
-  const me = s.me,
-    people = s.people.filter((p) => !p.left_at && !p.banned_at),
-    stage = people.filter((p) => p.role !== "listener"),
-    audience = people.filter((p) => p.role === "listener"),
-    requests = audience.filter((p) => p.hand_raised_at && !hasSpeakerInvite(p)),
-    invited = hasSpeakerInvite(me),
-    onStage = joined && me && me.role !== "listener";
-  const hostOnStage = stage.some((p) => p.user_id === s.created_by);
-  const host = {
-    user_id: s.created_by,
-    person: s.host,
-    company_name: s.company_name,
-    role: "host",
-  } as SpaceParticipant;
-  async function moderate(p: SpaceParticipant, command: string) {
-    await action("/participants/" + p.user_id, { action: command });
-  }
-  return (
-    <section
-      className={`sp-room-page${joined && s.status === "live" ? " has-live-controls" : ""}`}
-    >
-      <div className="sp-room-top">
-        <Link className="sp-back" to="/network/spaces">
-          <ArrowLeft size={17} />
-          Spaces
-        </Link>
-        <span className="sp-pilot">
-          <ShieldCheck size={14} />
-          Private pilot
-        </span>
-        <button
-          className="sp-button sp-small"
-          onClick={() => {
-            void navigator.clipboard
-              .writeText(window.location.href)
-              .then(() => {
-                setError("Link copied. Only pilot members can join.");
-              })
-              .catch(() => setError("Copy the link from your address bar."));
-          }}
-        >
-          Copy link
-        </button>
-      </div>
-      <div className="sp-room-grid">
-        <div className="sp-stage-card">
-          <header className="sp-stage-heading">
-            <span className={s.status === "live" ? "sp-live" : "sp-scheduled"}>
-              {s.status === "live" ? (
-                <>
-                  <AudioLines size={15} />
-                  LIVE AUDIO
-                </>
-              ) : s.status === "scheduled" ? (
-                <>
-                  <CalendarDays size={15} />
-                  {when(s.starts_at)}
-                </>
-              ) : (
-                <>CONVERSATION ENDED</>
-              )}
-            </span>
-            <h1>{s.title}</h1>
-            <p>
-              Hosted by <strong>{s.company_name}</strong>
-            </p>
-          </header>
-          <div className="sp-stage" aria-label="Speakers">
-            {(hostOnStage ? stage : [host, ...stage]).map((p) => (
-              <div key={p.user_id} className="sp-speaker">
-                <SpaceAvatar
-                  person={p.person}
-                  speaking={audio.speaking.includes(p.user_id)}
-                />
-                <strong>
-                  {p.person.name}
-                  {p.user_id === session.user?.id && <span> (you)</span>}
-                </strong>
-                <small>{p.company_name}</small>
-                <span className="sp-role">
-                  {p.role === "host"
-                    ? "Host"
-                    : p.role === "cohost"
-                      ? "Co-host"
-                      : "Speaker"}
-                </span>
-              </div>
-            ))}
-          </div>
-          {s.pinned_path && (
-            <Link to={s.pinned_path} className="sp-pinned">
-              <Pin size={18} />
-              <span>
-                <small>IN THIS CONVERSATION</small>
-                <strong>{s.pinned_title}</strong>
-              </span>
-              <ArrowUpRight size={18} />
-            </Link>
-          )}
-          <div className="sp-audience">
-            <div className="sp-section-label">
-              <span>
-                <Headphones size={16} />
-                {audience.length} listening
-              </span>
-              <button
-                onClick={openPeople}
-                className={
-                  s.can_manage && s.status === "live"
-                    ? "sp-audience-invite"
-                    : ""
-                }
-                aria-label={
-                  s.can_manage && s.status === "live"
-                    ? "Invite to speak"
-                    : "See everyone"
-                }
-                title={
-                  s.can_manage && s.status === "live"
-                    ? "Invite to speak"
-                    : "See everyone"
-                }
-              >
-                {s.can_manage && s.status === "live" ? (
-                  <span className="sp-invite-symbol">
-                    <Mic size={19} />
-                    <Plus size={11} />
-                  </span>
-                ) : (
-                  <>
-                    See everyone <ChevronDown size={15} />
-                  </>
-                )}
-              </button>
-            </div>
-            {audience.length > 0 && (
-              <div className="sp-listener-faces">
-                {audience.slice(0, 12).map((p) => (
-                  <span
-                    key={p.user_id}
-                    title={`${p.person.name} · ${p.company_name}`}
-                  >
-                    <SpaceAvatar small person={p.person} />
-                  </span>
-                ))}
-                {audience.length > 12 && (
-                  <span className="sp-more-listeners">
-                    +{audience.length - 12}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-          {s.can_manage && requests.length > 0 && (
-            <button className="sp-request-notice" onClick={openPeople}>
-              <Hand size={17} />
-              {requests.length}{" "}
-              {requests.length === 1 ? "person wants" : "people want"} to speak{" "}
-              <ArrowUpRight size={17} />
-            </button>
-          )}
-          {(error ||
-            audio.error ||
-            (s.status === "scheduled" && startError)) && (
-            <p className="sp-error" role="status">
-              {error || audio.error || startError}
-            </p>
-          )}
-          <footer className="sp-controls">
-            {joined && invited && me?.role === "listener" && (
-              <div className="sp-mic-invite" role="status">
-                <Mic size={18} />
-                <div>
-                  <strong>You’re invited to speak.</strong>
-                  <small>
-                    Join with your mic off. Unmute when you’re ready.
-                  </small>
-                </div>
-                <button
-                  disabled={busy}
-                  className="sp-button sp-primary sp-accept-invite"
-                  onClick={() => void action("/accept-mic")}
-                  aria-label="Accept invitation to speak"
-                  title="Accept invitation to speak"
-                >
-                  <Check size={20} />
-                </button>
-              </div>
-            )}
-            {s.status === "scheduled" ? (
-              <>
-                {s.is_host ? (
-                  <button
-                    className="sp-button sp-primary"
-                    disabled={busy || audio.connecting}
-                    onClick={() => void start()}
-                  >
-                    <AudioLines size={18} />
-                    Start Space
-                  </button>
-                ) : (
-                  <button
-                    className="sp-button sp-primary"
-                    disabled={busy}
-                    onClick={() =>
-                      void action("/reminder", { enabled: !s.reminded })
-                    }
-                  >
-                    {s.reminded ? (
-                      <Check size={18} />
-                    ) : (
-                      <CalendarDays size={18} />
-                    )}{" "}
-                    {s.reminded ? "Reminder set" : "Remind me"}
-                  </button>
-                )}
-              </>
-            ) : s.status === "live" ? (
-              !joined ? (
-                <button
-                  className="sp-button sp-primary"
-                  disabled={audio.connecting}
-                  onClick={() => void audio.join(id)}
-                >
-                  {audio.connecting ? (
-                    <LoaderCircle size={18} className="sp-spin" />
-                  ) : (
-                    <Headphones size={18} />
-                  )}{" "}
-                  {audio.connecting ? "Connecting…" : "Listen in"}
-                </button>
-              ) : (
-                <>
-                  <div className="sp-speaking-control">
-                    <span
-                      className={`sp-speaking-status${onStage && !audio.muted ? " is-live" : ""}`}
-                      role="status"
-                    >
-                      {onStage ? (
-                        <>
-                          <span className="sp-mic-status-dot" />
-                          {audio.muted ? "Mic off" : "Mic live"}
-                        </>
-                      ) : me?.hand_raised_at && !invited ? (
-                        <>
-                          <Check size={13} />
-                          Request sent
-                        </>
-                      ) : (
-                        <>
-                          <Headphones size={13} />
-                          Listening
-                        </>
-                      )}
-                    </span>
-                    {onStage ? (
-                      <MicrophoneButton
-                        muted={audio.muted}
-                        busy={audio.micBusy}
-                        onToggle={() => void audio.toggleMic()}
-                      />
-                    ) : !invited ? (
-                      <button
-                        className={`sp-icon sp-request-button${me?.hand_raised_at ? " is-requested" : ""}`}
-                        disabled={busy}
-                        onClick={() =>
-                          void action("/hand", { raised: !me?.hand_raised_at })
-                        }
-                        aria-label={
-                          me?.hand_raised_at
-                            ? "Cancel request to speak"
-                            : "Request to speak"
-                        }
-                        title={
-                          me?.hand_raised_at
-                            ? "Cancel request to speak"
-                            : "Request to speak"
-                        }
-                      >
-                        <Hand size={22} />
-                        {me?.hand_raised_at && (
-                          <Check size={11} className="sp-control-check" />
-                        )}
-                      </button>
-                    ) : null}
-                  </div>
-                  {audio.audioBlocked && (
-                    <button
-                      className="sp-button"
-                      onClick={() => void audio.enableAudio()}
-                    >
-                      <Volume2 size={19} />
-                      Enable sound
-                    </button>
-                  )}
-                  <button
-                    className="sp-mobile-questions sp-icon"
-                    onClick={() => {
-                      setPanel("questions");
-                      document.getElementById("sp-room-panel")?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                      });
-                    }}
-                    aria-label="Open questions"
-                  >
-                    <MessageCircle size={21} />
-                  </button>
-                  <button
-                    className="sp-leave"
-                    onClick={() => void audio.leave()}
-                    aria-label="Leave Space"
-                    title="Leave Space"
-                  >
-                    <LogOut size={21} />
-                  </button>
-                </>
-              )
-            ) : (
-              <Link className="sp-button" to="/network/spaces">
-                Find another conversation <ArrowUpRight size={17} />
-              </Link>
-            )}
-          </footer>
-          {s.is_host && ["scheduled", "live"].includes(s.status) && (
-            <div className="sp-host-footer">
-              {ending ? (
-                <>
-                  <span>
-                    {s.status === "live"
-                      ? "End for everyone?"
-                      : "Cancel this Space?"}
-                  </span>
-                  <button
-                    className="sp-danger"
-                    disabled={busy}
-                    onClick={async () => {
-                      if (await action("/end")) {
-                        if (joined) await audio.leave();
-                        setEnding(false);
-                      }
-                    }}
-                  >
-                    Yes, {s.status === "live" ? "end" : "cancel"}
-                  </button>
-                  <button onClick={() => setEnding(false)}>Keep it</button>
-                </>
-              ) : (
-                <button onClick={() => setEnding(true)}>
-                  {s.status === "live"
-                    ? "End Space for everyone"
-                    : "Cancel Space"}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-        <aside className="sp-panel" id="sp-room-panel">
-          <div className="sp-panel-tabs">
-            <button
-              aria-pressed={panel === "questions"}
-              onClick={() => setPanel("questions")}
-            >
-              <MessageCircle size={17} />
-              Questions{" "}
-              {s.questions.length > 0 && <span>{s.questions.length}</span>}
-            </button>
-            <button
-              aria-pressed={panel === "people"}
-              onClick={() => setPanel("people")}
-            >
-              <Users size={17} />
-              People
-              {s.can_manage && requests.length > 0 && (
-                <span>{requests.length}</span>
-              )}
-            </button>
-          </div>
-          {panel === "questions" ? (
-            <>
-              <div className="sp-question-list">
-                {s.questions.length ? (
-                  s.questions.map((q) => (
-                    <article key={q.id} className="sp-question">
-                      <div>
-                        <SpaceAvatar small person={q.person} />
-                        <span>
-                          <strong>{q.person.name}</strong>
-                          <small>{q.company_name}</small>
-                        </span>
-                      </div>
-                      <p>{q.body}</p>
-                      {q.answered_at ? (
-                        <span className="sp-answered">
-                          <Check size={14} />
-                          Answered
-                        </span>
-                      ) : (
-                        s.can_manage && (
-                          <button
-                            disabled={busy}
-                            onClick={() =>
-                              void action("/questions/" + q.id, {
-                                action: "answer",
-                              })
-                            }
-                          >
-                            Mark answered
-                          </button>
-                        )
-                      )}
-                      {s.can_manage && (
-                        <button
-                          className="sp-question-remove"
-                          aria-label={`Remove question by ${q.person.name}`}
-                          disabled={busy}
-                          onClick={() =>
-                            void action("/questions/" + q.id, {
-                              action: "remove",
-                            })
-                          }
-                        >
-                          <X size={14} />
-                        </button>
-                      )}
-                    </article>
-                  ))
-                ) : (
-                  <div className="sp-panel-empty">
-                    <MessageCircle size={26} />
-                    <strong>What would you like to ask?</strong>
-                    <p>Questions for the speakers appear here.</p>
-                  </div>
-                )}
-              </div>
-              {joined && s.status === "live" ? (
-                <form
-                  className="sp-question-compose"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    if (await action("/questions", { body: question }))
-                      setQuestion("");
-                  }}
-                >
-                  <textarea
-                    aria-label="Ask the speakers a question"
-                    placeholder="Ask the speakers…"
-                    rows={2}
-                    maxLength={600}
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                  />
-                  <button
-                    aria-label="Send question"
-                    disabled={busy || !question.trim()}
-                  >
-                    <Send size={18} />
-                  </button>
-                </form>
-              ) : (
-                <p className="sp-question-hint">
-                  {s.status === "live"
-                    ? "Listen in to ask a question."
-                    : "Questions open when the Space starts."}
-                </p>
-              )}
-            </>
-          ) : (
-            <div className="sp-people-list">
-              {s.can_manage && requests.length > 0 && (
-                <>
-                  <h3>Requests to speak</h3>
-                  {requests.map((p) => (
-                    <RoomPerson
-                      key={p.user_id}
-                      person={p}
-                      manageable
-                      isHost={s.is_host}
-                      busy={busy}
-                      requested
-                      onAction={(command) => void moderate(p, command)}
-                    />
-                  ))}
-                </>
-              )}
-              <h3>In the room · {people.length}</h3>
-              {people
-                .filter((p) => !s.can_manage || !requests.includes(p))
-                .map((p) => (
-                  <RoomPerson
-                    key={p.user_id}
-                    person={p}
-                    manageable={
-                      s.status === "live" &&
-                      s.can_manage &&
-                      p.user_id !== s.created_by &&
-                      p.user_id !== session.user?.id
-                    }
-                    isHost={s.is_host}
-                    busy={busy}
-                    requested={false}
-                    onAction={(command) => void moderate(p, command)}
-                  />
-                ))}
-              {s.can_manage && (
-                <div className="sp-pin-tools">
-                  <button
-                    className="sp-button"
-                    onClick={() => setPinning(!pinning)}
-                  >
-                    <Pin size={16} />
-                    {s.pinned_path ? "Change pinned item" : "Pin a Colabb link"}
-                  </button>
-                  {pinning && (
-                    <form
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        let path = pinPath.trim();
-                        try {
-                          if (path.startsWith(window.location.origin))
-                            path = new URL(path).pathname;
-                        } catch {}
-                        if (await action("/pin", { title: pinTitle, path }))
-                          setPinning(false);
-                      }}
-                    >
-                      <input
-                        aria-label="Pinned item title"
-                        placeholder="A short title"
-                        maxLength={100}
-                        required
-                        value={pinTitle}
-                        onChange={(e) => setPinTitle(e.target.value)}
-                      />
-                      <input
-                        aria-label="Colabb link to pin"
-                        placeholder="Paste a Colabb project or post link"
-                        required
-                        value={pinPath}
-                        onChange={(e) => setPinPath(e.target.value)}
-                      />
-                      <button
-                        className="sp-button sp-primary sp-small"
-                        disabled={busy}
-                      >
-                        Pin for everyone
-                      </button>
-                    </form>
-                  )}
-                  {s.pinned_path && (
-                    <button
-                      className="sp-text"
-                      disabled={busy}
-                      onClick={() =>
-                        void action("/pin", { title: "", path: "" })
-                      }
-                    >
-                      Remove pin
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </aside>
-      </div>
     </section>
   );
 }

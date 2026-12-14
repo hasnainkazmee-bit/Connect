@@ -130,10 +130,16 @@ test("private Spaces enforce company membership, host roles and revoked admissio
     const crossOrigin = await validate(base);
     assert.equal(crossOrigin.status, 200);
     assert.equal(crossOrigin.headers.get("access-control-allow-origin"), base);
-    assert.equal(crossOrigin.headers.get("access-control-allow-credentials"), null);
+    assert.equal(
+      crossOrigin.headers.get("access-control-allow-credentials"),
+      null,
+    );
     const untrustedOrigin = await validate("https://untrusted.example");
     assert.equal(untrustedOrigin.status, 403);
-    assert.equal(untrustedOrigin.headers.get("access-control-allow-origin"), null);
+    assert.equal(
+      untrustedOrigin.headers.get("access-control-allow-origin"),
+      null,
+    );
     assert.equal(
       (await call(listener, `/spaces/${spaceId}/hand`, { raised: true }))
         .status,
@@ -156,9 +162,46 @@ test("private Spaces enforce company membership, host roles and revoked admissio
       200,
     );
     assert.equal(
+      (await call(listener, `/spaces/${spaceId}/decline-mic`, {})).status,
+      200,
+    );
+    const declined = (await call(listener, `/spaces/${spaceId}`)).body;
+    assert.equal(declined.me.invited_at, null);
+    assert.equal(declined.me.hand_raised_at, null);
+    assert.equal(
+      (await call(listener, `/spaces/${spaceId}/accept-mic`, {})).status,
+      409,
+    );
+    assert.equal(
+      (
+        await call(host, `/spaces/${spaceId}/participants/${listener.id}`, {
+          action: "invite",
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
       (await call(listener, `/spaces/${spaceId}/accept-mic`, {})).status,
       200,
     );
+    assert.equal(
+      (
+        await call(host, `/spaces/${spaceId}/participants/${listener.id}`, {
+          action: "cohost",
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
+      (await call(listener, `/spaces/${spaceId}/end`, {})).status,
+      403,
+      "A co-host cannot end the host's room",
+    );
+    const directory = (await call(host, "/spaces")).body.items.find(
+      (s) => s.id === spaceId,
+    );
+    assert.ok(Array.isArray(directory.speakers));
+    assert.equal(directory.speakers[0].id, listener.id);
     const q = await call(listener, `/spaces/${spaceId}/questions`, {
       body: "How do you approach battery retrofits?",
     });
@@ -186,7 +229,10 @@ test("private Spaces enforce company membership, host roles and revoked admissio
       403,
       "a removed participant cannot reuse an unexpired token",
     );
-    assert.equal(removedValidation.headers.get("access-control-allow-origin"), base);
+    assert.equal(
+      removedValidation.headers.get("access-control-allow-origin"),
+      base,
+    );
     assert.equal(
       (await call(listener, `/spaces/${spaceId}/join`, {})).status,
       403,
@@ -201,6 +247,19 @@ test("private Spaces enforce company membership, host roles and revoked admissio
     );
     const hostJoin = await call(host, `/spaces/${spaceId}/join`, {});
     assert.equal((await call(host, `/spaces/${spaceId}/end`, {})).status, 200);
+    const ended = (await call(host, `/spaces/${spaceId}`)).body;
+    assert.equal(ended.status, "ended");
+    assert.equal((await call(host, `/spaces/${spaceId}/end`, {})).status, 200);
+    assert.equal(
+      (await call(host, `/spaces/${spaceId}`)).body.ended_at,
+      ended.ended_at,
+      "Repeated end is idempotent",
+    );
+    assert.equal(
+      (await call(host, "/spaces")).body.items.some((s) => s.id === spaceId),
+      false,
+    );
+
     assert.equal(
       (
         await call(listener, "/notifications?scope=colabb")
