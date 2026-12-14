@@ -1,3 +1,4 @@
+import { Avatar } from "../identity";
 import { GetVerifiedLink } from "../get-verified-link";
 import { SectionNav } from "../section-nav";
 import { useSpaces } from "../spaces/context";
@@ -49,7 +50,7 @@ import {
 import { networkApi, networkPost, networkError } from "./client";
 import { isPublicNetworkPath } from "./access";
 import { NetworkFeed, CompanySuggestions, type PostActions } from "./feed";
-import { NetworkComposer } from "./composer";
+
 import { PostDetail } from "./post-detail";
 import { NetworkDrafts } from "./drafts";
 import { NetworkNotifications } from "./notifications";
@@ -87,6 +88,8 @@ const RfpBuilder = lazy(() =>
 const RfpDetail = lazy(() =>
   import("../rfp").then((module) => ({ default: module.RfpDetail })),
 );
+
+const NetworkComposer = lazy(() => import("./composer").then(({ NetworkComposer }) => ({ default: NetworkComposer })));
 
 export function NetworkPage() {
   const spaces = useSpaces();
@@ -181,10 +184,12 @@ export function NetworkPage() {
   const onCompose = ({
     communityId,
     topicId,
-  }: { communityId?: string; topicId?: string } = {}) => {
+    personal,
+  }: { communityId?: string; topicId?: string; personal?: boolean } = {}) => {
     const q = new URLSearchParams({
       ...(communityId ? { community_id: communityId } : {}),
       ...(topicId ? { topic_id: topicId } : {}),
+      ...(personal ? { personal: "true" } : {}),
     });
     go(`/compose/${crypto.randomUUID()}${q.size ? `?${q}` : ""}`);
   };
@@ -323,12 +328,13 @@ export function NetworkPage() {
         initialCommunityId={params.get("community_id") || undefined}
         initialTopicId={params.get("topic_id") || undefined}
         initialProject={params.get("project") || undefined}
+        initialPersonal={params.get("personal") === "true"}
         bootstrap={data}
         onBack={back}
         onPublished={(post) => {
           refresh();
           go(
-            post.project_id
+            post.project_id && post.company
               ? `/${post.company.username || post.company.slug}/projects/${post.project_id}`
               : postPath(post.id, post.company),
             true,
@@ -417,7 +423,7 @@ export function NetworkPage() {
         mode={parts[0] === "saved" ? "saved" : "all"}
         revision={revision}
         actions={actions}
-        onCompose={() => onCompose()}
+        onCompose={(personal) => onCompose({personal})}
       />
     );
   const navItems = [
@@ -456,7 +462,7 @@ export function NetworkPage() {
               <CommunityMain {...communityProps} />
             </div>
           ) : (
-            main
+            <Suspense fallback={<NetworkState loading />}>{main}</Suspense>
           )}
         </div>
       </div>
@@ -501,6 +507,12 @@ export function NetworkPage() {
                     {data.viewer.company.tagline || "Your working network"}
                   </small>
                 </span>
+              </Link>
+            )}
+            {!data.viewer.company && data.viewer.id && (
+              <Link className="nw-sidebar-identity" to="/account/profile">
+                <Avatar name={data.viewer.name} imageUrl={data.viewer.avatar_url} className="nw-person-avatar" />
+                <span><strong>{data.viewer.name}</strong><small>@{data.viewer.username}</small></span>
               </Link>
             )}
             <h2 className="nw-sr">Network</h2>

@@ -1,7 +1,8 @@
 //! Network attachment storage. Unattached bytes are private to their uploader;
 //! published bytes inherit the current post/community access on every request.
 use super::network::{
-    community_access, community_read_access, context, post_read_access, read_context, Context,
+    community_access, community_read_access, context, personal_writer, post_read_access,
+    read_context, writer, Context,
 };
 use super::*;
 use axum::body::Body;
@@ -117,6 +118,7 @@ fn image_dimensions(b: &[u8], mime: &str) -> Option<(i64, i64)> {
 #[derive(Deserialize)]
 pub(super) struct UploadQuery {
     name: String,
+    personal: Option<bool>,
     community_id: Option<String>,
     purpose: Option<String>,
     upload_id: Option<String>,
@@ -212,7 +214,7 @@ async fn cleanup_chunks(app: &App) -> std::io::Result<()> {
     Ok(())
 }
 async fn cleanup(app: &App) -> Result<()> {
-    let keys: Vec<String> = sqlx::query_scalar("DELETE FROM network_files f WHERE f.created_at < now()-interval '7 days' AND NOT EXISTS(SELECT 1 FROM network_post_files pf WHERE pf.file_id=f.id) AND NOT EXISTS(SELECT 1 FROM network_communities c WHERE c.cover_file_id=f.id) AND NOT EXISTS(SELECT 1 FROM network_drafts d WHERE d.author_id=f.owner_user_id AND d.company_id=f.company_id AND COALESCE(d.body->'file_ids','[]'::jsonb) ? f.id::text) RETURNING storage_key")
+    let keys: Vec<String> = sqlx::query_scalar("DELETE FROM network_files f WHERE f.created_at < now()-interval '7 days' AND NOT EXISTS(SELECT 1 FROM network_post_files pf WHERE pf.file_id=f.id) AND NOT EXISTS(SELECT 1 FROM network_communities c WHERE c.cover_file_id=f.id) AND NOT EXISTS(SELECT 1 FROM network_drafts d WHERE d.author_id=f.owner_user_id AND d.company_id IS NOT DISTINCT FROM f.company_id AND COALESCE(d.body->'file_ids','[]'::jsonb) ? f.id::text) RETURNING storage_key")
         .fetch_all(&app.db).await?;
     for key in keys {
         if checked_id(&key).is_ok() {
@@ -283,11 +285,7 @@ fn safe_name(s: &str) -> Result<String> {
     Ok(s.to_owned())
 }
 async fn upload_context(app: &App, headers: &HeaderMap, q: &UploadQuery) -> Result<Context> {
-    let ctx = context(&app, &headers).await?;
-    ctx.actor.company.as_deref().ok_or_else(forbidden)?;
-    if ctx.actor.account_type != "company" {
-        return Err(forbidden());
-    }
+    let mut ctx = context(app, headers).await?;
     if !ctx.actor.verified {
         return Err(Error(
             StatusCode::FORBIDDEN,
@@ -304,6 +302,15 @@ async fn upload_context(app: &App, headers: &HeaderMap, q: &UploadQuery) -> Resu
     if !["post", "cover"].contains(&purpose) {
         return Err(bad("Choose a valid file destination."));
     }
+    if q.personal == Some(true) {
+        personal_writer(&ctx)?;
+        if q.community_id.is_some() || purpose != "post" {
+            return Err(forbidden());
+        }
+        ctx.actor.company = None;
+        return Ok(ctx);
+    }
+    writer(&ctx, false)?;
     if let Some(id) = q.community_id.as_deref() {
         checked_id(id)?;
         let c = community_access(&app, id, &ctx).await?;
@@ -418,7 +425,7 @@ async fn upload(
     bytes: Bytes,
 ) -> Result<Json<Value>> {
     let ctx = upload_context(&app, &headers, &q).await?;
-    let company = ctx.actor.company.as_deref().ok_or_else(forbidden)?;
+    let company = ctx.actor.company.as_deref();
     let name = safe_name(&q.name)?;
     let purpose = q.purpose.as_deref().unwrap_or("post");
     let chunk_directory = if let Some(parts) = q.parts {
@@ -444,7 +451,7 @@ async fn upload(
             let existing = sqlx::query("SELECT id::text,original_name,mime_type,size_bytes,width,height,company_id::text,community_id::text,purpose FROM network_files WHERE owner_user_id=$1::uuid AND client_upload_id=$2::uuid")
                 .bind(&ctx.actor.user).bind(&q.upload_id).fetch_optional(&app.db).await?;
             if let Some(row) = existing {
-                if row.get::<String, _>("company_id") != company
+                if row.get::<Option<String>, _>("company_id").as_deref() != company
                     || row.get::<Option<String>, _>("community_id") != q.community_id
                     || row.get::<String, _>("purpose") != purpose
                 {
@@ -609,7 +616,7 @@ async fn upload(
         let existing=sqlx::query("SELECT id::text,original_name,mime_type,size_bytes,width,height,content_sha256,company_id::text,community_id::text,purpose FROM network_files WHERE owner_user_id=$1::uuid AND client_upload_id=$2::uuid").bind(&ctx.actor.user).bind(id).fetch_optional(&mut *tx).await?;
         if let Some(r) = existing {
             if r.get::<String, _>("content_sha256") != hash
-                || r.get::<String, _>("company_id") != company
+                || r.get::<Option<String>, _>("company_id").as_deref() != company
                 || r.get::<Option<String>, _>("community_id") != q.community_id
                 || r.get::<String, _>("purpose") != purpose
             {
@@ -688,7 +695,9 @@ async fn readable(app: &App, id: &str, ctx: Option<&Context>) -> Result<sqlx::po
         && covers.is_empty()
         && ctx.is_some_and(|ctx| {
             r.get::<String, _>("owner_user_id") == ctx.actor.user
-                && Some(r.get::<String, _>("company_id").as_str()) == ctx.actor.company.as_deref()
+                && r.get::<Option<String>, _>("company_id")
+                    .as_deref()
+                    .is_none_or(|id| Some(id) == ctx.actor.company.as_deref())
         })
     {
         if let Some(c) = r.get::<Option<String>, _>("community_id") {
@@ -874,7 +883,9 @@ async fn remove(
     let mut tx = app.db.begin().await?;
     let r=sqlx::query("SELECT storage_key,owner_user_id::text,company_id::text FROM network_files WHERE id=$1::uuid FOR UPDATE").bind(&id).fetch_optional(&mut *tx).await?.ok_or_else(file_error)?;
     if r.get::<String, _>("owner_user_id") != ctx.actor.user
-        || Some(r.get::<String, _>("company_id").as_str()) != ctx.actor.company.as_deref()
+        || r.get::<Option<String>, _>("company_id")
+            .as_deref()
+            .is_some_and(|id| Some(id) != ctx.actor.company.as_deref())
     {
         return Err(forbidden());
     }

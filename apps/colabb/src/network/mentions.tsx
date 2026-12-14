@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { NetworkMention } from "./types";
 import { AtSign, Building2, UserRound } from "lucide-react";
 import { networkApi } from "./client";
-type Mention = { id: string; name: string; kind: "company" | "user" };
+type Mention = { id: string; username?: string; name: string; kind: "company" | "user" };
 export function MentionInput({
   value,
   onChange,
@@ -87,7 +87,7 @@ export function MentionInput({
     const el = ref.current;
     if (!el) return;
     const end = el.selectionStart;
-    const insert = `@${item.name} `;
+    const insert = `@${item.username || item.name} `;
     caretAfterMention.current = start.current + insert.length;
     onChange(value.slice(0, start.current) + insert + value.slice(end));
     onMention?.(item.id, item.kind);
@@ -175,7 +175,7 @@ export function MentionInput({
               )}
               <span>
                 {item.name}
-                <small>{item.kind === "company" ? "Company" : "Person"}</small>
+                <small>{item.kind === "company" ? "Company" : item.username ? `@${item.username}` : "Person"}</small>
               </span>
             </button>
           ))}
@@ -221,13 +221,13 @@ export function MentionText({
           {label}
         </Link>
       ) : (
-        <span
+        <Link
           className="nw-mention-link"
-          title={found.mention.name}
+          to={`/people/${found.mention.id}`}
           key={found.index}
         >
           {label}
-        </span>
+        </Link>
       ),
     );
     cursor = found.index + label.length;

@@ -66,7 +66,13 @@ test("member edits their own profile and selects exactly what a visitor can see"
   baseURL,
 }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
+  const handle = "alex_" + user.slice(0,8);
   await page.goto("/account/profile");
+  const handleField = page.getByLabel("Username", { exact: true });
+  await expect(handleField).toBeEditable();
+  const oldHandle = await handleField.inputValue();
+  await handleField.fill(handle);
+  await expect(page.locator("#member-username-hint")).toHaveText("You can change your username once every 30 days.");
   await expect(
     page.getByRole("heading", { name: "Your profile", exact: true }),
   ).toBeVisible();
@@ -106,11 +112,16 @@ test("member edits their own profile and selects exactly what a visitor can see"
   await expect(
     page.getByText("Profile and privacy settings saved."),
   ).toBeVisible();
+  await expect(handleField).not.toBeEditable();
+  await expect(page.locator("#member-username-hint time")).toBeVisible();
+  expect((await page.request.get("/people/" + oldHandle)).status()).toBe(404);
   await page.screenshot({
     path: "test-results/member-profile-desktop.png",
     fullPage: true,
   });
   await page.reload();
+  await expect(handleField).toHaveValue(handle);
+  await expect(handleField).not.toBeEditable();
   await expect(page.getByLabel("Bio", { exact: true })).toHaveValue(
     /commercial projects/,
   );
@@ -155,7 +166,7 @@ test("member edits their own profile and selects exactly what a visitor can see"
     await visitor.goto(`${baseURL}/${username}#team`);
     const publicTeam = visitor.locator("#team");
     await expect(publicTeam.getByRole("link", { name, exact: true }))
-      .toHaveAttribute("href", `/people/${user}`);
+      .toHaveAttribute("href", `/people/${handle}`);
     await expect(publicTeam.locator(".pp-person-avatar img"))
       .toHaveAttribute("src", profile.photo_url);
     for (const width of [1366, 390]) {
@@ -169,13 +180,13 @@ test("member edits their own profile and selects exactly what a visitor can see"
       )).toBe(true);
     }
     await publicTeam.getByRole("link", { name, exact: true }).click();
-    await expect(visitor).toHaveURL(`${baseURL}/people/${user}`);
+    await expect(visitor).toHaveURL(`${baseURL}/people/${handle}`);
     await visitor.goto(`${baseURL}/${username}/posts/${post}`);
     await expect(
       visitor
         .locator(".nw-post-author")
         .getByRole("link", { name, exact: true }),
-    ).toHaveAttribute("href", `/people/${user}`);
+    ).toHaveAttribute("href", `/people/${handle}`);
     const postPayload = await (
       await visitor.request.get(`/api/network-v2/posts/${post}`)
     ).json();
@@ -183,7 +194,7 @@ test("member edits their own profile and selects exactly what a visitor can see"
     expect(JSON.stringify(postPayload)).not.toContain(`${user}@profiles.test`);
     await expect(
       visitor.locator(".nw-comment").getByRole("link", { name, exact: true }),
-    ).toHaveAttribute("href", `/people/${user}`);
+    ).toHaveAttribute("href", `/people/${handle}`);
     await expect(visitor.locator(".nw-comment-avatar img")).toBeVisible();
     await page
       .getByRole("checkbox", { name: "Make my profile public" })

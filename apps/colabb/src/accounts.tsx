@@ -96,7 +96,7 @@ function Password({
         </button>
       </span>
       {creating && (
-        <small>At least 12 characters. A memorable phrase works well.</small>
+        <small>Use at least 12 characters.</small>
       )}
     </label>
   );
@@ -112,9 +112,9 @@ export function AccountLayout({
 }) {
   return (
     <div className={`account-experience colabb-access ${className}`}>
-      <div className="access-topline">
+      {context && <div className="access-topline">
         <span>Your sign-in. Your company. Your work.</span>
-      </div>
+      </div>}
       <div className="access-layout">
         {context}
         <section className="account-panel">{children}</section>
@@ -123,53 +123,6 @@ export function AccountLayout({
   );
 }
 
-function AccountContext({ returning }: { returning: boolean }) {
-  return (
-    <aside className="access-context">
-      <p className="access-eyebrow">A working network for solar</p>
-      <h2>
-        {returning
-          ? "Pick up where you left off."
-          : "Your next working relationship starts here."}
-      </h2>
-      <p className="access-context-lead">
-        Find the right work. Meet the right company. Keep the details together.
-      </p>
-      <ul className="access-context-list">
-        <li>
-          <BriefcaseBusiness size={23} />
-          <div>
-            <strong>Work that fits your company.</strong>
-            <p>
-              Find opportunities by the service, area and timing you can offer.
-            </p>
-          </div>
-        </li>
-        <li>
-          <Building2 size={23} />
-          <div>
-            <strong>A company profile. Individual sign-ins.</strong>
-            <p>
-              Keep the company’s work together while each teammate uses their
-              own login.
-            </p>
-          </div>
-        </li>
-        <li>
-          <MessageCircle size={23} />
-          <div>
-            <strong>One conversation around the work.</strong>
-            <p>Keep proposals, files and progress connected to the job.</p>
-          </div>
-        </li>
-      </ul>
-      <div className="access-context-foot">
-        <LockKeyhole size={17} />
-        <p>Your company owns its profile. You keep your own sign-in.</p>
-      </div>
-    </aside>
-  );
-}
 export function AuthExperience({
   initialMode = "login",
   onSuccess,
@@ -191,8 +144,8 @@ export function AuthExperience({
     [email, setEmail] = useState(""),
     [challengeId, setChallengeId] = useState(""),
     [notice, setNotice] = useState("");
-  const [accountType, setAccountType] = useState<"company" | "individual">(
-    "company",
+  const [companySetup, setCompanySetup] = useState(() =>
+    /^\/(jobs|providers|claim|invite|join|network\/rfps)(?:[/?#]|$)/.test(returnTo || ""),
   );
   const task = useAction();
   useEffect(() => {
@@ -221,18 +174,16 @@ export function AuthExperience({
     setSunhubError("");
   };
   return (
-    <AccountLayout
-      className="account-authentication"
-      context={<AccountContext returning={mode !== "register"} />}
-    >
+    <AccountLayout className="account-authentication">
+      {(mode === "login" || mode === "register") && (
+        <div className="access-modes" role="group" aria-label="Account access">
+          {mode === "login" ? <span aria-current="page">Sign in</span> :
+            <button type="button" disabled={task.busy} onClick={() => change("login")}>Sign in</button>}
+          {mode === "register" ? <span aria-current="page">Join Colabb</span> :
+            <button type="button" disabled={task.busy} onClick={() => change("register")}>Join Colabb</button>}
+        </div>
+      )}
       <div className="account-heading">
-        <span className="account-eyebrow">
-          {mode === "register"
-            ? "JOIN COLABB"
-            : mode === "login"
-              ? "YOUR ACCOUNT"
-              : "LET’S GET YOU BACK IN"}
-        </span>
         <h1>
           {mode === "login"
             ? "Welcome back."
@@ -244,13 +195,11 @@ export function AuthExperience({
         </h1>
         <p>
           {mode === "login"
-            ? "Sign in to your work on Colabb."
+            ? "Continue to your feed, messages and projects."
             : mode === "register"
               ? forCompany
                 ? "Confirm your email, then continue with your selected company."
-                : accountType === "individual"
-                  ? "Explore companies and solar work with your own account."
-                  : "You’ll find or add your company next."
+                : "Start with your personal profile. Add a company anytime."
               : mode === "forgot"
                 ? "We’ll email you a six-digit code to reset it."
                 : `If an account exists for ${email}, a code is on its way.`}
@@ -279,37 +228,15 @@ export function AuthExperience({
                 await post<Session>("/auth/" + mode, {
                   ...data,
                   email,
-                  accountType: forCompany ? "company" : accountType,
+                  ...(mode === "register" && {
+                    accountType: forCompany || companySetup ? "company" : "individual",
+                    personalSignup: !forCompany && !companySetup,
+                  }),
                 }),
               );
           });
         }}
       >
-        {mode === "register" && !forCompany && (
-          <fieldset className="account-type" disabled={task.busy}>
-            <legend>I’m here as</legend>
-            <div>
-              <button
-                type="button"
-                aria-pressed={accountType === "company"}
-                onClick={() => setAccountType("company")}
-              >
-                <Building2 size={20} />
-                <strong>A company</strong>
-                <small>Post jobs, send quotes, and manage projects</small>
-              </button>
-              <button
-                type="button"
-                aria-pressed={accountType === "individual"}
-                onClick={() => setAccountType("individual")}
-              >
-                <Users size={20} />
-                <strong>An individual</strong>
-                <small>Explore companies and available work</small>
-              </button>
-            </div>
-          </fieldset>
-        )}
         {mode === "register" && (
           <label>
             Your name
@@ -360,6 +287,13 @@ export function AuthExperience({
             label={mode === "reset" ? "New password" : "Password"}
           />
         )}
+        {mode === "register" && !forCompany && (
+          <label className="access-company-choice">
+            <input type="checkbox" checked={companySetup} disabled={task.busy}
+              onChange={e => setCompanySetup(e.target.checked)} />
+            <span>Join or create a company after signup</span>
+          </label>
+        )}
         {mode === "login" && (
           <button
             className="account-link forgot-link"
@@ -390,18 +324,7 @@ export function AuthExperience({
           <ArrowRight size={18} />
         </button>
       </form>
-      {mode === "login" || mode === "register" ? (
-        <div className="account-switch">
-          {mode === "login" ? "New to Colabb?" : "Already have an account?"}{" "}
-          <button
-            className="account-link"
-            disabled={task.busy}
-            onClick={() => change(mode === "login" ? "register" : "login")}
-          >
-            {mode === "login" ? "Create an account" : "Sign in"}
-          </button>
-        </div>
-      ) : (
+      {(mode === "forgot" || mode === "reset") && (
         <button
           className="account-link back-link"
           onClick={() => change("login")}
@@ -410,10 +333,6 @@ export function AuthExperience({
           Back to sign in
         </button>
       )}
-      <div className="account-footnote">
-        <ShieldCheck size={15} />
-        One login, your own. Never share a password.
-      </div>
     </AccountLayout>
   );
 }
@@ -513,7 +432,7 @@ export function Onboarding({
     (verificationOnly || session.verificationRequired !== false) &&
     !session.user?.email_verified_at;
   const [step, setStep] = useState<"company" | "ready">(
-      company?.role === "member" ? "ready" : "company",
+      company?.role === "member" || (individual && !teamSetup) ? "ready" : "company",
     ),
     [challengeId, setChallengeId] = useState(session.challengeId || ""),
     [cooldown, setCooldown] = useState(0),
@@ -537,8 +456,8 @@ export function Onboarding({
   };
   return (
     <AccountLayout
-      className="account-onboarding"
-      context={
+      className={needsVerification ? "account-authentication" : "account-onboarding"}
+      context={!needsVerification &&
         <OnboardingContext
           company={company || undefined}
           email={session.user?.email || ""}
@@ -555,7 +474,6 @@ export function Onboarding({
             <Mail />
           </div>
           <div className="account-heading">
-            <span className="account-eyebrow">CONFIRM YOUR EMAIL</span>
             <h1>Check your inbox.</h1>
             <p>
               {sent
@@ -590,6 +508,7 @@ export function Onboarding({
                 pattern="[0-9]{6}"
                 maxLength={6}
                 placeholder="000000"
+                autoFocus
                 required
               />
             </label>
@@ -624,13 +543,6 @@ export function Onboarding({
           <p className="account-note">
             Codes expire after 10 minutes. Check your spam folder too.
           </p>
-          <div className="access-verification-note">
-            <ShieldCheck size={20} />
-            <p>
-              Verifying an email confirms that the inbox belongs to you. Company
-              access is a separate check.
-            </p>
-          </div>
         </>
       ) : step === "company" && !addingCompany ? (
         <>

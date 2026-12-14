@@ -47,8 +47,8 @@ export type NetworkPost = {
   sequence?: number;
   version: number;
   kind: "post" | "question" | "sourcing" | "available";
-  company_id: string;
-  company: NetworkCompany;
+  company_id: string | null;
+  company: NetworkCompany | null;
   author: NetworkPerson;
   author_id: string;
   community_id?: string | null;
@@ -79,6 +79,7 @@ export type NetworkPost = {
   media_format: "4:5" | "1:1" | "1.91:1" | "3:4";
 };
 export type NetworkPostInput = {
+  personal?: boolean;
   client_id: string;
   project_id?: string;
   project_details?: { start_date?: string; end_date?: string };
@@ -114,7 +115,7 @@ export type NetworkComment = {
   parent_id?: string | null;
   body: string;
   author: NetworkPerson;
-  company?: NetworkCompany;
+  company?: NetworkCompany | null;
   created_at: string;
   updated_at?: string;
   deleted_at?: string | null;
@@ -171,7 +172,7 @@ export type NetworkCommunity = {
 export type NetworkDraft = {
   id: string;
   version: number;
-  company_id: string;
+  company_id: string | null;
   community_id?: string;
   updated_at: string;
   body: NetworkPostInput;
@@ -193,6 +194,10 @@ export type NetworkBootstrap = {
     id: string | null;
     name: string;
     email_verified: boolean;
+    username?: string;
+    avatar_url?: string;
+    profile_public?: boolean;
+    can_post_personally?: boolean;
     company: NetworkCompany | null;
     can_publish: boolean;
     can_host: boolean;

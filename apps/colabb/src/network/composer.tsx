@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { Avatar } from "../identity";
 import { uploadNetworkFile } from "./upload";
 import {
   useCallback,
@@ -76,6 +78,7 @@ export function NetworkComposer({
   initialCommunityId,
   initialTopicId,
   initialProject,
+  initialPersonal = false,
   bootstrap,
   onBack,
   onPublished,
@@ -87,6 +90,7 @@ export function NetworkComposer({
   initialCommunityId?: string;
   initialTopicId?: string;
   initialProject?: string;
+  initialPersonal?: boolean;
   bootstrap: NetworkBootstrap;
   onBack: () => void;
   onPublished: (post: NetworkPost) => void;
@@ -168,6 +172,7 @@ export function NetworkComposer({
         nextAttachmentOrder.current = post.files.length;
         setInput({
           client_id: post.id,
+          personal: !post.company,
           mention_user_ids: post.mentions
             ?.filter((m) => m.kind === "user")
             .map((m) => m.id),
@@ -190,6 +195,7 @@ export function NetworkComposer({
         });
         lastSaved.current = JSON.stringify({
           client_id: post.id,
+          personal: !post.company,
           mention_user_ids: post.mentions
             ?.filter((m) => m.kind === "user")
             .map((m) => m.id),
@@ -222,6 +228,7 @@ export function NetworkComposer({
           lastSaved.current = JSON.stringify(draft.body);
         } else {
           const start = fresh(initialCommunityId, initialTopicId);
+          if (!initialCommunityId && !initialProject && (initialPersonal || !bootstrap.viewer.can_publish)) start.personal = true;
           if (initialProject === "new") start.project_details = {};
           else if (initialProject) start.project_id = initialProject;
           setInput(start);
@@ -440,6 +447,7 @@ export function NetworkComposer({
             rows.map((row) => (row.id === id ? { ...row, progress } : row)),
           );
         },
+        input.personal,
       );
       attachmentOrder.current.set(r.file.id, attachmentOrder.current.get(id)!);
       const position = (fileId: string) =>
@@ -545,11 +553,15 @@ export function NetworkComposer({
       setBusy(false);
     }
   }
+  const viewer = bootstrap.viewer;
+  const personal = !!input.personal;
+  const canChoose = viewer.can_publish && viewer.can_post_personally && !input.community_id &&
+    !input.project_id && !input.project_details && !editId && !version.current && !saving && !busy && !files.length && !uploads.length && !dirty;
   const permitted = editId
     ? canEdit
     : input.community_id
       ? community?.can_post
-      : bootstrap.viewer.can_publish;
+      : personal ? viewer.can_post_personally && viewer.profile_public !== false : viewer.can_publish;
   const simplePost = !input.community_id;
   const visualFiles = files.filter((file) =>
     /^(image|video)\//.test(file.mime_type),
@@ -629,14 +641,17 @@ export function NetworkComposer({
           title={
             input.community_id
               ? "Join this community to post"
-              : "Company publishing access needed"
+              : personal ? (viewer.email_verified ? "Your profile is private" : "Verify your email") : "Company publishing access needed"
           }
         >
           <p>
             {input.community_id
               ? "Your draft stays saved. Join the community to take part."
-              : "A company owner or administrator can publish on behalf of your company."}
+              : personal ? (viewer.email_verified ? "Make your profile public to share posts under your name." : "Confirm your email before sharing a post.") :
+                "A company owner or administrator can publish on behalf of your company."}
           </p>
+          {personal && <Link className="nw-button" to={viewer.email_verified ? "/account/profile" : "/account"}>
+            {viewer.email_verified ? "Edit profile" : "Go to account"}</Link>}
           {input.community_id && (
             <button className="nw-button" onClick={onBack}>
               Back to community
@@ -676,12 +691,19 @@ export function NetworkComposer({
             }}
           >
             <header className="nw-compose-identity">
-              <CompanyLogo company={bootstrap.viewer.company} size={46} />
+              {personal ? <Avatar name={viewer.name} imageUrl={viewer.avatar_url} className="nw-person-avatar" /> :
+                <CompanyLogo company={viewer.company} size={46} />}
               <div>
-                <strong>{bootstrap.viewer.company?.name}</strong>
+                {canChoose ? (
+                  <select className="nw-post-as" aria-label="Post as" value={personal ? "personal" : "company"}
+                    onChange={e => setInput(current => ({...current, personal:e.target.value === "personal"}))}>
+                    <option value="company">{viewer.company?.name}</option>
+                    <option value="personal">{viewer.name} · @{viewer.username}</option>
+                  </select>
+                ) : <strong>{personal ? viewer.name : viewer.company?.name}</strong>}
                 <small>
-                  {bootstrap.viewer.name} ·{" "}
-                  {community ? `In ${community.name}` : "Public"}
+                  {personal ? `@${viewer.username} · Professionals · Public` : community ? `In ${community.name}` :
+                    `${viewer.name} · Business · Public`}
                 </small>
               </div>
             </header>
@@ -1238,7 +1260,7 @@ export function NetworkComposer({
                       : "On your company profile and in Network"}
                   </span>
                 )}
-                <small>
+                <small role="status">
                   {editId
                     ? "Your changes update the existing post."
                     : saving
@@ -1247,7 +1269,7 @@ export function NetworkComposer({
                         ? input.project_details || input.project_id ? "Saved" : "Draft saved"
                         : input.project_details || input.project_id
                           ? "Draft"
-                          : "Your draft saves as you write."}
+                          : simplePost ? "" : "Your draft saves as you write."}
                 </small>
               </div>
               <div className="nw-actions">
@@ -1303,8 +1325,8 @@ export function NetworkComposer({
                     id: input.client_id,
                     version: 1,
                     kind: input.kind,
-                    company_id: bootstrap.viewer.company?.id || "",
-                    company: bootstrap.viewer.company!,
+                    company_id: personal ? null : viewer.company?.id || null,
+                    company: personal ? null : viewer.company,
                     author: {
                       id: bootstrap.viewer.id,
                       name: bootstrap.viewer.name,

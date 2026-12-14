@@ -116,6 +116,11 @@ test.describe("Colabb document startup", () => {
 
   test("a stalled bundle reveals public content after the recovery deadline and can finish later", async ({ page }) => {
     const bundle = deferred();
+    // Session and feed requests now run alongside the app download. Observe
+    // them before navigation so an already complete response is not missed.
+    const early = ["/api/session", "/api/network-v2/bootstrap", "/api/network-v2/posts"].map(
+      path => page.waitForResponse(response => new URL(response.url()).pathname === path),
+    );
     await page.clock.install();
     await page.route(/\/assets\/.*\.js(?:\?|$)/, async (route) => { await bundle.promise; await route.continue(); });
     await page.goto("/", { waitUntil: "commit" });
@@ -126,9 +131,8 @@ test.describe("Colabb document startup", () => {
     await expect(page.getByRole("heading", { name: "Colabb — the solar industry network", exact: true })).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.getByText("Still connecting… This page will open automatically.")).toBeVisible();
-    const session = page.waitForResponse((response) => response.url().endsWith("/api/session"));
+    expect((await Promise.all(early)).every(response => response.ok())).toBe(true);
     bundle.resolve();
-    await session;
     await page.clock.resume();
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.getByText("Still connecting… This page will open automatically.")).toHaveCount(0);

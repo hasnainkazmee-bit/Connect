@@ -2206,7 +2206,8 @@ body.nw-enabled:not(:has(.app-route-container[hidden])) .app-main {
   display: flex;
   flex-direction: column;
   padding: 0;
-  overflow: hidden;
+  /* Let the footer stick to the scrolling task, above the mobile tab bar. */
+  overflow: clip;
 }
 .nw-root .nw-compose-card-simple > .nw-compose-identity {
   margin: 0;
@@ -2482,6 +2483,27 @@ body.nw-enabled:not(:has(.app-route-container[hidden])) .app-main {
 @media (max-width: 820px) {
   .nw-root .nw-compose-card-simple > .nw-compose-media {
     padding: 0;
+  }
+  .nw-root .nw-compose-simple:not(.nw-compose-work) .nw-media-dropzone {
+    max-height: max(220px, calc(100dvh - 414px - env(safe-area-inset-bottom, 0px)));
+    padding: 20px;
+  }
+  .nw-root .nw-compose-card-simple > .nw-compose-footer {
+    padding: 8px 12px;
+    gap: 6px;
+    flex-direction: row;
+  }
+  .nw-root .nw-compose-card-simple > .nw-compose-footer .nw-actions {
+    width: auto;
+    gap: 6px;
+  }
+  .nw-root .nw-compose-card-simple > .nw-compose-footer .nw-button {
+    padding-inline: 12px;
+    min-width: auto;
+  }
+  .nw-root .nw-compose-card-simple > .nw-compose-footer small {
+    display: block;
+    line-height: 1.4;
   }
 }
 
@@ -2956,4 +2978,58 @@ body.nw-enabled:not(:has(.app-route-container[hidden])) .app-main {
 .nw-guest-invitation > .nw-text {
   margin-top: 14px;
   font-size: 12px;
+}
+
+.nw-root .nw-person-avatar {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: none;
+  overflow: hidden;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #edf0f2;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+}
+.nw-root .nw-feed-tabs { gap: 8px; }
+.nw-root .nw-feed-tabs .nw-tabs button { font-size: 14px; }
+.nw-root .nw-following-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: transparent;
+  padding: 6px 10px;
+  min-height: 34px;
+  border: 1px solid var(--nw-line);
+  border-radius: 30px;
+  color: var(--nw-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.nw-root .nw-following-filter[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.nw-root .nw-compose-identity > div { min-width: 0; }
+.nw-root .nw-compose-identity .nw-post-as {
+  max-width: 100%;
+  width: auto;
+  min-height: 26px;
+  height: auto;
+  margin: 0 0 0 -4px;
+  padding: 0 4px;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 760;
+  cursor: pointer;
+}
+.nw-root .nw-compose-identity small { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .nw-root .nw-feed-tabs .nw-tabs { gap: 14px; }
+  .nw-root .nw-feed-tabs .nw-tabs button { font-size: 13px; }
+  .nw-root .nw-following-filter { font-size: 11px; padding-inline: 7px; }
 }

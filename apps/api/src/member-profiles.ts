@@ -48,6 +48,10 @@ const linkedin = z
   });
 const input = z
   .object({
+    username: z.string().trim().toLowerCase()
+      .regex(/^[a-z][a-z0-9_]{2,29}$/, "Use 3–30 letters, numbers or underscores, starting with a letter.")
+      .refine(value => !/^(admin|administrator|colabb|sunhub|support|team|moderator|official|help|security|system)$/.test(value), "Choose a different username.")
+      .optional(),
     bio: z.string().trim().max(1500),
     linkedin_url: linkedin,
     profile_public: z.boolean(),
@@ -72,11 +76,14 @@ const input = z
 
 async function ownProfile(user: string): Promise<EditableMemberProfile> {
   const { rows } = await pool.query(
-    `SELECT u.id,u.name,COALESCE(p.bio,'') AS bio,COALESCE(p.linkedin_url,'') AS linkedin_url,
+    `SELECT u.id,u.name,h.username,
+    CASE WHEN h.chosen_at + interval '720 hours' > now()
+      THEN h.chosen_at + interval '720 hours' END AS username_change_available_at,
+    COALESCE(p.bio,'') AS bio,COALESCE(p.linkedin_url,'') AS linkedin_url,
     COALESCE(p.profile_public,true) AS profile_public,COALESCE(p.photo_public,true) AS photo_public,
     COALESCE(p.bio_public,true) AS bio_public,COALESCE(p.linkedin_public,true) AS linkedin_public,
     COALESCE(p.version,1) AS version,CASE WHEN a.id IS NOT NULL THEN '/api/member-photos/'||a.id END AS photo_url
-    FROM users u LEFT JOIN member_profiles p ON p.user_id=u.id LEFT JOIN member_photos a ON a.user_id=u.id WHERE u.id=$1`,
+    FROM users u JOIN member_usernames h ON h.user_id=u.id AND h.active LEFT JOIN member_profiles p ON p.user_id=u.id LEFT JOIN member_photos a ON a.user_id=u.id WHERE u.id=$1`,
     [user],
   );
   if (!rows[0]) throw new HttpError(404, "Profile not found.");
@@ -91,7 +98,8 @@ async function ownProfile(user: string): Promise<EditableMemberProfile> {
 export async function publicMemberProfile(
   id: string,
 ): Promise<PublicMemberProfile | null> {
-  if (!uuid.safeParse(id).success) return null;
+  const byId = uuid.safeParse(id).success;
+  if (!byId && !/^[a-z][a-z0-9_]{2,29}$/i.test(id)) return null;
   // One statement gives every surface one consistent snapshot of privacy settings.
   const { rows } = await pool.query(
     `SELECT member_public_identity(u.id) || jsonb_strip_nulls(jsonb_build_object(
@@ -99,7 +107,7 @@ export async function publicMemberProfile(
     'linkedin_url',CASE WHEN p.linkedin_public THEN NULLIF(p.linkedin_url,'') END,
     'companies',COALESCE((SELECT jsonb_agg(jsonb_build_object('company_id',c.id,'name',c.name,'username',c.username,'slug',c.slug,'logo_url',c.logo_url,'title',m.title) ORDER BY c.name,c.id)
       FROM memberships m JOIN companies c ON c.id=m.company_id WHERE m.user_id=u.id AND m.profile_public AND c.profile_archived_at IS NULL),'[]'::jsonb)
-    )) AS profile FROM users u LEFT JOIN member_profiles p ON p.user_id=u.id WHERE u.id=$1 AND COALESCE(p.profile_public,true)`,
+    )) AS profile FROM users u LEFT JOIN member_profiles p ON p.user_id=u.id WHERE u.id=${byId ? '$1::uuid' : '(SELECT user_id FROM member_usernames WHERE active AND username=lower($1))'} AND COALESCE(p.profile_public,true)`,
     [id],
   );
   return rows[0]?.profile ?? null;
@@ -194,6 +202,27 @@ export function memberProfileRoutes() {
               409,
               "Your profile changed in another window. Reload it before saving.",
             );
+          if (b.username) {
+            // The profile row lock above serializes edits, including first-time
+            // claims. Saving other fields must never restart the 30-day clock.
+            const handle = (await db.query(
+              `SELECT username, chosen_at + interval '720 hours' > now() AS locked
+               FROM member_usernames WHERE user_id=$1 AND active FOR UPDATE`,
+              [user],
+            )).rows[0];
+            if (handle.username !== b.username) {
+              if (handle.locked)
+                throw new HttpError(409, "You can change your username once every 30 days.");
+              await db.query("UPDATE member_usernames SET active=false WHERE user_id=$1 AND active", [user]);
+              const claim = await db.query(
+                `INSERT INTO member_usernames(username,user_id,chosen_at) VALUES($1,$2,now())
+                 ON CONFLICT(username) DO UPDATE SET active=true,chosen_at=now()
+                 WHERE member_usernames.user_id=EXCLUDED.user_id RETURNING username`,
+                [b.username, user],
+              );
+              if (!claim.rowCount) throw new HttpError(409, "That username is taken. Try another.");
+            }
+          }
           for (const company of b.companies) {
             const member = await db.query(
               `UPDATE memberships m SET title=$1,profile_public=$2 FROM companies c

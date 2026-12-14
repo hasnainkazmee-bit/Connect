@@ -37,7 +37,7 @@ const verifiedRequired = () =>
 export async function sessionPayload(userId: string, companyId: string | null) {
   const user = (
     await pool.query(
-      "SELECT id,name,email,(SELECT '/api/member-photos/'||a.id FROM member_photos a WHERE a.user_id=users.id) AS avatar_url,account_type,email_verified_at,onboarding_completed_at,(password_hash NOT LIKE 'external:%') AS \"hasPassword\",EXISTS(SELECT 1 FROM external_identities e WHERE e.user_id=users.id AND e.issuer=$2) AS \"sunhubLinked\" FROM users WHERE id=$1",
+      "SELECT id,name,email,(SELECT username FROM member_usernames WHERE user_id=users.id AND active) AS username,(SELECT '/api/member-photos/'||a.id FROM member_photos a WHERE a.user_id=users.id) AS avatar_url,account_type,email_verified_at,onboarding_completed_at,(password_hash NOT LIKE 'external:%') AS \"hasPassword\",EXISTS(SELECT 1 FROM external_identities e WHERE e.user_id=users.id AND e.issuer=$2) AS \"sunhubLinked\" FROM users WHERE id=$1",
       [userId, (process.env.SUNHUB_SSO_ISSUER || "").replace(/\/$/, "")],
     )
   ).rows[0];
@@ -156,6 +156,7 @@ export function accountRoutes() {
         email,
         password,
         accountType: z.enum(["company", "individual"]).default("company"),
+        personalSignup: z.boolean().default(false),
         companyName: z.string().trim().min(2).max(120).optional(),
         type: companyTypeSchema.optional(),
         referralLinkCode: z
@@ -184,6 +185,10 @@ export function accountRoutes() {
           [b.name, b.email, hashed, b.accountType],
         )
       ).rows[0];
+      // A personal signup has no company setup steps. Email verification
+      // is still enforced independently by auth and by network writers.
+      if (b.accountType === "individual" && b.personalSignup)
+        await db.query("UPDATE users SET onboarding_completed_at=now() WHERE id=$1", [user.id]);
       if (b.referralLinkCode)
         await attributeSharedReferral(db, b.referralLinkCode, user.id, true);
       let companyId = null;

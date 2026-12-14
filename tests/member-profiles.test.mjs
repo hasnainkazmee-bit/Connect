@@ -322,7 +322,8 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
             id: user,
             name: "Profile Member",
             title: "Project manager",
-            profile_url: `/people/${user}`,
+            username: current.username,
+            profile_url: `/people/${current.username}`,
           },
         ]);
         assert.deepEqual(
@@ -346,7 +347,8 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
           ])
         ).rows[0].value;
         assert.equal(identity.title, "Project manager");
-        assert.equal(identity.profile_url, `/people/${user}`);
+        assert.equal(identity.profile_url, `/people/${current.username}`);
+        assert.equal((await request(identity.profile_url, undefined, "")).data.profile.id, user);
         assert.ok(!identity.avatar_url);
         assert.equal(
           (
@@ -545,6 +547,46 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
         current = (await request("/account/profile")).data.profile;
       },
     );
+    await t.test("only active handles resolve and changes are limited to once every 30 days", async () => {
+      const original = current.username;
+      assert.equal(current.username_change_available_at, null);
+      const taken = (await request("/account/profile", undefined, outsiderToken)).data.profile.username;
+      assert.match(original, /^[a-z][a-z0-9_]{2,29}$/);
+      for (const [username, expected] of [["AdMiN", 400], ["not valid", 400], [taken, 409]]) {
+        assert.equal((await request("/account/profile", data({ username }))).status, expected);
+      }
+      await save({ username: "Solar_" + user.slice(0, 8) });
+      assert.equal(current.username, "solar_" + user.slice(0, 8));
+      const allowed = current.username_change_available_at;
+      assert.ok(Math.abs(Date.parse(allowed) - Date.now() - 30 * 86400000) < 60000);
+      assert.equal((await request(`/people/${original}`, undefined, "")).status, 404);
+      const tooSoon = await request("/account/profile", data({username: original}));
+      assert.equal(tooSoon.status, 409);
+      assert.match(tooSoon.data.error, /30 days/);
+      await save({username: current.username.toUpperCase()});
+      assert.equal(current.username_change_available_at, allowed);
+      for (const handle of [current.username, user]) {
+        const result = await request(`/people/${handle}`, undefined, "");
+        assert.equal(result.data.profile.id, user);
+        assert.equal(result.data.profile.username, current.username);
+      }
+      const peer = (await request("/account/profile", undefined, outsiderToken)).data.profile;
+      const collision = await request("/account/profile", data({
+        username: original,
+        version: peer.version,
+        companies: peer.companies.map(({ company_id, title, profile_public }) => ({ company_id, title, profile_public })),
+      }), outsiderToken);
+      assert.equal(collision.status, 409);
+      assert.equal((await request("/account/profile", undefined, outsiderToken)).data.profile.username, taken);
+      await db.query("UPDATE member_usernames SET chosen_at=now()-interval '719 hours' WHERE user_id=$1 AND active", [user]);
+      assert.equal((await request("/account/profile", data({username:original}))).status,409);
+      await db.query("UPDATE member_usernames SET chosen_at=now()-interval '720 hours' WHERE user_id=$1 AND active", [user]);
+      const previous = current.username;
+      await save({username: original});
+      assert.equal(current.username, original);
+      assert.equal((await request(`/people/${previous}`, undefined, "")).status, 404);
+      assert.equal((await request("/account/profile", data({username:previous}))).status,409);
+    });
     await t.test(
       "switching the whole profile off hides public HTML, identity links and images",
       async () => {
@@ -558,6 +600,7 @@ test("personal profiles enforce ownership, field privacy and revocable image acc
           (await request(`/people/${user}`, undefined, "")).status,
           404,
         );
+        assert.equal((await request(`/people/${current.username}`, undefined, "")).status, 404);
         assert.equal((await fetch(base + current.photo_url)).status, 404);
         const response = await fetch(base + `/people/${user}`, {
             headers: { cookie: "connect_web_ui=colabb" },

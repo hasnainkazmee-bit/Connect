@@ -126,7 +126,7 @@ const CompanyMatches = React.lazy(() =>
 const JobMatchesPage = React.lazy(() =>
   import("./job-matches").then((m) => ({ default: m.JobMatchesPage })),
 );
-import { CompanySettings, EmployeeInvite } from "./management";
+const CompanySettings = React.lazy(() => import("./management").then(m => ({default:m.CompanySettings})));
 const JobsPage = React.lazy(() =>
   import("./jobs").then((module) => ({ default: module.JobsPage })),
 );
@@ -150,7 +150,6 @@ const CompanyInboxPage = React.lazy(() =>
 const NetworkPage = React.lazy(() =>
   import("./network").then((module) => ({ default: module.NetworkPage })),
 );
-import { MarketplaceLanding, ProviderDirectory } from "./providers";
 const ProviderProfilePage = React.lazy(() =>
   import("./provider-profile").then((m) => ({
     default: m.ProviderProfilePage,
@@ -566,13 +565,6 @@ function App() {
       }
       const perform = () => {
         if (command.type === "navigate") {
-          if (
-            session.user?.account_type === "individual" &&
-            isNetworkPage(command.path)
-          ) {
-            setNotice("Company connections are managed by company accounts.");
-            return;
-          }
           if (
             (!session.user || sessionExpired) &&
             (isNetworkPage(command.path) ||

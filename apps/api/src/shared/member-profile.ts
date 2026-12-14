@@ -1,6 +1,7 @@
 export type MemberIdentity = {
   id: string;
   name: string;
+  username?: string;
   profile_url?: string;
   avatar_url?: string;
   title?: string;
@@ -21,6 +22,8 @@ export type PublicMemberProfile = MemberIdentity & {
 export type EditableMemberProfile = {
   id: string;
   name: string;
+  username: string;
+  username_change_available_at?: string | null;
   bio: string;
   linkedin_url: string;
   photo_url: string | null;
@@ -40,7 +43,8 @@ export function previewMemberProfile(
   return {
     id: p.id,
     name: p.name,
-    profile_url: `/people/${p.id}`,
+    username: p.username,
+    profile_url: `/people/${p.username || p.id}`,
     ...(p.photo_public && p.photo_url ? { avatar_url: p.photo_url } : {}),
     ...(p.bio_public && p.bio ? { bio: p.bio } : {}),
     ...(p.linkedin_public && p.linkedin_url

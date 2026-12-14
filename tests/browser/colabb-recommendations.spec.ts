@@ -369,7 +369,7 @@ test("Network loads more posts on scroll, retries once asked and cancels stale t
       }),
     });
   });
-  await page.getByRole("button", { name: "Discover", exact: true }).click();
+  await page.getByRole("button", { name: "Business", exact: true }).click();
   await intercepted;
   await page.getByRole("button", { name: "Following", exact: true }).click();
   release();

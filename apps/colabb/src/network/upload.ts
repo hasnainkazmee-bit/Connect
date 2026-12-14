@@ -56,10 +56,12 @@ export async function uploadNetworkFile(
   id: string,
   community: string | undefined,
   progress: (value: number) => void,
+  personal = false,
 ) {
   const q = new URLSearchParams({
     name: file.name,
     purpose: "post",
+    ...(personal ? { personal: "true" } : {}),
     upload_id: id,
     size_bytes: String(file.size),
     ...(community ? { community_id: community } : {}),

@@ -459,6 +459,7 @@ export function WorkCarousel({
       setBusy(false);
     }
   }
+  if (!post.company) return null;
   const current = entries[Math.min(index, entries.length - 1)];
   const textOnly = !current.files.some((f) =>
     /^(image|video)\//.test(f.mime_type),

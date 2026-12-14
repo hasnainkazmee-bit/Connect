@@ -38,7 +38,7 @@ pub(super) async fn read_context(app: &App, headers: &HeaderMap) -> Result<Optio
         profile_archived: row.get("archived"),
     }))
 }
-fn writer(ctx: &Context, publisher: bool) -> Result<&str> {
+pub(super) fn writer(ctx: &Context, publisher: bool) -> Result<&str> {
     if ctx.profile_archived {
         return Err(forbidden());
     }
@@ -54,6 +54,20 @@ fn writer(ctx: &Context, publisher: bool) -> Result<&str> {
         return Err(forbidden());
     }
     ctx.actor.company.as_deref().ok_or_else(forbidden)
+}
+// Only opt-in personal requests may drop the company scope. All existing
+// company, community and project writers still go through writer().
+pub(super) fn personal_writer(c: &Context) -> Result<()> {
+    if !c.actor.verified {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "Verify your email before posting.",
+        ));
+    }
+    if c.profile_archived {
+        return Err(forbidden());
+    }
+    Ok(())
 }
 fn missing() -> Error {
     Error(StatusCode::NOT_FOUND, "This Network item is not available.")
@@ -117,6 +131,8 @@ pub(super) struct Search {
     topic_id: Option<String>,
     saved: Option<bool>,
     following: Option<bool>,
+    feed: Option<String>,
+    author_id: Option<String>,
     suggested: Option<bool>,
     joined: Option<bool>,
     unread: Option<bool>,
@@ -143,6 +159,9 @@ fn company_sql(alias: &str) -> String {
     )
 }
 fn post_path(post: &Value) -> String {
+    if post["company_id"].is_null() {
+        return format!("/network/posts/{}", post["id"].as_str().unwrap());
+    }
     let company = post["company"]["slug"]
         .as_str()
         .or_else(|| post["company_id"].as_str())
@@ -163,6 +182,9 @@ pub(super) async fn post_read_access(app: &App, id: &str, c: Option<&Context>) -
     posts::read_access(app, id, c).await
 }
 fn can_edit_post(p: &Value, c: &Context) -> bool {
+    if p["company_id"].is_null() {
+        return p["author_id"] == c.actor.user;
+    }
     if p["community_id"].is_null() {
         p["company_id"].as_str() == c.actor.company.as_deref()
             && matches!(c.actor.role.as_deref(), Some("owner" | "admin"))
@@ -214,10 +236,23 @@ async fn notify_mentions(
     let prior = post["mentions"].as_array();
     let mut snapshots = Vec::new();
     for id in users {
-        let rows:Vec<(String,String,String)>=sqlx::query_as("SELECT DISTINCT u.id::text,m.company_id::text,u.name FROM users u JOIN memberships m ON m.user_id=u.id JOIN companies co ON co.id=m.company_id WHERE u.id=$1::uuid AND u.email_verified_at IS NOT NULL AND co.is_demo=$2 AND co.profile_archived_at IS NULL AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM network_members nm WHERE nm.user_id=u.id AND nm.community_id=$3::uuid AND nm.company_id=m.company_id AND nm.status='joined'))")
+        let rows: Vec<(String, Option<String>, String, String)> = sqlx::query_as(
+            "SELECT DISTINCT u.id::text,m.company_id::text,u.name,h.username
+             FROM users u JOIN member_usernames h ON h.user_id=u.id AND h.active
+             LEFT JOIN memberships m ON m.user_id=u.id
+             LEFT JOIN companies co ON co.id=m.company_id
+             WHERE u.id=$1::uuid AND u.email_verified_at IS NOT NULL
+             AND NOT EXISTS(SELECT 1 FROM member_profiles p WHERE p.user_id=u.id AND NOT p.profile_public)
+             AND ((co.is_demo=$2 AND co.profile_archived_at IS NULL) OR (m.company_id IS NULL AND NOT $2))
+             AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM network_members nm WHERE nm.user_id=u.id AND nm.community_id=$3::uuid AND nm.company_id=m.company_id AND nm.status='joined'))")
             .bind(&id).bind(ctx.is_demo).bind(post["community_id"].as_str()).fetch_all(&mut **tx).await?;
-        let Some((_, _, name)) = rows.first() else {
+        let Some((_, _, display_name, username)) = rows.first() else {
             continue;
+        };
+        let name = if body.contains(&format!("@{username}")) {
+            username
+        } else {
+            display_name
         };
         if !body.contains(&format!("@{}", name.to_lowercase())) {
             continue;
@@ -226,12 +261,12 @@ async fn notify_mentions(
         let existing =
             prior.is_some_and(|a| a.iter().any(|v| v["id"] == id && v["kind"] == "user"));
         if !existing {
-            for (user, company, _) in rows {
+            for (user, company, _, _) in rows {
                 notify(
                     tx,
                     ctx,
                     &user,
-                    Some(&company),
+                    company.as_deref(),
                     &format!("network:{event}:mention:{user}"),
                     "mention",
                     "network_post",
@@ -287,7 +322,7 @@ async fn bootstrap(State(app): State<Arc<App>>, headers: HeaderMap) -> Result<Js
     };
     let user: Value = parse_json(
         sqlx::query_scalar(
-            "SELECT jsonb_build_object('id',id,'name',name)::text FROM users WHERE id=$1::uuid",
+            "SELECT (member_public_identity(id) || jsonb_build_object('username',h.username,'profile_public',COALESCE(p.profile_public,true)))::text FROM users u JOIN member_usernames h ON h.user_id=u.id AND h.active LEFT JOIN member_profiles p ON p.user_id=u.id WHERE u.id=$1::uuid",
         )
         .bind(&c.actor.user)
         .fetch_one(&app.db)
@@ -324,14 +359,14 @@ async fn bootstrap(State(app): State<Arc<App>>, headers: HeaderMap) -> Result<Js
     .await?;
     let unread = unread(&app, &c).await?;
     let drafts: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM network_drafts WHERE author_id=$1::uuid AND company_id=$2::uuid",
+        "SELECT count(*) FROM network_drafts WHERE author_id=$1::uuid AND (company_id IS NULL OR company_id=$2::uuid)",
     )
     .bind(&c.actor.user)
     .bind(c.actor.company.as_deref())
     .fetch_one(&app.db)
     .await?;
     Ok(Json(
-        json!({"viewer":{"id":user["id"],"name":user["name"],"email_verified":c.actor.verified,"company":company,"can_publish":writer(&c,true).is_ok(),"can_host":writer(&c,true).is_ok(),"is_platform_admin":c.is_admin},"communities":comm,"suggested_companies":suggested["items"],"feed_suggested_companies":suggested["feed_items"],"recommendation_heading":suggested["heading"],"recommendation_policy":suggested["policy"],"following_company_ids":following,"unread_count":unread,"draft_count":drafts}),
+        json!({"viewer":{"id":user["id"],"name":user["name"],"username":user["username"],"avatar_url":user["avatar_url"],"profile_public":user["profile_public"],"can_post_personally":personal_writer(&c).is_ok(),"email_verified":c.actor.verified,"company":company,"can_publish":writer(&c,true).is_ok(),"can_host":writer(&c,true).is_ok(),"is_platform_admin":c.is_admin},"communities":comm,"suggested_companies":suggested["items"],"feed_suggested_companies":suggested["feed_items"],"recommendation_heading":suggested["heading"],"recommendation_policy":suggested["policy"],"following_company_ids":following,"unread_count":unread,"draft_count":drafts}),
     ))
 }
 async fn companies_query(app: &App, c: &Context, s: &Search) -> Result<Value> {
@@ -410,12 +445,23 @@ async fn mentions(
             return Err(forbidden());
         }
     }
-    let rows:Vec<String>=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'name',name,'kind',kind)::text FROM (SELECT co.id,co.name,'company' AS kind FROM companies co WHERE co.is_demo=$1 AND co.profile_archived_at IS NULL AND co.listing_status='managed' AND co.name ILIKE $2 UNION ALL SELECT u.id,u.name,'user' FROM users u WHERE u.name ILIKE $2 AND u.email_verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM memberships m JOIN companies co ON co.id=m.company_id WHERE m.user_id=u.id AND co.is_demo=$1 AND co.profile_archived_at IS NULL) AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM network_members nm WHERE nm.community_id=$3::uuid AND nm.user_id=u.id AND nm.status='joined'))) x ORDER BY name LIMIT 15")
+    let rows: Vec<String> = sqlx::query_scalar(
+        "SELECT jsonb_strip_nulls(jsonb_build_object('id',id,'name',name,'kind',kind,'username',username))::text FROM (
+          SELECT co.id,co.name,'company' AS kind,NULL::text AS username FROM companies co
+            WHERE co.is_demo=$1 AND co.profile_archived_at IS NULL AND co.listing_status='managed' AND co.name ILIKE $2
+          UNION ALL
+          SELECT u.id,u.name,'user',h.username FROM users u JOIN member_usernames h ON h.user_id=u.id AND h.active
+            WHERE (u.name ILIKE $2 OR h.username ILIKE $2) AND u.email_verified_at IS NOT NULL
+            AND NOT EXISTS(SELECT 1 FROM member_profiles p WHERE p.user_id=u.id AND NOT p.profile_public)
+            AND (EXISTS(SELECT 1 FROM memberships m JOIN companies co ON co.id=m.company_id WHERE m.user_id=u.id AND co.is_demo=$1 AND co.profile_archived_at IS NULL)
+                 OR (NOT $1 AND NOT EXISTS(SELECT 1 FROM memberships m WHERE m.user_id=u.id)))
+            AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM network_members nm WHERE nm.community_id=$3::uuid AND nm.user_id=u.id AND nm.status='joined'))
+         ) x ORDER BY name LIMIT 15")
         .bind(c.is_demo).bind(s.query()?).bind(s.community_id.as_deref()).fetch_all(&app.db).await?;
     Ok(Json(json!({"items":json_rows(rows)?})))
 }
 async fn unread(app: &App, c: &Context) -> Result<i64> {
-    Ok(sqlx::query_scalar("SELECT count(*) FROM user_notifications WHERE user_id=$1::uuid AND company_id IS NOT DISTINCT FROM $2::uuid AND source_kind LIKE 'network_%' AND network_notification_visible(source_kind,source_id,$1::uuid,$3) AND read_at IS NULL AND expires_at>now()").bind(&c.actor.user).bind(c.actor.company.as_deref()).bind(c.is_demo).fetch_one(&app.db).await?)
+    Ok(sqlx::query_scalar("SELECT count(*) FROM user_notifications WHERE user_id=$1::uuid AND (company_id IS NULL OR company_id=$2::uuid) AND source_kind LIKE 'network_%' AND network_notification_visible(source_kind,source_id,$1::uuid,$3) AND read_at IS NULL AND expires_at>now()").bind(&c.actor.user).bind(c.actor.company.as_deref()).bind(c.is_demo).fetch_one(&app.db).await?)
 }
 async fn notifications(
     State(app): State<Arc<App>>,
@@ -423,7 +469,7 @@ async fn notifications(
     Query(s): Query<Search>,
 ) -> Result<Json<Value>> {
     let c = context(&app, &headers).await?;
-    let rows:Vec<String>=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'sequence',sequence,'type',type,'title',title,'body',text,'url',url,'post_id',CASE WHEN source_kind='network_post' THEN source_id ELSE NULL END,'community_id',CASE WHEN source_kind='network_community' THEN source_id ELSE NULL END,'created_at',created_at,'read_at',read_at)::text FROM user_notifications WHERE user_id=$1::uuid AND company_id IS NOT DISTINCT FROM $2::uuid AND source_kind LIKE 'network_%' AND network_notification_visible(source_kind,source_id,$1::uuid,$6) AND expires_at>now() AND sequence<$3 AND (NOT $4 OR read_at IS NULL) ORDER BY sequence DESC LIMIT $5")
+    let rows:Vec<String>=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'sequence',sequence,'type',type,'title',title,'body',text,'url',url,'post_id',CASE WHEN source_kind='network_post' THEN source_id ELSE NULL END,'community_id',CASE WHEN source_kind='network_community' THEN source_id ELSE NULL END,'created_at',created_at,'read_at',read_at)::text FROM user_notifications WHERE user_id=$1::uuid AND (company_id IS NULL OR company_id=$2::uuid) AND source_kind LIKE 'network_%' AND network_notification_visible(source_kind,source_id,$1::uuid,$6) AND expires_at>now() AND sequence<$3 AND (NOT $4 OR read_at IS NULL) ORDER BY sequence DESC LIMIT $5")
         .bind(&c.actor.user).bind(c.actor.company.as_deref()).bind(s.cursor()).bind(s.unread.unwrap_or(false)).bind(s.limit()).bind(c.is_demo).fetch_all(&app.db).await?;
     let mut result = page(json_rows(rows)?, s.limit());
     result["unread_count"] = json!(unread(&app, &c).await?);
@@ -436,7 +482,7 @@ async fn read_notifications(
 ) -> Result<Json<Value>> {
     let c = context(&app, &headers).await?;
     let ids = fields::id_list(&v, "ids", 100)?;
-    sqlx::query("UPDATE user_notifications SET read_at=COALESCE(read_at,now()) WHERE id::text=ANY($1) AND user_id=$2::uuid AND company_id IS NOT DISTINCT FROM $3::uuid AND source_kind LIKE 'network_%'").bind(ids).bind(&c.actor.user).bind(c.actor.company.as_deref()).execute(&app.db).await?;
+    sqlx::query("UPDATE user_notifications SET read_at=COALESCE(read_at,now()) WHERE id::text=ANY($1) AND user_id=$2::uuid AND (company_id IS NULL OR company_id=$3::uuid) AND source_kind LIKE 'network_%'").bind(ids).bind(&c.actor.user).bind(c.actor.company.as_deref()).execute(&app.db).await?;
     Ok(Json(
         json!({"ok":true,"unread_count":unread(&app,&c).await?}),
     ))

@@ -1333,6 +1333,59 @@ try {
   ).community;
   assert.equal(typedCommunity.post_types[0].label, "Technical help");
   checks++;
+  // Professional authorship and company authority are independent.
+  for (const actor of [personal, member, h]) {
+    const viewer = (await call("/bootstrap",actor)).viewer;
+    assert.ok(viewer.can_post_personally && viewer.username);
+    const draft = randomUUID();
+    const body = {personal:true,client_id:randomUUID(),body:"A field note from an installer",kind:"post",file_ids:[]};
+    const upload = await fetch(base+"/network-v2/files?personal=true&name=field.png&upload_id="+randomUUID(),{
+      method:"POST",headers:{cookie:actor.cookie,"Content-Type":"image/png"},
+      body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR0sAAAAASUVORK5CYII=","base64"),
+    });
+    assert.equal(upload.status,200,upload.ok ? "" : await upload.text());
+    const file = (await upload.json()).file;
+    body.file_ids.push(file.id);
+    const media = (a) => fetch(base+file.url.replace(/^\/api\//,"/"),{headers:a?{cookie:a.cookie}:{}});
+    assert.equal((await media(other)).status,404);
+    const first = (await call("/drafts/"+draft,actor,"PUT",{body,version:0})).draft;
+    assert.equal(first.company_id,null);
+    assert.equal(first.files[0].id,file.id);
+    await call("/drafts/"+draft,other,"GET",undefined,404);
+    const payload = {...body,draft_id:draft,draft_version:first.version};
+    const note = (await call("/posts",actor,"POST",payload)).post;
+    assert.equal(note.company,null);
+    assert.equal(note.author.username,viewer.username);
+    assert.equal(note.author.profile_url,"/people/"+viewer.username);
+    assert.equal(note.can_edit,true);
+    assert.equal((await call("/posts",actor,"POST",payload)).post.id,note.id);
+    await call("/drafts/"+draft,actor,"GET",undefined,404);
+    assert.equal((await media()).status,200);
+    assert.equal((await call("/posts/"+note.id,teammate)).post.can_edit,false);
+    await call("/posts/"+note.id,teammate,"DELETE",{version:1},403);
+    assert.ok((await call("/posts?feed=professionals",null)).items.some(row=>row.id===note.id));
+    assert.ok(!(await call("/posts",null)).items.some(row=>row.id===note.id));
+    const thread = "/posts/"+note.id+"/comments";
+    const reply = (await call(thread,other,"POST",{client_id:randomUUID(),body:"Nice work!"})).comment;
+    assert.equal(reply.company,null);
+    await call(thread,actor,"POST",{client_id:randomUUID(),body:"Thanks!",parent_id:reply.id});
+    assert.equal((await call(thread,null)).items.length,2);
+    await call("/posts/"+note.id+"/state",other,"POST",{action:"like",value:true});
+    await call("/posts/"+note.id+"/state",other,"POST",{action:"like",value:true});
+    assert.equal((await call("/posts/"+note.id,other)).post.reaction_count,1);
+    await call("/posts/"+note.id+"/state",other,"POST",{action:"save",value:true});
+    assert.ok((await call("/posts?saved=true",other)).items.some(row=>row.id===note.id));
+    assert.ok((await call("/notifications",actor)).items.some(row=>row.url==="/network/posts/"+note.id));
+    await db.query("INSERT INTO member_profiles(user_id,profile_public) VALUES ($1,false) ON CONFLICT(user_id) DO UPDATE SET profile_public=false",[actor.user]);
+    await call("/posts/"+note.id,null,"GET",undefined,404);
+    assert.equal((await media()).status,404);
+    await call("/posts",actor,"POST",{...body,client_id:randomUUID(),file_ids:[]},400);
+    await call("/posts/"+note.id,actor,"DELETE",{version:note.version});
+  }
+  await call("/posts",unverified,"POST",{personal:true,body:"Unverified",client_id:randomUUID()},403);
+  await call("/posts",member,"POST",{personal:true,body:"Invalid",client_id:randomUUID(),community_id:typedCommunity.id},400);
+  await call("/posts",h,"POST",{personal:true,body:"Invalid",client_id:randomUUID(),project_details:{}},400);
+  await call("/posts?feed=invalid",h,"GET",undefined,400);
   console.log(
     `Network API: ${checks} checks passed (real auth, membership, drafts, typed forms, post/comment lifecycle, reports, invites, notifications, sourcing).`,
   );
@@ -1348,6 +1401,9 @@ try {
       "DELETE FROM network_reports WHERE reporter_id=ANY($1::uuid[]) OR post_id IN (SELECT id FROM network_posts WHERE company_id=ANY($2::uuid[]))",
       [users, companies],
     );
+    await db.query("DELETE FROM network_posts WHERE company_id IS NULL AND author_id=ANY($1::uuid[])", [users]);
+    await db.query("DELETE FROM network_drafts WHERE company_id IS NULL AND author_id=ANY($1::uuid[])", [users]);
+    await db.query("DELETE FROM network_files WHERE company_id IS NULL AND owner_user_id=ANY($1::uuid[])", [users]);
     await db.query(
       "DELETE FROM network_posts WHERE company_id=ANY($1::uuid[])",
       [companies],

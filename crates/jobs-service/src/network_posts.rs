@@ -1,12 +1,47 @@
 use super::*;
 fn selection() -> String {
     format!(
-        "(to_jsonb(p)||jsonb_build_object('company',{},'project',(SELECT jsonb_build_object('id',w.id,'name',w.name,'description',w.description,'image_url',w.image_url,'media_format',w.media_format,'start_date',w.start_date,'end_date',w.end_date) FROM projects w WHERE w.id=p.project_id),'author',member_public_identity(u.id,co.id),'community_name',comm.name,'files',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.original_name,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'width',f.width,'height',f.height,'url','/api/network-v2/files/'||f.id) ORDER BY pf.sort_order) FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=p.id),'[]'::jsonb),'reaction_count',(SELECT count(*) FROM network_post_states WHERE post_id=p.id AND liked),'comment_count',(SELECT count(*) FROM network_comments WHERE post_id=p.id AND deleted_at IS NULL),'liked',COALESCE(st.liked,false),'saved',COALESCE(st.saved,false)))::text",
+        "(to_jsonb(p)||jsonb_build_object('company',CASE WHEN co.id IS NOT NULL THEN {} END,'project',(SELECT jsonb_build_object('id',w.id,'name',w.name,'description',w.description,'image_url',w.image_url,'media_format',w.media_format,'start_date',w.start_date,'end_date',w.end_date) FROM projects w WHERE w.id=p.project_id),'author',member_public_identity(u.id,co.id),'community_name',comm.name,'files',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.original_name,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'width',f.width,'height',f.height,'url','/api/network-v2/files/'||f.id) ORDER BY pf.sort_order) FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=p.id),'[]'::jsonb),'reaction_count',(SELECT count(*) FROM network_post_states WHERE post_id=p.id AND liked),'comment_count',(SELECT count(*) FROM network_comments WHERE post_id=p.id AND deleted_at IS NULL),'liked',COALESCE(st.liked,false),'saved',COALESCE(st.saved,false)))::text",
         company_sql("co")
     )
 }
 fn joins() -> &'static str {
-    "FROM network_posts p JOIN companies co ON co.id=p.company_id JOIN users u ON u.id=p.author_id LEFT JOIN network_communities comm ON comm.id=p.community_id LEFT JOIN network_post_states st ON st.post_id=p.id AND st.user_id=$2::uuid AND st.company_id=$3::uuid"
+    "FROM network_posts p LEFT JOIN companies co ON co.id=p.company_id JOIN users u ON u.id=p.author_id LEFT JOIN network_communities comm ON comm.id=p.community_id LEFT JOIN network_post_states st ON st.post_id=p.id AND st.user_id=$2::uuid AND st.company_id IS NOT DISTINCT FROM (CASE WHEN p.company_id IS NOT NULL THEN $3::uuid END)"
+}
+fn may_interact(c: &Context, post: &Value) -> bool {
+    if post["community_id"].is_null() && (post["company_id"].is_null() || c.actor.company.is_none())
+    {
+        personal_writer(c).is_ok()
+    } else {
+        writer(c, false).is_ok()
+    }
+}
+fn interaction_scope(c: &mut Context, post: &Value) -> Result<()> {
+    if !may_interact(c, post) {
+        return Err(forbidden());
+    }
+    if post["company_id"].is_null() {
+        c.actor.company = None;
+    }
+    Ok(())
+}
+// A draft or publish request must explicitly select personal authorship.
+// Never downgrade a rejected company post into a public personal post.
+fn author_scope(c: &mut Context, input: &Value) -> Result<()> {
+    if input["personal"] == true {
+        personal_writer(c)?;
+        if ["community_id", "project_id", "project_details"]
+            .iter()
+            .any(|key| !input[*key].is_null())
+        {
+            return Err(bad("Projects and community posts require a company."));
+        }
+        c.actor.company = None;
+        c.actor.role = None;
+    } else {
+        writer(c, false)?;
+    }
+    Ok(())
 }
 async fn decorate(app: &App, mut p: Value, c: Option<&Context>) -> Result<Value> {
     let comm = if let Some(id) = p["community_id"].as_str() {
@@ -16,10 +51,10 @@ async fn decorate(app: &App, mut p: Value, c: Option<&Context>) -> Result<Value>
     };
     let allowed = comm.as_ref().is_none_or(|v| v["can_post"] == true);
     p["can_edit"] =
-        json!(c.is_some_and(|c| can_edit_post(&p, c) && allowed && writer(c, false).is_ok()));
-    p["can_delete"] = json!(c.is_some_and(|c| can_edit_post(&p, c) && writer(c, false).is_ok()));
+        json!(c.is_some_and(|c| can_edit_post(&p, c) && allowed && may_interact(c, &p)));
+    p["can_delete"] = json!(c.is_some_and(|c| can_edit_post(&p, c) && may_interact(c, &p)));
     p["can_comment"] =
-        json!(c.is_some_and(|c| writer(c, false).is_ok()) && allowed && p["comments_open"] == true);
+        json!(c.is_some_and(|c| may_interact(c, &p)) && allowed && p["comments_open"] == true);
     p["can_moderate"] = json!(
         comm.as_ref().is_some_and(|v| v["can_moderate"] == true) || c.is_some_and(|c| c.is_admin)
     );
@@ -62,9 +97,21 @@ async fn list(
             "Sign in to see your saved posts and companies you follow.",
         ));
     }
-    for id in [&s.company_id, &s.community_id, &s.topic_id, &s.project_id]
-        .into_iter()
-        .flatten()
+    let professional = match s.feed.as_deref() {
+        Some("professionals") => Some(true),
+        None if s.saved == Some(true) => None,
+        None | Some("business") => Some(false),
+        _ => return Err(bad("Choose Business or Professionals.")),
+    };
+    for id in [
+        &s.company_id,
+        &s.community_id,
+        &s.topic_id,
+        &s.project_id,
+        &s.author_id,
+    ]
+    .into_iter()
+    .flatten()
     {
         checked_id(id)?;
     }
@@ -76,13 +123,16 @@ async fn list(
     if s.media.as_deref().is_some_and(|v| v != "videos") {
         return Err(bad("Choose a supported media view."));
     }
-    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} {} WHERE p.sequence<$1 AND co.profile_archived_at IS NULL AND network_can_read_post(p.id,$2::uuid,$4) AND NOT COALESCE(st.hidden,false) AND ($5::uuid IS NULL OR p.company_id=$5::uuid) AND (($6::uuid IS NOT NULL AND p.community_id=$6::uuid) OR ($6::uuid IS NULL AND ($7 OR p.community_id IS NULL))) AND (NOT $7 OR COALESCE(st.saved,false)) AND (NOT $8 OR p.company_id=$3::uuid OR EXISTS(SELECT 1 FROM network_follows f WHERE f.user_id=$2::uuid AND f.company_id=$3::uuid AND f.followed_company_id=p.company_id) OR ($3::uuid IS NULL AND EXISTS(SELECT 1 FROM individual_follows f WHERE f.user_id=$2::uuid AND f.company_id=p.company_id))) AND (p.body ILIKE $9 OR p.title ILIKE $9) AND ($10::uuid IS NULL OR p.topic_id=$10::uuid) AND ($12::uuid IS NULL OR p.project_id=$12::uuid) AND ($13::text IS NULL OR EXISTS(SELECT 1 FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=p.id AND f.mime_type LIKE 'video/%')) AND ($12::uuid IS NOT NULL OR $7 OR $13::text IS NOT NULL OR p.project_id IS NULL OR NOT EXISTS(SELECT 1 FROM network_posts newer WHERE newer.project_id=p.project_id AND newer.status='published' AND newer.sequence>p.sequence)) ORDER BY p.sequence DESC LIMIT $11",selection(),joins()))
- .bind(s.cursor()).bind(c.map(|c| c.actor.user.as_str())).bind(c.and_then(|c| c.actor.company.as_deref())).bind(c.is_some_and(|c| c.is_demo)).bind(s.company_id.as_deref()).bind(s.community_id.as_deref()).bind(s.saved.unwrap_or(false)).bind(s.following.unwrap_or(false)).bind(s.query()?).bind(s.topic_id.as_deref()).bind(s.limit()).bind(s.project_id.as_deref()).bind(s.media.as_deref()).fetch_all(&app.db).await?;
+    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} {} WHERE p.sequence<$1 AND ($14::boolean IS NULL OR (p.company_id IS NULL)=$14) AND ($15::uuid IS NULL OR (p.company_id IS NULL AND p.author_id=$15::uuid)) AND co.profile_archived_at IS NULL AND network_can_read_post(p.id,$2::uuid,$4) AND NOT COALESCE(st.hidden,false) AND ($5::uuid IS NULL OR p.company_id=$5::uuid) AND (($6::uuid IS NOT NULL AND p.community_id=$6::uuid) OR ($6::uuid IS NULL AND ($7 OR p.community_id IS NULL))) AND (NOT $7 OR COALESCE(st.saved,false)) AND (NOT $8 OR p.company_id=$3::uuid OR EXISTS(SELECT 1 FROM network_follows f WHERE f.user_id=$2::uuid AND f.company_id=$3::uuid AND f.followed_company_id=p.company_id) OR ($3::uuid IS NULL AND EXISTS(SELECT 1 FROM individual_follows f WHERE f.user_id=$2::uuid AND f.company_id=p.company_id))) AND (p.body ILIKE $9 OR p.title ILIKE $9) AND ($10::uuid IS NULL OR p.topic_id=$10::uuid) AND ($12::uuid IS NULL OR p.project_id=$12::uuid) AND ($13::text IS NULL OR EXISTS(SELECT 1 FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=p.id AND f.mime_type LIKE 'video/%')) AND ($12::uuid IS NOT NULL OR $7 OR $13::text IS NOT NULL OR p.project_id IS NULL OR NOT EXISTS(SELECT 1 FROM network_posts newer WHERE newer.project_id=p.project_id AND newer.status='published' AND newer.sequence>p.sequence)) ORDER BY p.sequence DESC LIMIT $11",selection(),joins()))
+ .bind(s.cursor()).bind(c.map(|c| c.actor.user.as_str())).bind(c.and_then(|c| c.actor.company.as_deref())).bind(c.is_some_and(|c| c.is_demo)).bind(s.company_id.as_deref()).bind(s.community_id.as_deref()).bind(s.saved.unwrap_or(false)).bind(s.following.unwrap_or(false)).bind(s.query()?).bind(s.topic_id.as_deref()).bind(s.limit()).bind(s.project_id.as_deref()).bind(s.media.as_deref()).bind(professional).bind(s.author_id.as_deref()).fetch_all(&app.db).await?;
     let mut items = Vec::new();
     for raw in rows {
         items.push(decorate(&app, parse_json(raw)?, c).await?)
     }
-    Ok(Json(page(items, s.limit())))
+    let mut page = page(items, s.limit());
+    page["viewer_id"] = json!(c.map(|c| &c.actor.user));
+    page["viewer_company_id"] = json!(c.and_then(|c| c.actor.company.as_ref()));
+    Ok(Json(page))
 }
 #[derive(Deserialize)]
 struct PostRoute {
@@ -141,7 +191,7 @@ async fn attach(
     for (order, id) in ids.iter().enumerate() {
         let row=sqlx::query("SELECT owner_user_id::text,company_id::text,community_id::text,purpose,mime_type FROM network_files WHERE id=$1::uuid FOR UPDATE").bind(id).fetch_optional(&mut **tx).await?.ok_or_else(||bad("An attachment is missing. Upload it again."))?;
         if row.get::<String, _>("owner_user_id") != c.actor.user
-            || Some(row.get::<String, _>("company_id").as_str()) != c.actor.company.as_deref()
+            || row.get::<Option<String>, _>("company_id").as_deref() != c.actor.company.as_deref()
             || row.get::<Option<String>, _>("community_id").as_deref() != community
             || row.get::<String, _>("purpose") != "post"
         {
@@ -166,6 +216,10 @@ async fn attach(
     Ok(())
 }
 async fn destination(app: &App, c: &Context, community: Option<&str>) -> Result<Option<Value>> {
+    if c.actor.company.is_none() && community.is_none() {
+        personal_writer(c)?;
+        return Ok(None);
+    }
     writer(c, community.is_none())?;
     if let Some(id) = community {
         let comm = community_access(app, id, c).await?;
@@ -248,17 +302,29 @@ async fn create(
     headers: HeaderMap,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
-    let company = writer(&c, false)?;
+    let mut c = context(&app, &headers).await?;
+    author_scope(&mut c, &v)?;
+    let company = c.actor.company.as_deref();
     let client = uid(&v, "client_id")?.ok_or_else(|| bad("A request identifier is required."))?;
     let community = uid(&v, "community_id")?;
     let hash = request_hash(&v);
     let mut tx = app.db.begin().await?;
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))")
-        .bind(format!("network-post:{}:{company}:{client}", c.actor.user))
+        .bind(format!(
+            "network-post:{}:{}:{client}",
+            c.actor.user,
+            company.unwrap_or("personal")
+        ))
         .execute(&mut *tx)
         .await?;
-    if let Some(row)=sqlx::query("SELECT id::text,request_hash FROM network_posts WHERE author_id=$1::uuid AND company_id=$2::uuid AND client_id=$3::uuid").bind(&c.actor.user).bind(company).bind(client).fetch_optional(&mut *tx).await?{if row.get::<String,_>("request_hash")!=hash{return Err(conflict("This request was already used for a different post."))}let id:String=row.get("id");tx.commit().await?;return Ok(Json(json!({"post":access(&app,&id,&c).await?}))) }
+    if let Some(row)=sqlx::query("SELECT id::text,request_hash FROM network_posts WHERE author_id=$1::uuid AND company_id IS NOT DISTINCT FROM $2::uuid AND client_id=$3::uuid").bind(&c.actor.user).bind(company).bind(client).fetch_optional(&mut *tx).await?{if row.get::<String,_>("request_hash")!=hash{return Err(conflict("This request was already used for a different post."))}let id:String=row.get("id");tx.commit().await?;return Ok(Json(json!({"post":access(&app,&id,&c).await?}))) }
+    if company.is_none() {
+        let private: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM member_profiles WHERE user_id=$1::uuid AND NOT profile_public)")
+            .bind(&c.actor.user).fetch_one(&mut *tx).await?;
+        if private {
+            return Err(bad("Make your profile public to post in Professionals."));
+        }
+    }
     let comm = destination(&app, &c, community).await?;
     let (kind, post_type_id, post_type_label, post_type_version) =
         fields::selected_post_type(&v, comm.as_ref())?;
@@ -294,17 +360,22 @@ async fn create(
         sqlx::query("UPDATE projects SET image_url=COALESCE((SELECT '/api/network-v2/files/'||f.id FROM network_post_files pf JOIN network_files f ON f.id=pf.file_id WHERE pf.post_id=$1::uuid AND f.mime_type LIKE 'image/%' ORDER BY pf.sort_order LIMIT 1),'') WHERE id=$2::uuid")
             .bind(&id).bind(&project_id).execute(&mut *tx).await?;
     }
-    let username: String =
+    let username: Option<String> = if let Some(company) = company {
         sqlx::query_scalar("SELECT COALESCE(username,slug) FROM companies WHERE id=$1::uuid")
             .bind(company)
-            .fetch_one(&mut *tx)
-            .await?;
+            .fetch_optional(&mut *tx)
+            .await?
+    } else {
+        None
+    };
     let p =
         json!({"id":id,"community_id":community,"company_id":company,"company":{"slug":username}});
-    // Fan-out is one transactional statement; notification and push outbox writes
-    // commit with the publication and never truncate a large community's members.
-    sqlx::query("INSERT INTO user_notifications(user_id,company_id,actor_user_id,actor_company_id,event_key,type,category,title,text,url,source_kind,source_id) SELECT recipients.user_id,recipients.company_id,$1::uuid,$2::uuid,$3||':'||COALESCE(recipients.company_id::text,'personal'),CASE WHEN $4::uuid IS NULL THEN 'network_company_post' ELSE 'network_community_post' END,'social','New activity in Network','Open Network to view this activity.',$5,'network_post',$6::uuid FROM (SELECT user_id,company_id FROM network_members WHERE community_id=$4::uuid AND status='joined' UNION SELECT user_id,company_id FROM network_follows WHERE followed_company_id=$2::uuid AND $4::uuid IS NULL UNION SELECT user_id,NULL::uuid FROM individual_follows WHERE company_id=$2::uuid AND $4::uuid IS NULL) recipients LEFT JOIN companies co ON co.id=recipients.company_id LEFT JOIN network_notification_preferences pref ON pref.user_id=recipients.user_id WHERE recipients.user_id<>$1::uuid AND COALESCE(co.is_demo,false)=$7 AND (recipients.company_id IS NULL OR EXISTS(SELECT 1 FROM memberships m WHERE m.user_id=recipients.user_id AND m.company_id=recipients.company_id)) AND CASE WHEN $4::uuid IS NULL THEN COALESCE(pref.company_posts,true) ELSE COALESCE(pref.community_posts,true) END ON CONFLICT(user_id,event_key) DO NOTHING")
+    if company.is_some() {
+        // Fan-out is one transactional statement; notification and push outbox writes
+        // commit with the publication and never truncate a large community's members.
+        sqlx::query("INSERT INTO user_notifications(user_id,company_id,actor_user_id,actor_company_id,event_key,type,category,title,text,url,source_kind,source_id) SELECT recipients.user_id,recipients.company_id,$1::uuid,$2::uuid,$3||':'||COALESCE(recipients.company_id::text,'personal'),CASE WHEN $4::uuid IS NULL THEN 'network_company_post' ELSE 'network_community_post' END,'social','New activity in Network','Open Network to view this activity.',$5,'network_post',$6::uuid FROM (SELECT user_id,company_id FROM network_members WHERE community_id=$4::uuid AND status='joined' UNION SELECT user_id,company_id FROM network_follows WHERE followed_company_id=$2::uuid AND $4::uuid IS NULL UNION SELECT user_id,NULL::uuid FROM individual_follows WHERE company_id=$2::uuid AND $4::uuid IS NULL) recipients LEFT JOIN companies co ON co.id=recipients.company_id LEFT JOIN network_notification_preferences pref ON pref.user_id=recipients.user_id WHERE recipients.user_id<>$1::uuid AND COALESCE(co.is_demo,false)=$7 AND (recipients.company_id IS NULL OR EXISTS(SELECT 1 FROM memberships m WHERE m.user_id=recipients.user_id AND m.company_id=recipients.company_id)) AND CASE WHEN $4::uuid IS NULL THEN COALESCE(pref.company_posts,true) ELSE COALESCE(pref.community_posts,true) END ON CONFLICT(user_id,event_key) DO NOTHING")
         .bind(&c.actor.user).bind(company).bind(format!("network:post:{id}")).bind(community).bind(post_path(&p)).bind(&id).bind(c.is_demo).execute(&mut *tx).await?;
+    }
     let mentions = notify_mentions(&mut tx, &c, &v, &p, &format!("post:{id}")).await?;
     sqlx::query("UPDATE network_posts SET mentions=$1::jsonb WHERE id=$2::uuid")
         .bind(mentions.to_string())
@@ -312,7 +383,7 @@ async fn create(
         .execute(&mut *tx)
         .await?;
     if let Some(did) = uid(&v, "draft_id")? {
-        sqlx::query("DELETE FROM network_drafts WHERE id=$1::uuid AND author_id=$2::uuid AND company_id=$3::uuid AND version=$4").bind(did).bind(&c.actor.user).bind(company).bind(v["draft_version"].as_i64().unwrap_or(-1) as i32).execute(&mut *tx).await?;
+        sqlx::query("DELETE FROM network_drafts WHERE id=$1::uuid AND author_id=$2::uuid AND company_id IS NOT DISTINCT FROM $3::uuid AND version=$4").bind(did).bind(&c.actor.user).bind(company).bind(v["draft_version"].as_i64().unwrap_or(-1) as i32).execute(&mut *tx).await?;
     }
     tx.commit().await?;
     Ok(Json(json!({"post":access(&app,&id,&c).await?})))
@@ -323,7 +394,7 @@ async fn edit(
     Path(id): Path<String>,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
+    let mut c = context(&app, &headers).await?;
     let p = access(&app, &id, &c).await?;
     if p["can_edit"] != true {
         return Err(forbidden());
@@ -387,6 +458,9 @@ async fn edit(
     }
     let mentions = if v.get("mention_user_ids").is_some() || v.get("mention_company_ids").is_some()
     {
+        if p["company_id"].is_null() {
+            c.actor.company = None;
+        }
         let mut mention_input = v.clone();
         mention_input["body"] = input["body"].clone();
         notify_mentions(
@@ -443,9 +517,10 @@ async fn state(
     Path(id): Path<String>,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
-    let company = writer(&c, false)?;
+    let mut c = context(&app, &headers).await?;
     let p = access(&app, &id, &c).await?;
+    interaction_scope(&mut c, &p)?;
+    let company = c.actor.company.as_deref();
     let action = req(&v, "action", 1, 20)?;
     match action {
         "save" | "like" | "hide" => {
@@ -468,7 +543,11 @@ async fn state(
                     &c,
                     p["author_id"].as_str().unwrap(),
                     p["company_id"].as_str(),
-                    &format!("network:like:{id}:{}:{company}", c.actor.user),
+                    &format!(
+                        "network:like:{id}:{}:{}",
+                        c.actor.user,
+                        company.unwrap_or("personal")
+                    ),
                     "like",
                     "network_post",
                     &id,
@@ -550,20 +629,22 @@ async fn report(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     let c = context(&app, &headers).await?;
-    writer(&c, false)?;
     let p = access(&app, &id, &c).await?;
+    if !may_interact(&c, &p) {
+        return Err(forbidden());
+    }
     sqlx::query("INSERT INTO network_reports(post_id,community_id,reporter_id,reason,details) VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5) ON CONFLICT(post_id,reporter_id) WHERE status='open' DO NOTHING")
  .bind(id).bind(p["community_id"].as_str()).bind(&c.actor.user).bind(req(&v,"reason",3,120)?).bind(txt(&v,"details",3000)?).execute(&app.db).await?;
     Ok(Json(json!({"ok":true})))
 }
 fn comment_select() -> String {
     format!(
-        "(to_jsonb(cm)-'request_hash'||jsonb_build_object('body',CASE WHEN cm.deleted_at IS NULL THEN cm.body ELSE '' END,'author',member_public_identity(u.id,co.id),'company',{},'can_edit',COALESCE(cm.author_id=$2::uuid AND cm.company_id=$3::uuid AND cm.deleted_at IS NULL,false)))::text",
+        "(to_jsonb(cm)-'request_hash'||jsonb_build_object('body',CASE WHEN cm.deleted_at IS NULL THEN cm.body ELSE '' END,'author',member_public_identity(u.id,co.id),'company',CASE WHEN co.id IS NOT NULL THEN {} END,'can_edit',COALESCE(cm.author_id=$2::uuid AND (cm.company_id IS NULL OR cm.company_id=$3::uuid) AND cm.deleted_at IS NULL,false)))::text",
         company_sql("co")
     )
 }
 async fn comment(app: &App, id: &str, c: &Context) -> Result<Value> {
-    let raw:String=sqlx::query_scalar(&format!("SELECT {} FROM network_comments cm JOIN users u ON u.id=cm.author_id JOIN companies co ON co.id=cm.company_id WHERE cm.id=$1::uuid",comment_select())).bind(id).bind(&c.actor.user).bind(c.actor.company.as_deref()).fetch_one(&app.db).await?;
+    let raw:String=sqlx::query_scalar(&format!("SELECT {} FROM network_comments cm JOIN users u ON u.id=cm.author_id LEFT JOIN companies co ON co.id=cm.company_id WHERE cm.id=$1::uuid",comment_select())).bind(id).bind(&c.actor.user).bind(c.actor.company.as_deref()).fetch_one(&app.db).await?;
     parse_json(raw)
 }
 async fn comments(
@@ -575,7 +656,7 @@ async fn comments(
     let context = read_context(&app, &headers).await?;
     let c = context.as_ref();
     read_access(&app, &id, c).await?;
-    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} FROM network_comments cm JOIN users u ON u.id=cm.author_id JOIN companies co ON co.id=cm.company_id WHERE cm.post_id=$1::uuid AND cm.sequence>$4 ORDER BY cm.sequence LIMIT $5",comment_select())).bind(id).bind(c.map(|c| c.actor.user.as_str())).bind(c.and_then(|c| c.actor.company.as_deref())).bind(s.cursor.unwrap_or(0).max(0)).bind(s.limit()).fetch_all(&app.db).await?;
+    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} FROM network_comments cm JOIN users u ON u.id=cm.author_id LEFT JOIN companies co ON co.id=cm.company_id WHERE cm.post_id=$1::uuid AND cm.sequence>$4 ORDER BY cm.sequence LIMIT $5",comment_select())).bind(id).bind(c.map(|c| c.actor.user.as_str())).bind(c.and_then(|c| c.actor.company.as_deref())).bind(s.cursor.unwrap_or(0).max(0)).bind(s.limit()).fetch_all(&app.db).await?;
     Ok(Json(page(json_rows(rows)?, s.limit())))
 }
 async fn add_comment(
@@ -584,9 +665,10 @@ async fn add_comment(
     Path(id): Path<String>,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
-    let company = writer(&c, false)?;
+    let mut c = context(&app, &headers).await?;
     let p = access(&app, &id, &c).await?;
+    interaction_scope(&mut c, &p)?;
+    let company = c.actor.company.as_deref();
     let client = uid(&v, "client_id")?.ok_or_else(|| bad("A request identifier is required."))?;
     let parent = uid(&v, "parent_id")?;
     let body = req(&v, "body", 1, 5000)?;
@@ -602,7 +684,7 @@ async fn add_comment(
         .bind(&id)
         .fetch_one(&mut *tx)
         .await?;
-    if let Some(row)=sqlx::query("SELECT id::text,request_hash FROM network_comments WHERE post_id=$1::uuid AND author_id=$2::uuid AND company_id=$3::uuid AND client_id=$4::uuid").bind(&id).bind(&c.actor.user).bind(company).bind(client).fetch_optional(&mut *tx).await?{if row.get::<String,_>("request_hash")!=hash{return Err(conflict("This request was used for another reply."))}let cid:String=row.get("id");tx.commit().await?;return Ok(Json(json!({"comment":comment(&app,&cid,&c).await?}))) }
+    if let Some(row)=sqlx::query("SELECT id::text,request_hash FROM network_comments WHERE post_id=$1::uuid AND author_id=$2::uuid AND company_id IS NOT DISTINCT FROM $3::uuid AND client_id=$4::uuid").bind(&id).bind(&c.actor.user).bind(company).bind(client).fetch_optional(&mut *tx).await?{if row.get::<String,_>("request_hash")!=hash{return Err(conflict("This request was used for another reply."))}let cid:String=row.get("id");tx.commit().await?;return Ok(Json(json!({"comment":comment(&app,&cid,&c).await?}))) }
     if p["can_comment"] != true {
         return Err(forbidden());
     }
@@ -618,13 +700,13 @@ async fn add_comment(
         }
         reply_target = Some((
             row.get::<String, _>("author_id"),
-            row.get::<String, _>("company_id"),
+            row.get::<Option<String>, _>("company_id"),
         ));
     }
     let cid:String=sqlx::query_scalar("INSERT INTO network_comments(post_id,author_id,company_id,parent_id,client_id,body,request_hash) VALUES($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6,$7) RETURNING id::text").bind(&id).bind(&c.actor.user).bind(company).bind(parent).bind(client).bind(body).bind(hash).fetch_one(&mut *tx).await?;
     let mut recipients = vec![(
         p["author_id"].as_str().unwrap().to_string(),
-        p["company_id"].as_str().unwrap().to_string(),
+        p["company_id"].as_str().map(str::to_owned),
     )];
     if let Some(t) = reply_target {
         if !recipients.contains(&t) {
@@ -644,7 +726,7 @@ async fn add_comment(
                 &mut tx,
                 &c,
                 &user,
-                Some(&company),
+                company.as_deref(),
                 &format!("network:comment:{cid}"),
                 if p["author_id"] == user {
                     "comment"
@@ -680,12 +762,18 @@ async fn comment_owner(app: &App, id: &str, c: &Context) -> Result<Value> {
     let v = parse_json(row.ok_or_else(missing)?)?;
     access(app, v["post_id"].as_str().unwrap(), c).await?;
     if v["author_id"] != c.actor.user
-        || v["company_id"].as_str() != c.actor.company.as_deref()
+        || v["company_id"]
+            .as_str()
+            .is_some_and(|id| Some(id) != c.actor.company.as_deref())
         || !v["deleted_at"].is_null()
     {
         return Err(forbidden());
     }
-    writer(c, false)?;
+    if v["company_id"].is_null() {
+        personal_writer(c)?;
+    } else {
+        writer(c, false)?;
+    }
     Ok(v)
 }
 async fn edit_comment(
@@ -694,12 +782,15 @@ async fn edit_comment(
     Path(id): Path<String>,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
+    let mut c = context(&app, &headers).await?;
     let old = comment_owner(&app, &id, &c).await?;
     let ver = version(&v)?;
     let body = req(&v, "body", 1, 5000)?;
     let mut tx = app.db.begin().await?;
     let mut p = access(&app, old["post_id"].as_str().unwrap(), &c).await?;
+    if old["company_id"].is_null() {
+        c.actor.company = None;
+    }
     p["mentions"] = old["mentions"].clone();
     let mentions = if v.get("mention_user_ids").is_some() || v.get("mention_company_ids").is_some()
     {
@@ -736,12 +827,16 @@ async fn delete_comment(
     Ok(Json(json!({"ok":true})))
 }
 fn draft_selection() -> &'static str {
-    "(to_jsonb(d)||jsonb_build_object('files',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.original_name,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'url','/api/network-v2/files/'||f.id)) FROM network_files f WHERE f.id::text IN (SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(d.body->'file_ids')='array' THEN d.body->'file_ids' ELSE '[]'::jsonb END)) AND f.owner_user_id=d.author_id AND f.company_id=d.company_id),'[]'::jsonb)))::text"
+    "(to_jsonb(d)||jsonb_build_object('files',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.original_name,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'url','/api/network-v2/files/'||f.id)) FROM network_files f WHERE f.id::text IN (SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(d.body->'file_ids')='array' THEN d.body->'file_ids' ELSE '[]'::jsonb END)) AND f.owner_user_id=d.author_id AND f.company_id IS NOT DISTINCT FROM d.company_id),'[]'::jsonb)))::text"
 }
 async fn decorate_draft(app: &App, mut d: Value, c: &Context) -> Result<Value> {
-    let allowed = destination(app, c, d["community_id"].as_str())
-        .await
-        .is_ok();
+    let allowed = if d["company_id"].is_null() {
+        personal_writer(c).is_ok()
+    } else {
+        destination(app, c, d["community_id"].as_str())
+            .await
+            .is_ok()
+    };
     d["can_publish"] = json!(allowed);
     if !allowed {
         d["files"] = json!([])
@@ -754,8 +849,9 @@ async fn drafts(
     Query(s): Query<Search>,
 ) -> Result<Json<Value>> {
     let c = context(&app, &headers).await?;
-    let company = writer(&c, false)?;
-    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} FROM network_drafts d WHERE author_id=$1::uuid AND company_id=$2::uuid AND sequence<$3 ORDER BY sequence DESC LIMIT $4",draft_selection())).bind(&c.actor.user).bind(company).bind(s.cursor()).bind(s.limit()).fetch_all(&app.db).await?;
+    personal_writer(&c)?;
+    let company = c.actor.company.as_deref();
+    let rows:Vec<String>=sqlx::query_scalar(&format!("SELECT {} FROM network_drafts d WHERE author_id=$1::uuid AND (company_id IS NULL OR company_id=$2::uuid) AND sequence<$3 ORDER BY sequence DESC LIMIT $4",draft_selection())).bind(&c.actor.user).bind(company).bind(s.cursor()).bind(s.limit()).fetch_all(&app.db).await?;
     let mut items = Vec::new();
     for raw in rows {
         items.push(decorate_draft(&app, parse_json(raw)?, &c).await?)
@@ -768,10 +864,11 @@ async fn get_draft(
     Path(id): Path<String>,
 ) -> Result<Json<Value>> {
     let c = context(&app, &headers).await?;
-    let company = writer(&c, false)?;
+    personal_writer(&c)?;
+    let company = c.actor.company.as_deref();
     checked_id(&id)?;
     let raw: Option<String> = sqlx::query_scalar(&format!(
-        "SELECT {} FROM network_drafts d WHERE id=$1::uuid AND author_id=$2::uuid AND company_id=$3::uuid",
+        "SELECT {} FROM network_drafts d WHERE id=$1::uuid AND author_id=$2::uuid AND (company_id IS NULL OR company_id=$3::uuid)",
         draft_selection()
     ))
     .bind(&id)
@@ -789,10 +886,11 @@ async fn save_draft(
     Path(id): Path<String>,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    let c = context(&app, &headers).await?;
-    let company = writer(&c, false)?;
+    let mut c = context(&app, &headers).await?;
     checked_id(&id)?;
     let body = &v["body"];
+    author_scope(&mut c, body)?;
+    let company = c.actor.company.as_deref();
     if !body.is_object() || body.to_string().len() > 50000 {
         return Err(bad("This draft is too large."));
     }
@@ -812,7 +910,7 @@ async fn save_draft(
     let old=sqlx::query("SELECT author_id::text,company_id::text,version FROM network_drafts WHERE id=$1::uuid FOR UPDATE").bind(&id).fetch_optional(&mut *tx).await?;
     if let Some(old) = old {
         if old.get::<String, _>("author_id") != c.actor.user
-            || old.get::<String, _>("company_id") != company
+            || old.get::<Option<String>, _>("company_id").as_deref() != company
         {
             return Err(forbidden());
         }
@@ -848,9 +946,10 @@ async fn delete_draft(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     let c = context(&app, &headers).await?;
-    let company = writer(&c, false)?;
+    personal_writer(&c)?;
+    let company = c.actor.company.as_deref();
     checked_id(&id)?;
-    let changed=sqlx::query("DELETE FROM network_drafts WHERE id=$1::uuid AND author_id=$2::uuid AND company_id=$3::uuid AND version=$4").bind(id).bind(&c.actor.user).bind(company).bind(version(&v)?).execute(&app.db).await?;
+    let changed=sqlx::query("DELETE FROM network_drafts WHERE id=$1::uuid AND author_id=$2::uuid AND (company_id IS NULL OR company_id=$3::uuid) AND version=$4").bind(id).bind(&c.actor.user).bind(company).bind(version(&v)?).execute(&app.db).await?;
     if changed.rows_affected() != 1 {
         return Err(conflict("This draft changed or is no longer available."));
     }

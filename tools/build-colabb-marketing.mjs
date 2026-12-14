@@ -6,6 +6,26 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const root=new URL('../',import.meta.url);
 const read=p=>fs.readFile(new URL(p,root),'utf8');
+// Hint only the feed's static dependencies on home visits. Avoid downloading
+// composer, account settings or editor bundles before a visitor needs them.
+const manifest = JSON.parse(await read('apps/colabb/dist/.vite/manifest.json'));
+const dependencies = (key, seen = new Set()) => {
+  if (!manifest[key] || seen.has(key)) return seen;
+  seen.add(key);
+  for (const child of manifest[key].imports || []) dependencies(child,seen);
+  return seen;
+};
+const shell = dependencies('index.html');
+const feedFiles = new Set();
+for (const key of dependencies('src/network/index.tsx')) {
+  if (shell.has(key)) continue;
+  const {file,css=[]} = manifest[key];
+  for (const name of [file,...css]) if (/^assets\/[\w.-]+\.(js|css)$/.test(name)) feedFiles.add(name);
+}
+const hints = [...feedFiles].map(file => file.endsWith('.css')
+  ? '<link rel="preload" as="style" href="/'+file+'">'
+  : '<link rel="modulepreload" crossorigin href="/'+file+'">').join('');
+await fs.writeFile(new URL('apps/colabb/dist/feed-preload.html',root),hints);
 const source=await read('apps/colabb/src/brand/marketing-template.ts');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
 const {marketingView,marketingCSS}=await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));

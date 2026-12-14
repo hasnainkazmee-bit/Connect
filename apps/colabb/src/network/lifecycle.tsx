@@ -74,7 +74,7 @@ export function PostLifecycle({
                 : "Help us keep Network useful and respectful. Tell us what needs a closer look."}
             </p>
             <blockquote className="nw-post-quote">
-              <strong>{r.data.post.title || r.data.post.company.name}</strong>
+              <strong>{r.data.post.title || r.data.post.company?.name || r.data.post.author.name}</strong>
               <p>{r.data.post.body}</p>
             </blockquote>
             {mode === "report" && (

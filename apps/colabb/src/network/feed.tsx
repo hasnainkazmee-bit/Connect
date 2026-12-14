@@ -1,7 +1,7 @@
 import { ReferralBadge } from "../referral-badge";
 import { WorkCarousel } from "../company-work";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
   Bookmark,
@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../context";
 import { ShareButton } from "../share-link";
-import { MemberName } from "../identity";
+import { Avatar, MemberName } from "../identity";
 import { api } from "../api";
 import type { RfpRecord } from "../../../api/src/shared/rfp";
 import { networkApi, networkError, networkPost, networkTime } from "./client";
@@ -46,8 +46,8 @@ import type {
   NetworkPost as Post,
 } from "./types";
 export type PostActions = {
-  onPost: (id: string, company?: NetworkCompany) => void;
-  onComments?: (id: string, company?: NetworkCompany) => void;
+  onPost: (id: string, company?: NetworkCompany | null) => void;
+  onComments?: (id: string, company?: NetworkCompany | null) => void;
   onFile: (file: NetworkAttachment) => void;
   onNavigate: (path: string) => void;
   onChanged?: () => void;
@@ -209,7 +209,7 @@ export function NetworkPostCard({
       {!actions.onState && (
         <ShareButton
           path={postPath(post.id, post.company)}
-          title={post.title || `Post from ${post.company.name}`}
+          title={post.title || `Post from ${post.company?.name || post.author.name}`}
           label="Share post"
           className="nw-share-post"
           iconOnly
@@ -235,20 +235,24 @@ export function NetworkPostCard({
         </button>
       </div>
     );
+  const authorPath = post.company ? companyPath(post.company) : post.author.profile_url;
+  const authorName = post.company?.name || post.author.name;
+  const picture = post.company ? <CompanyLogo company={post.company} /> :
+    <Avatar name={authorName} imageUrl={post.author.avatar_url} className="nw-person-avatar" />;
   const author = (
     <header className="nw-post-author">
-      <Link
-        to={companyPath(post.company)}
-        aria-label={`Open ${post.company.name}`}
-      >
-        <CompanyLogo company={post.company} />
-      </Link>
+      {authorPath ? (
+        <Link to={authorPath} aria-label={`Open ${authorName}`}>{picture}</Link>
+      ) : picture}
       <div>
-        <Link className="nw-author" to={companyPath(post.company)}>
-          {post.company.name}<ReferralBadge tier={post.company.referral_tier} compact/>
-        </Link>
+        {authorPath ? (
+          <Link className="nw-author" to={authorPath}>
+            {authorName}{post.company && <ReferralBadge tier={post.company.referral_tier} compact />}
+          </Link>
+        ) : <strong className="nw-author">{authorName}</strong>}
         <p>
-          <MemberName person={post.author} />
+          {post.company ? <MemberName person={post.author} /> :
+            post.author.username ? `@${post.author.username}` : "Only me"}
           <span> · </span>
           <time dateTime={post.created_at}>{networkTime(post.created_at)}</time>
           {post.updated_at && post.updated_at !== post.created_at && (
@@ -475,7 +479,7 @@ export function NetworkPostCard({
     return (
       <article
         className={`nw-post nw-post-detail nw-post-viewer${hasMedia ? " has-media" : ""}`}
-        aria-label={`Post from ${post.company.name}`}
+        aria-label={`Post from ${post.company?.name || post.author.name}`}
       >
         <div className="nw-viewer-header">
           {author}
@@ -535,15 +539,23 @@ export function NetworkFeed({
   companyId?: string;
   revision: number;
   actions: PostActions;
-  onCompose: () => void;
+  onCompose: (personal?: boolean) => void;
 }) {
-  const [feedTab, setFeedTab] = useState<"discover" | "following">("discover");
+  const location = useLocation(), navigate = useNavigate();
+  const feed = !companyId && mode === "all";
+  const professionals = feed && location.hash === "#professionals";
+  const following = feed && !professionals && !!bootstrap.viewer.id && location.hash === "#following";
+  const selectFeed = (hash: string) => navigate({pathname: location.pathname, search: location.search, hash},
+    {replace: true, state: location.state});
+  const viewer = bootstrap.viewer;
+  const personal = professionals || (!companyId && !!viewer.id && !viewer.can_publish);
   const suggestedAfter = useRecommendationPosition();
   const query = new URLSearchParams({
     limit: "20",
     ...(mode === "saved" ? { saved: "true" } : {}),
     ...(companyId ? { company_id: companyId } : {}),
-    ...(!companyId && mode === "all" && feedTab === "following"
+    ...(professionals ? {feed: "professionals"} : {}),
+    ...(following
       ? { following: "true" }
       : {}),
   }).toString();
@@ -557,18 +569,19 @@ export function NetworkFeed({
     <div className="nw-feed-stream">
       {mode !== "saved" &&
         (!companyId || bootstrap.viewer.company?.id === companyId) &&
-        (bootstrap.viewer.can_publish || !bootstrap.viewer.id) && (
+        (!companyId || viewer.can_publish || !viewer.id) && (
           <div className="nw-composer-prompt nw-panel">
-            {bootstrap.viewer.id && (
-              <CompanyLogo company={bootstrap.viewer.company} />
+            {viewer.id && (
+              personal ? <Avatar name={viewer.name} imageUrl={viewer.avatar_url} className="nw-person-avatar" /> :
+                <CompanyLogo company={viewer.company} />
             )}
-            <button onClick={onCompose} aria-label="Share an update, ask a question…">
-              Share an update<span className="nw-prompt-question">, ask a question</span>…
+            <button onClick={() => onCompose(personal)} aria-label={personal ? "Share a personal post" : "Share an update, ask a question…"}>
+              {personal ? "Share a personal post…" : <>Share an update<span className="nw-prompt-question">, ask a question</span>…</>}
             </button>
             <button
               className="nw-icon"
               aria-label="Create a photo post"
-              onClick={onCompose}
+              onClick={() => onCompose(personal)}
             >
               <ImagePlus size={21} />
             </button>
@@ -576,25 +589,17 @@ export function NetworkFeed({
         )}
       {mode === "all" && !companyId && (
         <div className="nw-feed-tabs">
-          <nav className="nw-tabs" aria-label="Company posts">
-            <button
-              aria-current={feedTab === "discover" ? "page" : undefined}
-              onClick={() => setFeedTab("discover")}
-            >
-              Discover
-            </button>
-            <button
-              aria-current={feedTab === "following" ? "page" : undefined}
-              onClick={() =>
-                actions.onRequireAccount
-                  ? actions.onRequireAccount("/network")
-                  : setFeedTab("following")
-              }
-            >
-              Following
-            </button>
+          <nav className="nw-tabs" aria-label="Feed">
+            <button aria-current={!professionals ? "page" : undefined} onClick={() => selectFeed("")}>Business</button>
+            <button aria-current={professionals ? "page" : undefined} onClick={() => selectFeed("#professionals")}>Professionals</button>
           </nav>
-          <span>Your industry. In good company.</span>
+          {viewer.id && !professionals && (
+            <button className="nw-following-filter" aria-label="Following" aria-pressed={following}
+              title={following ? "Show all companies" : "Only companies you follow"}
+              onClick={() => selectFeed(following ? "" : "#following")}>
+              {following && <Check size={14} />}Following
+            </button>
+          )}
         </div>
       )}
       {mode === "saved" && (
@@ -614,7 +619,7 @@ export function NetworkFeed({
               ? "No company posts yet"
               : mode === "saved"
                 ? "Keep something worth coming back to"
-                : feedTab === "following"
+                : professionals ? "Share the first field note" : following
                   ? "See the companies you follow here"
                   : "Your network starts here"
           }
@@ -626,19 +631,20 @@ export function NetworkFeed({
                 : "This company has not shared a post yet. Follow it to see future work, news and ideas."
               : mode === "saved"
                 ? "Save a post using its bookmark. It’ll be here when you need it."
+                : professionals ? "Ask a question or share something you learned on a project."
                 : "Follow companies to see their news, work and ideas. Join a community to start a conversation."}
           </p>
           {mode !== "saved" && !companyId && (
             <button
               className="nw-button"
               onClick={() =>
-                feedTab === "following"
-                  ? setFeedTab("discover")
+                professionals ? onCompose(true) : following
+                  ? selectFeed("")
                   : actions.onNavigate("/communities")
               }
             >
-              {feedTab === "following"
-                ? "Discover company posts"
+              {professionals ? "Write a post" : following
+                ? "See all companies"
                 : "Explore communities"}
               <ArrowUpRight size={16} />
             </button>
@@ -661,17 +667,15 @@ export function NetworkFeed({
                 viewer={bootstrap.viewer}
               />
             )}
-            {mode === "all" &&
-              !companyId &&
+            {feed && !professionals &&
               index === Math.min(1, posts.length - 1) &&
               !(suggestedAfter && posts.length < 4) && (
                 <NetworkOpportunities
                   bootstrap={bootstrap}
-                  followingOnly={feedTab === "following"}
+                  followingOnly={following}
                 />
               )}
-            {mode === "all" &&
-              !companyId &&
+            {feed && !professionals &&
               suggestedAfter &&
               index === Math.min(suggestedAfter, posts.length) - 1 && (
                 <FeedCompanyRecommendations />
@@ -682,8 +686,7 @@ export function NetworkFeed({
       {!loading &&
         !error &&
         !posts.length &&
-        mode === "all" &&
-        !companyId &&
+        feed && !professionals &&
         suggestedAfter && <FeedCompanyRecommendations />}
       {error && posts.length > 0 && (
         <p className="nw-error" role="alert">

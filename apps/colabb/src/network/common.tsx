@@ -22,7 +22,7 @@ export function useNetworkResource<T>(
     setLoading(true);
     setError("");
     networkApi<T>(path, { signal: controller.signal })
-      .then(setData)
+      .then(value => { if (!controller.signal.aborted) setData(value); })
       .catch((e) => {
         if (!controller.signal.aborted) setError(networkError(e));
       })
@@ -134,5 +134,5 @@ export function companyPath(company: NetworkCompany) {
     : `/company/${company.id}`;
 }
 
-export const postPath = (id: string, company: NetworkCompany) =>
-  companyContentPath(company, "posts", id);
+export const postPath = (id: string, company: NetworkCompany | null) =>
+  company ? companyContentPath(company, "posts", id) : `/network/posts/${id}`;

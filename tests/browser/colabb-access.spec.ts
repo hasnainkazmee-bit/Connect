@@ -36,7 +36,7 @@ test.describe("Colabb access and interface selection", () => {
           page.getByLabel("Password", { exact: true }),
         ).toHaveAttribute("autocomplete", "current-password");
         await page
-          .getByRole("button", { name: "Create an account", exact: true })
+          .getByRole("button", { name: "Join Colabb", exact: true })
           .click();
         await expect(page).toHaveURL(/\/signup(?:\?|$)/);
         await expect(
@@ -81,7 +81,7 @@ test.describe("Colabb access and interface selection", () => {
           ),
         ).toBe(true);
         await page
-          .locator(".account-switch")
+          .locator(".access-modes")
           .getByRole("button", { name: "Sign in", exact: true })
           .click();
         await expect(page).toHaveURL(/\/signin(?:\?|$)/);
@@ -261,7 +261,7 @@ test.describe("Colabb access and interface selection", () => {
     ).toBeVisible();
     expect(documents).toHaveLength(3);
     await page
-      .locator(".account-switch")
+      .locator(".access-modes")
       .getByRole("button", { name: "Sign in", exact: true })
       .click();
     await expect(page).toHaveURL(
@@ -289,7 +289,7 @@ test.describe("Colabb access and interface selection", () => {
     ]) {
       await page.goto("/signin?" + new URLSearchParams({ returnTo }));
       await page
-        .getByRole("button", { name: "Create an account", exact: true })
+        .getByRole("button", { name: "Join Colabb", exact: true })
         .click();
       await expect(page).toHaveURL(baseURL + "/signup");
       await page.getByRole("button", { name: "Back", exact: true }).click();

@@ -74,7 +74,7 @@ export function NetworkDrafts({
       ) : !r.data?.items.length ? (
         <NetworkState title="A place for work in progress">
           <p>
-            Start a company post or community discussion. Your writing and
+            Start a post or community discussion. Your writing and
             uploaded files will be saved here.
           </p>
           <button className="nw-button" onClick={() => onNavigate("/compose")}>
@@ -91,7 +91,7 @@ export function NetworkDrafts({
                 {d.community_id
                   ? bootstrap.communities.find((c) => c.id === d.community_id)
                       ?.name || "Community discussion"
-                  : bootstrap.viewer.company?.name || "Company post"}
+                  : d.body.personal ? `Personal · ${bootstrap.viewer.name}` : bootstrap.viewer.company?.name || "Company post"}
               </span>
               <time>{networkTime(d.updated_at)}</time>
             </div>

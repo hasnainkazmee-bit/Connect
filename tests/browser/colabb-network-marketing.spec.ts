@@ -41,7 +41,7 @@ for (const viewport of [
       page.getByRole("main", { name: "Network content", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Discover", exact: true }),
+      page.getByRole("button", { name: "Business", exact: true }),
     ).toHaveAttribute("aria-current", "page");
     const card = page.getByRole("article", {
       name: `Post from ${f.companyName}`,

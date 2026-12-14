@@ -138,11 +138,11 @@ export async function publicNetworkPage(
         [id],
       ),
       pool.query(
-        `SELECT nc.id,nc.parent_id,nc.body,nc.created_at,nc.updated_at,u.name AS author_name,co.name AS company_name,co.username AS company_username,co.slug AS company_slug FROM network_comments nc JOIN users u ON u.id=nc.author_id JOIN companies co ON co.id=nc.company_id WHERE nc.post_id=$1 AND nc.deleted_at IS NULL AND co.profile_archived_at IS NULL AND NOT co.is_demo ORDER BY nc.sequence LIMIT $2 OFFSET $3`,
+        `SELECT nc.id,nc.parent_id,nc.body,nc.created_at,nc.updated_at,u.name AS author_name,co.name AS company_name,co.username AS company_username,co.slug AS company_slug FROM network_comments nc JOIN users u ON u.id=nc.author_id LEFT JOIN companies co ON co.id=nc.company_id WHERE nc.post_id=$1 AND nc.deleted_at IS NULL AND co.profile_archived_at IS NULL AND co.is_demo IS NOT TRUE ORDER BY nc.sequence LIMIT $2 OFFSET $3`,
         [id, pageSize, offset],
       ),
       pool.query(
-        `SELECT count(*)::int AS count FROM network_comments nc JOIN companies co ON co.id=nc.company_id WHERE nc.post_id=$1 AND nc.deleted_at IS NULL AND co.profile_archived_at IS NULL AND NOT co.is_demo`,
+        `SELECT count(*)::int AS count FROM network_comments nc LEFT JOIN companies co ON co.id=nc.company_id WHERE nc.post_id=$1 AND nc.deleted_at IS NULL AND co.profile_archived_at IS NULL AND co.is_demo IS NOT TRUE`,
         [id],
       ),
       pool.query(
@@ -199,7 +199,7 @@ export async function publicNetworkPage(
       author: {
         "@type": "Person",
         name: c.author_name,
-        affiliation: author(c, origin),
+        ...(c.company_name ? { affiliation: author(c, origin) } : {}),
       },
       parentItem: {
         "@id": c.parent_id ? url + "#comment-" + c.parent_id : url + "#post",
@@ -208,7 +208,7 @@ export async function publicNetworkPage(
     const result = page(
       headline(post) + (number > 1 ? ` — comments, page ${number}` : ""),
       summary(post.body) || `An update from ${post.company_name}.`,
-      `${postCard(post)}${mediaHTML}<section class="seo-section"><h2>${total} ${total === 1 ? "comment" : "comments"}</h2>${comments.rows.map((c) => `<article id="comment-${c.id}"><p><strong>${e(c.author_name)}</strong> · <a href="${e(companyPath({ username: c.company_username, slug: c.company_slug }))}">${e(c.company_name)}</a> · ${dateHTML(c.created_at)}</p>${c.parent_id ? `<a href="${postPath(post)}#comment-${c.parent_id}">In reply to a comment</a>` : ""}<p class="seo-preserve">${e(c.body)}</p></article>`).join("")}${paginationHTML(postPath(post) + "/comments", number, total).replaceAll(`href="${postPath(post)}/comments"`, `href="${postPath(post)}"`)}<p><a href="/signin">Sign in to join the conversation</a></p></section>`,
+      `${postCard(post)}${mediaHTML}<section class="seo-section"><h2>${total} ${total === 1 ? "comment" : "comments"}</h2>${comments.rows.map((c) => `<article id="comment-${c.id}"><p><strong>${e(c.author_name)}</strong>${c.company_name ? ` · <a href="${e(companyPath({ username: c.company_username, slug: c.company_slug }))}">${e(c.company_name)}</a>` : ""} · ${dateHTML(c.created_at)}</p>${c.parent_id ? `<a href="${postPath(post)}#comment-${c.parent_id}">In reply to a comment</a>` : ""}<p class="seo-preserve">${e(c.body)}</p></article>`).join("")}${paginationHTML(postPath(post) + "/comments", number, total).replaceAll(`href="${postPath(post)}/comments"`, `href="${postPath(post)}"`)}<p><a href="/signin">Sign in to join the conversation</a></p></section>`,
     );
     result.path =
       postPath(post) + (number > 1 ? `/comments/page/${number}` : "");

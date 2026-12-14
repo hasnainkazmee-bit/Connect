@@ -349,6 +349,25 @@ export async function resolvePublicPage(
       if (await publicNetworkPage(target, origin))
         return { ...r, redirect: target, status: 301 };
     }
+    // Personal posts use permanent per-post links, independent of handle
+    // changes. Like member profiles they are shareable but not auto-indexed.
+    if (parts[0] === "network" && parts[1] === "posts" && parts.length === 3 &&
+        /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(parts[2])) {
+      const note = (await pool.query(
+        `SELECT p.body, member_public_identity(p.author_id) AS author, p.created_at, p.updated_at
+         FROM network_posts p WHERE p.id=$1 AND p.company_id IS NULL
+         AND network_can_read_post(p.id,NULL,false)`, [parts[2]])).rows[0];
+      if (note) {
+        r.metadata.title = note.author.name + " on Colabb";
+        r.metadata.description = plain(note.body, 160) || "See this post on Colabb.";
+        r.metadata.robots = "noindex,follow";
+        r.metadata.ogType = "article";
+        r.metadata.published = note.created_at.toISOString();
+        r.metadata.modified = note.updated_at.toISOString();
+        r.content = `<article class="seo-page"><h1><a href="${e(note.author.profile_url)}">${e(note.author.name)}</a></h1><p class="seo-preserve">${e(note.body)}</p></article>`;
+        return r;
+      }
+    }
     const network = await publicNetworkPage(pathname, origin);
     if (network) {
       if (network.path && network.path !== pathname)
@@ -1112,7 +1131,10 @@ export function colabbSEO() {
       ? findSolarGuide(req.path.split("/")[2])
       : undefined;
     const discoveryLinks = `<link rel="describedby" type="text/plain" href="${e(origin)}/llms.txt"/><link rel="alternate" type="application/rss+xml" title="Colabb public discussions" href="${e(origin)}/network/feed.xml"/>${guide ? `<link rel="alternate" type="text/markdown" title="Read as text" href="${e(origin)}/guides/${guide.slug}.md"/>` : ""}`;
+    const home = req.path === "/" || req.path === "/network";
+    const hints = home ? await template("feed-preload.html").catch(() => "") : "";
     const html = (await template("index.html"))
+      .replace("</head>", hints + "</head>")
       .replaceAll("__COLABB_BOOT_NONCE__", nonce)
       .replace(/<title>.*?<\/title>/s, "")
       .replace(/<meta\s+name="description"[^>]*>/s, "")

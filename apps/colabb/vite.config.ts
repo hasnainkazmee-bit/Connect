@@ -4,6 +4,7 @@ export default defineConfig({
   plugins: [react()],
   define: { "import.meta.env.VITE_CONNECT_RELEASE": JSON.stringify(process.env.CONNECT_RELEASE || "development") },
   build: {
+    manifest: true,
     rollupOptions: {
       output: {
         // Lazy screens must import the canonical application module, never the

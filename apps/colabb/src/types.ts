@@ -58,6 +58,7 @@ export type Session = {
     id: string;
     name: string;
     email: string;
+    username?: string;
     avatar_url?: string | null;
     account_type?: "company" | "individual";
     email_verified_at?: string | null;

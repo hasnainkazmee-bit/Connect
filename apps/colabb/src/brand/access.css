@@ -1237,3 +1237,87 @@
     width: 90%;
   }
 }
+
+/* Account entry keeps the mode, form and primary action in a single column. */
+#root .colabb-access.account-authentication {
+  max-width: 440px;
+  padding: 0 0 24px;
+  margin: 0 auto;
+}
+.account-authentication .access-layout {
+  display: block;
+  width: 100%;
+}
+#root .account-authentication.colabb-access .account-panel {
+  padding: clamp(18px, 3vw, 30px);
+  border-radius: 18px;
+}
+#root .account-authentication .access-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  margin-bottom: 22px;
+  border-radius: 13px;
+  background: #f1f3f4;
+}
+#root .account-authentication .access-modes > * {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 40px;
+}
+#root .account-authentication .access-modes [aria-current] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 4px #172c381e;
+}
+#root .account-authentication .access-modes button:hover { color: var(--ink); }
+#root .account-authentication.colabb-access .account-heading { margin-bottom: 18px; }
+#root .account-authentication.colabb-access .account-heading h1 {
+  font-size: clamp(24px, 5vw, 29px);
+  margin: 0 0 6px;
+}
+#root .account-authentication.colabb-access .account-heading p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#root .account-authentication.colabb-access .account-form { gap: 14px; }
+#root .account-authentication.colabb-access .account-form label { gap: 6px; }
+#root .account-authentication.colabb-access .account-form input:not([type="checkbox"]) {
+  height: 46px;
+  min-height: 46px;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 16px;
+}
+#root .account-authentication.colabb-access .account-form .access-company-choice {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  cursor: pointer;
+  gap: 9px;
+  min-height: 36px;
+  font-weight: 550;
+  margin-block: -4px;
+}
+#root .account-authentication.colabb-access .access-company-choice input[type="checkbox"] {
+  min-height: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+#root .account-authentication.colabb-access .forgot-link { align-self: flex-end; margin: -9px 0; }
+#root .account-authentication.colabb-access .account-primary { min-height: 46px; padding: 12px 16px; }
+@media (max-height: 820px), (max-width: 600px) {
+  #root .account-authentication.colabb-access .account-panel { padding: 18px 22px; }
+  #root .account-authentication.colabb-access .account-form { gap: 12px; }
+  #root .account-authentication.colabb-access .account-heading,
+  #root .account-authentication .access-modes { margin-bottom: 14px; }
+}

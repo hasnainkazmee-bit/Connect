@@ -494,3 +494,16 @@
     padding: 24px;
   }
 }
+
+.member-handle { display: block; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+#member-username:read-only { color: #536674; background: #f5f6f7; }
+#member-username-hint { color: var(--muted); line-height: 1.6; font-size: 12px; }
+
+.member-updates { margin: 18px 0; border-radius: 16px; background: #fff; border: 1px solid var(--line); padding: 22px; }
+.member-updates h2 { font-size: 17px; margin: 0 0 10px; }
+.member-updates a { padding: 14px 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; color: inherit; text-decoration: none; border-top: 1px solid var(--line); }
+.member-updates a:last-child { padding-bottom: 0; }
+.member-updates time { color: var(--muted); font-size: 12px; }
+.member-updates strong { margin-top: 4px; font-size: 14px; font-weight: 550; line-height: 1.55; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.member-updates svg { flex-shrink: 0; }
+.member-updates a:hover svg { color: var(--orange); }

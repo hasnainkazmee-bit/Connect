@@ -378,9 +378,10 @@ export function PostComments({
       {canWrite ? (
         <form className="nw-comment-form" onSubmit={submit}>
           <span
-            title={`Commenting as ${viewer.name}${viewer.company ? ` · ${viewer.company.name}` : ""}`}
+            title={`Commenting as ${viewer.name}${post.company && viewer.company ? ` · ${viewer.company.name}` : ""}`}
           >
-            <CompanyLogo company={viewer.company} size={32} />
+            {post.company && viewer.company ? <CompanyLogo company={viewer.company} size={32} /> :
+              <Avatar name={viewer.name} imageUrl={viewer.avatar_url} className="nw-comment-avatar" />}
           </span>
           <div className="nw-comment-compose-main">
             {reply && (

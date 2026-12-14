@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowUpRight,
+  AtSign,
   Camera,
   Eye,
   Globe,
@@ -20,6 +21,8 @@ import {
   type EditableMemberProfile,
   type PublicMemberProfile,
 } from "../../api/src/shared/member-profile";
+import { useInfinitePosts } from "./network/infinite-posts";
+import { networkTime } from "./network/client";
 import "./brand/member-profile.css";
 
 function Visibility({
@@ -55,6 +58,7 @@ function ProfileCard({ profile }: { profile: PublicMemberProfile }) {
           className="member-avatar-large"
         />
         <h1>{profile.name}</h1>
+        {profile.username && <span className="member-handle">@{profile.username}</span>}
         {profile.companies.length > 0 && (
           <div className="member-affiliations">
             {profile.companies.map((c) => (
@@ -93,6 +97,19 @@ export function MemberProfileEditor() {
   const { session, setSession, refresh, toast } = useApp();
   const [profile, setProfile] = useState<EditableMemberProfile | null>(null);
   const [saved, setSaved] = useState("");
+  const nextChange = profile?.username_change_available_at;
+  const [unlockedAt, setUnlockedAt] = useState(0);
+  useEffect(() => {
+    if (!nextChange) return;
+    let timer: number;
+    const check = () => {
+      const remaining = Date.parse(nextChange) - Date.now();
+      if (remaining > 0) timer = window.setTimeout(check, Math.min(remaining, 86400000));
+      else setUnlockedAt(Date.parse(nextChange));
+    };
+    check();
+    return () => window.clearTimeout(timer);
+  }, [nextChange]);
   const [file, setFile] = useState<File | null>(null),
     [photoAction, setPhotoAction] = useState<"keep" | "replace" | "remove">(
       "keep",
@@ -159,6 +176,7 @@ export function MemberProfileEditor() {
       body.set(
         "profile",
         JSON.stringify({
+          username: profile.username,
           bio: profile.bio,
           linkedin_url: profile.linkedin_url,
           profile_public: profile.profile_public,
@@ -188,7 +206,7 @@ export function MemberProfileEditor() {
       setSession({
         ...session,
         user: session.user
-          ? { ...session.user, avatar_url: result.profile.photo_url }
+          ? { ...session.user, username: result.profile.username, avatar_url: result.profile.photo_url }
           : null,
         companies: session.companies.map((c) => ({
           ...c,
@@ -216,6 +234,7 @@ export function MemberProfileEditor() {
         )}
       </div>
     );
+  const locked = !!nextChange && Date.parse(nextChange) > unlockedAt;
   const photo =
     photoAction === "remove" ? null : localPhoto || profile.photo_url;
   const preview = previewMemberProfile({ ...profile, photo_url: photo });
@@ -238,7 +257,7 @@ export function MemberProfileEditor() {
               <div>
                 <strong>Profile visibility</strong>
                 <p>
-                  Public profiles appear on your company’s Team and link from your posts. Choose Only me to hide yours.
+                  Only me hides your profile and personal posts from others. Your name stays on company posts and comments.
                 </p>
               </div>
               <label className="member-visibility">
@@ -310,6 +329,22 @@ export function MemberProfileEditor() {
                   }}
                 />
               </div>
+            </div>
+            <div className="member-editor-section">
+              <div className="member-field-heading"><label htmlFor="member-username">Username</label></div>
+              <div className="member-url-input">
+                <AtSign size={17} aria-hidden="true" />
+                <input id="member-username" type="text" autoCapitalize="none" autoComplete="off" spellCheck={false}
+                  required minLength={3} maxLength={30} pattern="[a-z][a-z0-9_]{2,29}"
+                  title="Start with a letter. Use 3–30 letters, numbers or underscores."
+                  aria-describedby="member-username-hint" readOnly={locked} value={profile.username}
+                  onChange={e => change("username", e.target.value.toLowerCase().replace(/^@/, ""))} />
+              </div>
+              <small id="member-username-hint" aria-live="polite">
+                {locked ? <>You can change your username again on <time dateTime={nextChange}>
+                  {new Date(nextChange).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                </time>.</> : "You can change your username once every 30 days."}
+              </small>
             </div>
             <div className="member-editor-section">
               <div className="member-field-heading">
@@ -444,13 +479,39 @@ export function MemberProfileEditor() {
             </div>
           )}
           {profile.profile_public && !dirty && (
-            <Link className="member-preview-link" to={`/people/${profile.id}`}>
+            <Link className="member-preview-link" to={`/people/${profile.username || profile.id}`}>
               View public profile <ArrowUpRight size={15} />
             </Link>
           )}
         </aside>
       </div>
     </div>
+  );
+}
+
+function PersonalUpdates({ id }: { id: string }) {
+  const {session} = useApp();
+  const {posts, nextCursor, more, error, load, sentinel} = useInfinitePosts(
+    "feed=professionals&limit=6&author_id=" + id, 0,
+    `${session.user?.id || "guest"}:${session.activeCompanyId || "personal"}`,
+  );
+  if (!error && !posts.length) return null;
+  return (
+    <section className="member-updates" aria-label="Personal posts">
+      <h2>Posts</h2>
+      {posts.map(p => (
+        <Link key={p.id} to={`/network/posts/${p.id}`}>
+          <span>
+            <time dateTime={p.created_at}>{networkTime(p.created_at)}</time>
+            <strong>{p.body || (p.files[0]?.mime_type.startsWith("video/") ? "Video" : "Photo update")}</strong>
+          </span>
+          <ArrowUpRight aria-hidden="true" size={18} />
+        </Link>
+      ))}
+      {!!nextCursor && <div ref={sentinel} />}
+      {more && <p role="status">Loading posts…</p>}
+      {error && <button type="button" onClick={() => load(!!nextCursor)}>Retry loading posts</button>}
+    </section>
   );
 }
 
@@ -480,14 +541,14 @@ export function MemberProfilePage() {
         <Link to="/network">
           <ArrowLeft size={16} /> Back to feed
         </Link>
-        {session.user?.id === id && (
+        {profile && session.user?.id === profile.id && (
           <Link to="/account/profile">
             <UserRound size={16} /> Edit your profile
           </Link>
         )}
       </div>
       {profile ? (
-        <ProfileCard profile={profile} />
+        <><ProfileCard profile={profile} /><PersonalUpdates id={profile.id} key={profile.id} /></>
       ) : error ? (
         <div className="member-private-preview">
           <LockKeyhole size={28} />
